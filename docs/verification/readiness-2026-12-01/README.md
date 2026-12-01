@@ -56,8 +56,8 @@ The five protected runtime modules, prior numerical receipts and private
 measurement traces are not changed or reinterpreted here. Installed-app parity,
 native Wiki/Sites publication, physical-camera quality, recording continuity,
 power-loss behavior, 24-hour operation and 100-camera capacity still require
-their own evidence. No camera, service, inference or owner-PC experiment was
-started by this documentation update.
+their own evidence. No owner camera, installed service or owner-PC experiment was activated by this
+update. Hosted CI may run its existing generated local-service fixtures.
 
 ## Recorded dependency advisory
 

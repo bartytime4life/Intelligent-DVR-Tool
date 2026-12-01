@@ -314,9 +314,9 @@
   "proposal_validation": {
     "canonical_pages": 4,
     "existing_companions_exactly_reproduced": 4,
-    "source_or_runtime_changes": false,
     "local_scripts_or_application_suites_run": false,
     "repository_documentation_checks": "pending new branch CI; report separately from baseline workflows",
-    "wiki_native_publication": false
+    "wiki_native_publication": false,
+    "application_source_or_runtime_changes": false
   }
 }
