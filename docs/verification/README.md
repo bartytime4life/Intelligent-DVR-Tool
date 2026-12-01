@@ -1,5 +1,10 @@
 # Verification index
 
+[Current source readiness, December 1](readiness-2026-12-01/README.md)
+records the PR #130 merge's four successful workflows, later operator recovery,
+owner-PC measurement scopes and the withdrawn dependency advisory, while
+preserving earlier receipts and deployment/field-acceptance boundaries.
+
 [Durable parent-return latency and metric scope, November 18](durable-return-2026-11-18/README.md)
 clarifies that the earlier age metric ends inside the worker, preserves the
 original cadence receipts, and records one separately instrumented 120-second

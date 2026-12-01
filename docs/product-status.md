@@ -1,6 +1,35 @@
 # Product status and evidence
 
-**Current merged baseline:** [PR #122](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/122)
+**Current merged source, checked December 1, 2026:** [PR #130](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/130)
+merged as [`f5eea9bbb3a4a887dea3fe049b69afdd94e22a31`](https://github.com/bartytime4life/Intelligent-DVR-Tool/commit/f5eea9bbb3a4a887dea3fe049b69afdd94e22a31).
+Cross-platform checks, PC-kit installation, Mac source installation and the full
+browser/local-service workflow all passed on that exact merge. The
+[readiness record](verification/readiness-2026-12-01/README.md) contains the dated
+[CI readback](verification/readiness-2026-12-01/snapshot.json).
+
+The later [workflow fixes in #126](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/126)
+preserve workspace navigation, close transient dialogs and local-video previews,
+keep camera setup reachable, drop stale still captures and retain a verified
+recording when its replacement fails fingerprint matching. [Image and map recovery
+in #125](verification/photo-cad-lessons-2026-11-17/README.md) preserves pending
+inspections and rejects stale diagnostic/map work.
+
+The [November 18 owner-PC record](verification/native-profile-2026-11-18/README.md)
+proves native CUDA execution on its recorded RTX 5080 setup and CPU/GPU output
+agreement on 100 saved frames. It is not independent recognition-accuracy
+measurement. Its 100 decoder contexts replay saved recordings, rather than
+qualifying 100 physical cameras. The [later parent-return measurement](verification/durable-return-2026-11-18/README.md)
+reports a 543.58 ms p95 for 19,768 successful in-window returns; 2,684 replaced
+and 41 pending opportunities are outside that latency population. The longer
+controller pause remains [rejected](verification/controller-cadence-2026-11-18/README.md),
+and application defaults remain unchanged.
+
+These records do not establish which revision is installed or published.
+Physical-camera accuracy, recording continuity, power-loss behavior, sustained
+operation and 100-camera capacity keep their separate acceptance gates. Earlier
+dated receipts below retain their original source revisions and read-time states.
+
+**Planning baseline from November 12:** [PR #122](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/122)
 merged as [`c9b2b698`](https://github.com/bartytime4life/Intelligent-DVR-Tool/commit/c9b2b69862d854a19065e726ba84a64d5a555699), the
 [integrated planning mathematics and coordinate integrity](verification/coordinate-integrity-math-2026-11-12/README.md)
 work. It combines visible ground, pixel density

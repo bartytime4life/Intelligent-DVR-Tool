@@ -14,7 +14,15 @@ A local-first camera-analysis and facility-planning project from **BARTA AI Solu
 
 *The cover is an ImageGen illustration, not an application screenshot. The screenshots below are actual software with a clean local test session. [Image provenance](docs/media/guide/README.md).*
 
-**Merged in [PR #122](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/122):** [verified planning mathematics and coordinate integrity](docs/verification/coordinate-integrity-math-2026-11-12/README.md)
+**Current source, checked December 1, 2026:** [PR #130](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/130)
+is merged at [`f5eea9bb`](https://github.com/bartytime4life/Intelligent-DVR-Tool/commit/f5eea9bbb3a4a887dea3fe049b69afdd94e22a31),
+with all four hosted workflows passing on that exact merge. The newer source
+includes [review, navigation and camera-setup recovery](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/126)
+and separately recorded [owner-PC CUDA and latency measurements](docs/verification/native-profile-2026-11-18/README.md).
+[Readiness and evidence](docs/verification/readiness-2026-12-01/README.md) distinguish
+tested software, installed versions and the remaining physical-camera acceptance.
+
+**Planning baseline from [PR #122](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/122):** [verified planning mathematics and coordinate integrity](docs/verification/coordinate-integrity-math-2026-11-12/README.md)
 combines visible-ground geometry, pixel density, zone areas, projective calibration
 and image diagnostics. Site corrections preserve shared room walls when keeping
 map positions; the calibrated ruler refuses points outside its reference boundary.

@@ -19,10 +19,30 @@ The minimum capacity goal is **100 simultaneously active cameras**. The current 
 | Tracking | [ByteTrack-style short-lived tracks](live-detection.md) in live AI and recording traces, with per-track zone time | Identity-labeled held-out clips with MOTA/IDF1/HOTA and ID switches at the deployed sampling stride |
 | Enrolled-person suggestions | [Consent-gated local templates and explicit possible matches](person-enrollment.md) | Representative consented evaluation, false matches/misses, spoofing and deletion checks; no identity/access-decision claim |
 | Delivery | Linux/Windows PC kit and Mac Install/Check/Start with preservation checks | Physical host, codec, camera and recovery acceptance on each intended platform |
-| Performance | Bounded scheduler, budgets, synthetic overload model | Sustained decode/inference/end-to-end rates on intended hardware |
+| Performance | Bounded scheduler/budgets; owner-PC native CUDA, saved-frame CPU/GPU agreement and timed virtual-decoder replay | Sustained physical-source workloads, loss accounting and parent-return latency on the intended deployment |
 | 100-camera operation | Owner requirement and staged acceptance design | Ingest/recording/worker implementation and simultaneous-source qualification |
 
+## Software evidence checked December 1, 2026
+
+Current source is [PR #130](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/130)
+at [`f5eea9bb`](https://github.com/bartytime4life/Intelligent-DVR-Tool/commit/f5eea9bbb3a4a887dea3fe049b69afdd94e22a31).
+All four hosted workflows passed at that exact merge. [Readiness and CI readback](verification/readiness-2026-12-01/README.md)
+also connect the later navigation/camera/review fixes to their source.
+
+The [owner-PC native replay](verification/native-profile-2026-11-18/README.md)
+and [durable parent-return measurement](verification/durable-return-2026-11-18/README.md)
+are bounded observations on saved recordings. They retain replacements and
+pending work, and do not qualify physical 100-camera operation. The [controller-pause
+candidate](verification/controller-cadence-2026-11-18/README.md) failed its
+acceptance gates; no application optimization or latency SLA was adopted.
+The next performance candidate needs a predeclared parent-return boundary,
+throughput/loss checks and the existing durability contract. Field accuracy,
+full-resolution recording continuity, physical-device endurance and deployment
+parity remain separate work.
+
 ## Delivered through November 12, 2026
+
+*Historical delivery snapshot; current source readiness is recorded above.*
 
 [PR #122](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/122), merged
 as `c9b2b698`, delivers the [integrated planning work](verification/coordinate-integrity-math-2026-11-12/README.md):
@@ -39,8 +59,9 @@ training counter, with old-trace refusal and generated CPU integration checks.
 small positive values and distinguish incomplete coverage from an exact endpoint.
 The existing controls, numeric models and explicit start actions remain.
 
-Hosted CI on #122's final head, platform installation and physical acceptance
-are separate next steps. Physical validation needs surveyed ground/pose measurements, independent
+The November 12 snapshot treated hosted CI, platform installation and physical
+acceptance as separate next steps. The current hosted source checks are recorded
+above; physical validation still needs surveyed ground/pose measurements, independent
 markers and targets, lens effects, low walls, raised structures and steep views.
 Documentation and generated Wiki source are aligned in the repository; Wiki publication
 and deployment need their own revision checks. No calendar or capacity guarantee

@@ -1,0 +1,322 @@
+{
+  "schema": "intelligent-dvr.readiness-readback.v1",
+  "observed_at_utc": "2026-12-01 03:54:11 UTC",
+  "repository": "bartytime4life/Intelligent-DVR-Tool",
+  "source": {
+    "ref": "f5eea9bbb3a4a887dea3fe049b69afdd94e22a31",
+    "tree_sha": "2ab77463700a2deb91e7fd0985bb0b89d2374835",
+    "pull_request": 130,
+    "kind": "immutable published source; no local checkout assessed"
+  },
+  "merge_commit_workflows": [
+    {
+      "id": 44450264793,
+      "name": "Mac source install",
+      "event": "push",
+      "head_sha": "f5eea9bbb3a4a887dea3fe049b69afdd94e22a31",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "run_started_at": "2026-11-19T03:16:23Z",
+      "updated_at": "2026-11-19T03:21:09Z",
+      "url": "https://github.com/bartytime4life/Intelligent-DVR-Tool/actions/runs/44450264793"
+    },
+    {
+      "id": 44450264726,
+      "name": "PC install kit",
+      "event": "push",
+      "head_sha": "f5eea9bbb3a4a887dea3fe049b69afdd94e22a31",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "run_started_at": "2026-11-19T03:16:23Z",
+      "updated_at": "2026-11-19T03:18:03Z",
+      "url": "https://github.com/bartytime4life/Intelligent-DVR-Tool/actions/runs/44450264726"
+    },
+    {
+      "id": 44450264776,
+      "name": "Cross-platform checks",
+      "event": "push",
+      "head_sha": "f5eea9bbb3a4a887dea3fe049b69afdd94e22a31",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "run_started_at": "2026-11-19T03:16:23Z",
+      "updated_at": "2026-11-19T03:19:11Z",
+      "url": "https://github.com/bartytime4life/Intelligent-DVR-Tool/actions/runs/44450264776"
+    },
+    {
+      "id": 44450264718,
+      "name": "Facility browser regression",
+      "event": "push",
+      "head_sha": "f5eea9bbb3a4a887dea3fe049b69afdd94e22a31",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "run_started_at": "2026-11-19T03:16:23Z",
+      "updated_at": "2026-11-19T03:49:24Z",
+      "url": "https://github.com/bartytime4life/Intelligent-DVR-Tool/actions/runs/44450264718"
+    }
+  ],
+  "pr130_head_workflows": [
+    {
+      "id": 44447936286,
+      "name": "Facility browser regression",
+      "event": "pull_request",
+      "head_sha": "e50f2dc757d9ae5c7e601e57021f0134ce32d628",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "run_started_at": "2026-11-19T02:56:51Z",
+      "updated_at": "2026-11-19T03:35:38Z",
+      "url": "https://github.com/bartytime4life/Intelligent-DVR-Tool/actions/runs/44447936286"
+    },
+    {
+      "id": 44447936280,
+      "name": "PC install kit",
+      "event": "pull_request",
+      "head_sha": "e50f2dc757d9ae5c7e601e57021f0134ce32d628",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "run_started_at": "2026-11-19T02:56:51Z",
+      "updated_at": "2026-11-19T02:58:40Z",
+      "url": "https://github.com/bartytime4life/Intelligent-DVR-Tool/actions/runs/44447936280"
+    },
+    {
+      "id": 44447936208,
+      "name": "Cross-platform checks",
+      "event": "pull_request",
+      "head_sha": "e50f2dc757d9ae5c7e601e57021f0134ce32d628",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "run_started_at": "2026-11-19T02:56:51Z",
+      "updated_at": "2026-11-19T03:00:41Z",
+      "url": "https://github.com/bartytime4life/Intelligent-DVR-Tool/actions/runs/44447936208"
+    },
+    {
+      "id": 44447936170,
+      "name": "Mac source install",
+      "event": "pull_request",
+      "head_sha": "e50f2dc757d9ae5c7e601e57021f0134ce32d628",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "run_started_at": "2026-11-19T02:56:51Z",
+      "updated_at": "2026-11-19T03:01:37Z",
+      "url": "https://github.com/bartytime4life/Intelligent-DVR-Tool/actions/runs/44447936170"
+    },
+    {
+      "id": 44447930519,
+      "name": "PC install kit",
+      "event": "push",
+      "head_sha": "e50f2dc757d9ae5c7e601e57021f0134ce32d628",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "run_started_at": "2026-11-19T02:56:49Z",
+      "updated_at": "2026-11-19T02:58:30Z",
+      "url": "https://github.com/bartytime4life/Intelligent-DVR-Tool/actions/runs/44447930519"
+    },
+    {
+      "id": 44447930530,
+      "name": "Facility browser regression",
+      "event": "push",
+      "head_sha": "e50f2dc757d9ae5c7e601e57021f0134ce32d628",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 2,
+      "run_started_at": "2026-11-19T03:33:00Z",
+      "updated_at": "2026-11-19T04:00:08Z",
+      "url": "https://github.com/bartytime4life/Intelligent-DVR-Tool/actions/runs/44447930530"
+    },
+    {
+      "id": 44447930534,
+      "name": "Cross-platform checks",
+      "event": "push",
+      "head_sha": "e50f2dc757d9ae5c7e601e57021f0134ce32d628",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "run_started_at": "2026-11-19T02:56:49Z",
+      "updated_at": "2026-11-19T03:00:11Z",
+      "url": "https://github.com/bartytime4life/Intelligent-DVR-Tool/actions/runs/44447930534"
+    },
+    {
+      "id": 44447930576,
+      "name": "Mac source install",
+      "event": "push",
+      "head_sha": "e50f2dc757d9ae5c7e601e57021f0134ce32d628",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "run_started_at": "2026-11-19T02:56:49Z",
+      "updated_at": "2026-11-19T03:01:40Z",
+      "url": "https://github.com/bartytime4life/Intelligent-DVR-Tool/actions/runs/44447930576"
+    }
+  ],
+  "source_bindings": [
+    {
+      "path": "README.md",
+      "git_blob_sha1": "f7787d128c908877d55148bbea21f31861152f0b",
+      "bytes": 14241
+    },
+    {
+      "path": "docs/product-status.md",
+      "git_blob_sha1": "cca19e88822366f8e652b7867e925346be4fc380",
+      "bytes": 37175
+    },
+    {
+      "path": "docs/roadmap.md",
+      "git_blob_sha1": "46424a752c916b88cba4f53b95a8e7ce7c7f0c11",
+      "bytes": 15088
+    },
+    {
+      "path": "docs/verification/README.md",
+      "git_blob_sha1": "1187ad2201e02325db5bb4069881fadf918c9a6a",
+      "bytes": 21054
+    },
+    {
+      "path": "package-lock.json",
+      "git_blob_sha1": "38554166d8b0b520f8031df184f3dfb8aa5e903a",
+      "bytes": 70703
+    },
+    {
+      "path": "scripts/build-wiki.py",
+      "git_blob_sha1": "198907dc3c43ed5c928787b5e13417c5438eb0fc",
+      "bytes": 11398
+    },
+    {
+      "path": "docs/verification/native-profile-2026-11-18/README.md",
+      "git_blob_sha1": "de2877d02ce537472257a25fdd16a1fd9fa3f3be",
+      "bytes": 10726
+    },
+    {
+      "path": "docs/verification/controller-cadence-2026-11-18/README.md",
+      "git_blob_sha1": "0e80b3f2ca2ea91ece39a103853502da453884bb",
+      "bytes": 9270
+    },
+    {
+      "path": "docs/verification/durable-return-2026-11-18/README.md",
+      "git_blob_sha1": "519738394edaf24ad19f2cb06c1f5f21f2b8dc91",
+      "bytes": 7492
+    },
+    {
+      "path": "edge/inference.py",
+      "git_blob_sha1": "5f28bccde71c1ee50de8adb9d423aaf847dabb23",
+      "bytes": 6103
+    },
+    {
+      "path": "edge/journal.py",
+      "git_blob_sha1": "e87c8e31e8dcd95921947fb85ca709518b0fa8b4",
+      "bytes": 16270
+    },
+    {
+      "path": "edge/supervision.py",
+      "git_blob_sha1": "f10f59393cad25435447158347aa0b58e5691238",
+      "bytes": 27102
+    },
+    {
+      "path": "edge/scheduler.py",
+      "git_blob_sha1": "d1cc3ec83dccab2d7872e5b830c5dc9880e6397d",
+      "bytes": 7081
+    },
+    {
+      "path": "edge/profiling.py",
+      "git_blob_sha1": "1ced9857c5c8a97ab63fca60a53112eeb0848b43",
+      "bytes": 3380
+    }
+  ],
+  "measurement_scope": {
+    "native_profile": {
+      "source_commit": "d9fa29ebebe102d43202a38c1d67347f1f62b85c",
+      "record": "docs/verification/native-profile-2026-11-18/README.md",
+      "saved_frames": 100,
+      "kind": "CUDA execution and CPU/GPU output agreement; not independent accuracy"
+    },
+    "parent_return": {
+      "source_commit": "c707962acdfa8c73e85d9588526cef3f0f43fd4f",
+      "record": "docs/verification/durable-return-2026-11-18/README.md",
+      "seconds": 120,
+      "offered": 22497,
+      "in_window_successes": 19768,
+      "drain_successes": 4,
+      "replaced": 2684,
+      "pending": 41,
+      "p95_successful_in_window_ms": 543.58,
+      "latency_population": "successful in-window parent returns only, after committed journal IDs, before consumer acknowledgment"
+    },
+    "controller_pause": {
+      "candidate_ms": 2,
+      "decision": "rejected",
+      "application_defaults_changed": false,
+      "record": "docs/verification/controller-cadence-2026-11-18/README.md"
+    },
+    "virtual_decoders": 100,
+    "saved_recordings": 30,
+    "physical_camera_capacity_qualified": false
+  },
+  "dependency_assessment": {
+    "advisory": "GHSA-fc5q-39xc-vjpf",
+    "cve": "CVE-2026-112366",
+    "reported_by_pr": 126,
+    "provider_url": "https://github.com/advisories/GHSA-fc5q-39xc-vjpf",
+    "provider_status": "withdrawn",
+    "withdrawn_date": "2026-11-18",
+    "provider_updated_date": "2026-11-19",
+    "withdrawal_reason": "Provider states this is not a security issue",
+    "original_affected_range": "<=4.0.7",
+    "patched_versions_listed": [],
+    "lockfile": {
+      "path": "package-lock.json",
+      "git_blob_sha1": "38554166d8b0b520f8031df184f3dfb8aa5e903a",
+      "source_commit": "f5eea9bbb3a4a887dea3fe049b69afdd94e22a31"
+    },
+    "resolved_copies": [
+      {
+        "path": "node_modules/picomatch",
+        "version": "4.0.5",
+        "origin": "https://registry.npmjs.org/picomatch/-/picomatch-4.0.5.tgz",
+        "integrity": "sha512-RvwwcruNjI1ncT5xRakeyS9Lf8lcItv34KD+aif+VH9kduAyfYBipGh12274xtenIPZ119/R9BdTBa8gAwSh0A==",
+        "dev": false,
+        "optional": false
+      }
+    ],
+    "incoming_edges": [
+      {
+        "parent": "node_modules/vite",
+        "version": "6.4.5",
+        "kind": "dependency",
+        "range": "^4.0.2"
+      },
+      {
+        "parent": "node_modules/tinyglobby",
+        "version": "0.2.17",
+        "kind": "dependency",
+        "range": "^4.0.4"
+      },
+      {
+        "parent": "node_modules/fdir",
+        "version": "6.5.0",
+        "kind": "optional peer",
+        "range": "^3 || ^4"
+      }
+    ],
+    "scope": "Node build/preview dependency chain; root manifest declares Vite in dependencies",
+    "changed_packages": [],
+    "package_manager_commands_run": false,
+    "provider_alert_dismissed": false,
+    "risk_acceptance": false,
+    "registry_latest_version": "not established; registry endpoint unavailable through the web tool",
+    "limit": "Read-only review of this identifier, not a complete dependency audit"
+  },
+  "proposal_validation": {
+    "canonical_pages": 4,
+    "existing_companions_exactly_reproduced": 4,
+    "local_scripts_or_application_suites_run": false,
+    "repository_documentation_checks": "pending new branch CI; report separately from baseline workflows",
+    "wiki_native_publication": false,
+    "application_source_or_runtime_changes": false
+  }
+}
