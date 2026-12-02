@@ -1,0 +1,1 @@
+run_id,camera_alias,sequence,generation,state_at_window_close,final_accounting_category,captured_mono_ns,submitted_mono_ns,worker_end_mono_ns,parent_return_mono_ns,journal_instance,journal_id,consumer_durable_mono_ns,ack_mono_ns,reason,evidence_path

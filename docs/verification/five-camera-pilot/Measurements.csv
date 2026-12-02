@@ -1,0 +1,11 @@
+run_id,stage,os,camera_alias,window,gate,metric,unit,numerator,denominator,measured,threshold,disposition,evidence_path,notes
+,,,,,installed_parity,,,,,,,HOLD,,
+,,,,,recording_continuity,,,,,,,HOLD,,
+,,,,,recording_frame_loss,,,,,,,HOLD,,
+,,,,,verified_copy,,,,,,,HOLD,,
+,,,,,detection,,,,,,,HOLD,,
+,,,,,tracking,,,,,,,HOLD,,
+,,,,,analysis,,,,,,,HOLD,,
+,,,,,durable_return,,,,,,,HOLD,,
+,,,,,recovery,,,,,,,HOLD,,
+,,,,,resources,,,,,,,HOLD,,

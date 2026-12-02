@@ -1,0 +1,1 @@
+run_id,drill,camera_alias,approved_operation,last_good_utc,fault_utc,loss_indicated_utc,restore_utc,explicit_reconnect_utc,first_playable_utc,verified_copy_utc,successful_analysis_utc,unaffected_gates,expected_disposition,actual_disposition,evidence_path

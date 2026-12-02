@@ -12,6 +12,11 @@ This guide turns the local prototype into a **reproducible, operator-approved PC
 
 **For the OEM companion, start with [one completed recording acceptance](oem-field-acceptance.md): generated preliminary checks, CPU/CUDA runs, independent byte receipts and isolated recovery drills.**
 
+After the single-source check, use the [five-camera acceptance plan](verification/five-camera-pilot/README.md)
+to test five physical OEM recording channels with verified copies, independently labeled recognition,
+Windows and Ubuntu diagnostics, and controlled recovery. The plan defines proposed gates and blank
+results templates. Physical deployment acceptance remains pending.
+
 ## Know which workload you are testing
 
 | Workload | Available today | Not demonstrated |
