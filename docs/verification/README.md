@@ -1,5 +1,13 @@
 # Verification index
 
+[Catalog JSON snapshot consistency, December 3](catalog-snapshots-2026-12-03/README.md)
+records label/rule/training-name capture races, consistent metadata and byte
+fingerprints, and refusal of changed configuration before recorded/live workers.
+
+[Bounded model loading, December 3](model-loading-2026-12-03/README.md)
+records unbounded CPU/live-CUDA model reads, new input-size and stability guards,
+generated reproduction cases and retained fingerprint/non-ASCII path contracts.
+
 [Live AI lifetimes and catalog read bounds, December 3](live-ai-lifetimes-2026-12-03/README.md)
 records generated counterexamples for status-renewed leases, late frames,
 busy/late session results and unbounded or missing catalog reads, with the

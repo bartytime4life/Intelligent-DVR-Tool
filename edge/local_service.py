@@ -23,10 +23,11 @@ import time
 from urllib.parse import urlsplit, unquote
 
 from .diagnostics import Diagnostics
-from .evaluation import anchor, local_file, read_json, relative_file
+from .evaluation import anchor, local_file, read_json, read_json_snapshot, relative_file
 from . import DEFAULT_PC_PORT, failures
 from .fileops import open_regular
 from .model_profiles import validate_binding
+from .model_io import MODEL_BYTES
 from .rules import Rule, RuleEngine
 from .local_feeds import Feeds, FeedError, load_sources, shared_config
 from .live_analysis import Live, LiveError, LIMITS as LIVE_LIMITS
@@ -42,7 +43,6 @@ from .backup_library import BackupLibrary, LibraryError, atomic_private_json
 from .dvr_setup import CameraSetup, pick_folder
 
 ROOT = Path(__file__).resolve().parents[1]
-MODEL_BYTES = VIDEO_BYTES
 LIMITS = {'video_bytes': VIDEO_BYTES, 'wall_seconds': 300, 'max_frames': 6000,
           'stride': 5, 'threads': 2, 'active_jobs': 1, 'memory_bytes': 4 * 1024**3}
 TERMINAL = {'completed', 'failed', 'cancelled'}
@@ -168,8 +168,7 @@ def load_catalog(config):
             item['path'] = regular(relative_file(config.parent, entry['path']), MODEL_BYTES if kind == 'models' else 64 * 1024)
             if kind == 'models':
                 item['labels'] = regular(relative_file(config.parent, entry['labels']), 64 * 1024)
-                labels = read_json(item['labels'], 64 * 1024)
-                item['labels_sha256'] = hashlib.sha256(item['labels'].read_bytes()).hexdigest()
+                labels, item['labels_sha256'] = read_json_snapshot(item['labels'], 64 * 1024)
                 sha = entry.get('sha256', '')
                 if not re.fullmatch('[a-f0-9]{64}', sha):
                     raise ValueError('Model SHA-256 must be explicitly pinned')
@@ -183,12 +182,12 @@ def load_catalog(config):
 
 def rules_item(item):
     """Validate a rule-set file with the analyzer's own rule engine and describe it."""
-    rules = read_json(item['path'], 64 * 1024)
-    item['sha256'] = hashlib.sha256(item['path'].read_bytes()).hexdigest()
+    rules, item['sha256'] = read_json_snapshot(item['path'], 64 * 1024)
     if not isinstance(rules, list) or not 1 <= len(rules) <= 100:
         raise ValueError('Use 1–100 rules')
     parsed = [Rule(**rule) for rule in rules]
     RuleEngine(parsed)
+    item.setdefault('name', parsed[0].name[:80])
     item['classes'] = sorted({rule.label for rule in parsed})
     item['summary'] = [f'{r.label} ≥ {r.threshold:g}; {r.dwell:g}s in {r.name}' for r in parsed]
     person = [rule for rule in parsed if rule.label == 'person']
@@ -208,7 +207,6 @@ def load_trained(directory):
             continue
         try:
             item = rules_item({'id': match[1], 'path': regular(path, 64 * 1024)})
-            item['name'] = read_json(path, 64 * 1024)[0]['name'][:80]
         except (OSError, ValueError, TypeError, KeyError, IndexError):
             continue  # A damaged file stays on disk for the owner to inspect; it is never offered.
         entries[match[1]] = item

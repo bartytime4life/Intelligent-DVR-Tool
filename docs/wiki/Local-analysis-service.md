@@ -25,6 +25,12 @@ profile and labels; rules use the existing rule JSON contract. Review zone
 rectangles, labels, thresholds, dwell and max-gap before analysis. Add up to 16
 models and 16 rule sets. Only compatible model/rule labels can start a job.
 
+Catalog labels, rule summaries, saved training names and their fingerprints come
+from the same bounded JSON capture. If a file changes afterward, recorded analysis
+and live AI refuse the replacement before starting a worker. Restart the local app
+to review the new choices before explicitly starting analysis. File fingerprints
+bind bytes; they do not authenticate who changed a configuration file.
+
 Linux, after the existing optional environment installation:
 
 ```bash

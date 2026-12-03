@@ -139,6 +139,16 @@ same platform mechanisms. macOS workers have no address-space memory cap.
 GPU workers keep the two-thread, file/core, CPU-time, frame-size and parent
 deadline/session bounds; their different memory policy is described below.
 
+The application's CPU model loader and live-CUDA snapshot loader enforce the
+existing **512 MiB model input limit** using reads of at most 1 MiB. Empty,
+nonregular, oversized or changing files are refused before model parsing. The
+fingerprint is checked against the exact bytes passed to OpenCV or copied into
+the private CUDA snapshot. Keep the configured model intact while starting AI;
+restore the approved file and explicitly retry if loading fails. See the
+[loading checks](verification/model-loading-2026-12-03/README.md).
+This limits input bytes; the complete model and runtime still need memory under
+the worker policies above.
+
 The Linux GPU per-file write limit is 40 MiB so the verified 35,858,002-byte model
 snapshot fits. CPU workers retain their existing 34 MiB limit. A native Linux
 subprocess regression writes the catalog artifact's exact byte count under the
