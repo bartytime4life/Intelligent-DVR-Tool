@@ -21,6 +21,14 @@ December 1, 2026 · Status **HOLD — physical trials pending**
 
 Use the normal installed kit and stable browser profile/origin on each RTX 5080 host. Record kit archive digest, `pc-kit.json` revision/integrity result, source SHA if replaying, OS/build, Python and runtime, driver, actual backend, device alias, model/rules hashes, codec, FPS, dimensions, bitrate, recording volume and free space. Treat a source-only pass and installed-kit pass as independent. Use representative existing streams and a consented bench scene. Keep camera credentials, private footage, labels and raw journals local.
 
+## Check the completed worksheets
+
+Before field review, run the [offline worksheet checker](Evidence-format.md) on a
+private copy of the four CSVs. It checks required records, finite numbers,
+duplicate offer/journal IDs and timestamp order, and binds its report to the CSV
+bytes it reads. It does not open referenced evidence or decide the proposed gates.
+Even a CONSISTENT packet retains **field acceptance: HOLD**.
+
 ## Trial sequence
 
 | Stage | Time and workload | Move forward when |

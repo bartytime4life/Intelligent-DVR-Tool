@@ -1,5 +1,15 @@
 # Verification index
 
+[Live AI lifetimes and catalog read bounds, December 3](live-ai-lifetimes-2026-12-03/README.md)
+records generated counterexamples for status-renewed leases, late frames,
+busy/late session results and unbounded or missing catalog reads, with the
+request-boundary/watchdog correction and regression commands.
+
+[Offline pilot worksheet consistency checks, December 3](pilot-worksheet-checks-2026-12-03/README.md)
+records the new bounded CSV checker and generated regression coverage for the
+five-camera plan. Consistent worksheet structure always retains physical field
+acceptance HOLD; referenced evidence and approvals are not verified.
+
 [Current source readiness, December 1](readiness-2026-12-01/README.md)
 records the PR #130 merge's four successful workflows, later operator recovery,
 owner-PC measurement scopes and the withdrawn dependency advisory, while

@@ -130,6 +130,15 @@ accuracy or authenticate a physical camera.
 | Boxes | hidden 1.5 s after their frame | Old boxes never sit over newer video |
 | Temporary live review | 4 sources × 20 observations, plus at most 1 submitted still save | Full review slots refuse another AI start; preview and Stop remain available |
 
+The lease measures time since the last accepted frame arrived (or startup became
+ready before the first frame). Reading status does not extend it, and a late frame
+cannot revive an expired run. Only explicit **Start AI** creates a new session.
+The 15-minute session ceiling also applies while a frame is being processed;
+a reply received at or after that ceiling is discarded. Idle sessions stop on
+the watchdog's next check, and requests enforce expiry before accepting more work.
+Missing or changed model labels/rules stop startup with a configuration message;
+their bounded read does not load an oversized replacement into memory.
+
 On the owner's Apple M4 Mac, the pinned YOLOX-S CPU model took about 80–90 ms per
 frame with two threads in development checks on one 960×540 test clip. That is a
 single-machine development observation, not a qualified latency or capacity figure.
