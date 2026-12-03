@@ -1,5 +1,10 @@
 # Verification index
 
+[Offline pilot worksheet consistency checks, December 3](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/docs/verification/pilot-worksheet-checks-2026-12-03/README.md)
+records the new bounded CSV checker and generated regression coverage for the
+five-camera plan. Consistent worksheet structure always retains physical field
+acceptance HOLD; referenced evidence and approvals are not verified.
+
 [Current source readiness, December 1](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/docs/verification/readiness-2026-12-01/README.md)
 records the PR #130 merge's four successful workflows, later operator recovery,
 owner-PC measurement scopes and the withdrawn dependency advisory, while

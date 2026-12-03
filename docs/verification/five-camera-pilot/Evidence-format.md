@@ -41,7 +41,9 @@ worksheet cell values, private directory names, evidence paths, run IDs and
 journal-instance names. Review reports before sharing: hashes, counts and the
 supplied source revision still describe your packet. A row number is the final
 physical CSV line of that record, including quoted multiline cells; row 0 means
-a file-level or inventory issue.
+a file-level or inventory issue. A CSV parse failure may identify the last
+completed record or file level. Counts describe supplied rows; an INVALID report
+may contain partial or duplicated counts, which must not be used as trial totals.
 
 A digest is emitted only after a complete parse and stable file checks. Inputs
 are checked again after all four files are read; a changed input loses its
