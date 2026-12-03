@@ -182,6 +182,11 @@ class ModelLoadingTest(unittest.TestCase):
                     self.assertNotIn(str(self.root), str(caught.exception))
                     self.assertEqual(self.parsed, [])
 
+    def test_cuda_still_requires_a_fingerprint(self):
+        with self.assertRaisesRegex(ValueError, 'changed'):
+            self.load('cuda', expected=None)
+        self.assertEqual(self.parsed, [])
+
     def test_cpu_optional_fingerprint_still_uses_model_bytes(self):
         self.load('cpu', expected=None)
         self.assertEqual(self.parsed, [self.data])

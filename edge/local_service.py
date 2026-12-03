@@ -27,6 +27,7 @@ from .evaluation import anchor, local_file, read_json, relative_file
 from . import DEFAULT_PC_PORT, failures
 from .fileops import open_regular
 from .model_profiles import validate_binding
+from .model_io import MODEL_BYTES
 from .rules import Rule, RuleEngine
 from .local_feeds import Feeds, FeedError, load_sources, shared_config
 from .live_analysis import Live, LiveError, LIMITS as LIVE_LIMITS
@@ -42,7 +43,6 @@ from .backup_library import BackupLibrary, LibraryError, atomic_private_json
 from .dvr_setup import CameraSetup, pick_folder
 
 ROOT = Path(__file__).resolve().parents[1]
-MODEL_BYTES = VIDEO_BYTES
 LIMITS = {'video_bytes': VIDEO_BYTES, 'wall_seconds': 300, 'max_frames': 6000,
           'stride': 5, 'threads': 2, 'active_jobs': 1, 'memory_bytes': 4 * 1024**3}
 TERMINAL = {'completed', 'failed', 'cancelled'}

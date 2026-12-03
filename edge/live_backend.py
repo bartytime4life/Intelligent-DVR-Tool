@@ -1,5 +1,4 @@
 """Opt-in live CUDA adapter. Existing offline qualification backend stays frozen."""
-import hashlib
 import importlib
 from pathlib import Path
 import sys
@@ -7,6 +6,7 @@ import tempfile
 
 from .inference import ORT_VERSION, create_backend as qualified_backend
 from .model_profiles import YOLOX_PROFILE
+from .model_io import read_model
 
 PREFERENCES = ('opencv-cpu', 'cuda-preferred')
 CAPABILITY_CODES = ('RUNTIME_UNAVAILABLE', 'RUNTIME_VERSION', 'PROVIDER_UNAVAILABLE', 'STARTUP_EXECUTION_FAILED')
@@ -48,9 +48,9 @@ def create_cuda(model, expected_sha256, profile, np, threads):
         raise ValueError('Live CUDA requires the pinned YOLOX-S profile')
     # Read once, verify, then parse a private snapshot. Never re-open the catalog
     # path inside ORT. This also handles non-ASCII Windows catalog paths.
-    data = Path(model).read_bytes()
-    if hashlib.sha256(data).hexdigest() != expected_sha256:
+    if expected_sha256 is None:
         raise ValueError('The model changed after hash verification')
+    data = read_model(model, expected_sha256)
     from .model_profiles import validate_binding
     import json
     labels = json.loads((Path(__file__).parent / 'labels/coco80.json').read_text())
