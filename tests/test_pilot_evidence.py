@@ -264,6 +264,20 @@ class PilotEvidenceTests(unittest.TestCase):
         self.assertIsNone(report['files']['Cameras.csv']['sha256'])
         self.assertIn('INPUT_CHANGED', {issue['code'] for issue in report['issues']})
 
+    def test_path_replaced_while_opening_is_rejected(self):
+        from edge.fileops import open_regular
+        def replaced(path):
+            if path.name == 'Cameras.csv':
+                replacement = self.root / 'replacement.csv'
+                replacement.write_bytes(path.read_bytes() + b'\n')
+                replacement.replace(path)
+            return open_regular(path)
+        with patch('edge.pilot_evidence.open_regular', side_effect=replaced):
+            report = self.check()
+        self.assertEqual(report['check'], 'INVALID')
+        self.assertIsNone(report['files']['Cameras.csv']['sha256'])
+        self.assertIn('INPUT_CHANGED', {issue['code'] for issue in report['issues']})
+
     def test_only_four_csvs_opened_no_private_values_in_report(self):
         secret = 'rtsp://private-user:private-password@private-host/secret'
         self.rows['Measurements.csv'][0].update(run_id=secret, notes=secret, evidence_path=secret)

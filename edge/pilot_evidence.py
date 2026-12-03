@@ -238,7 +238,11 @@ class Packet:
             if initial.st_size > MAX_BYTES:
                 raise InputError('BYTE_LIMIT')
             with open_regular(path) as source:
-                if signature(os.fstat(source.fileno())) != signature(initial):
+                opened = signature(os.fstat(source.fileno()))
+                # Windows stat/fstat can expose different identity/ctime data.
+                # Compare each API with itself; retain the strict POSIX bridge.
+                if (signature(path.stat(follow_symlinks=False)) != signature(initial)
+                        or (os.name != 'nt' and opened != signature(initial))):
                     raise InputError('INPUT_CHANGED')
                 raw = DigestReader(source)
                 with io.TextIOWrapper(io.BufferedReader(raw), encoding='utf-8-sig', newline='') as text:
@@ -257,7 +261,7 @@ class Packet:
                             self.issue(name, line, '', 'INVALID_CELL')
                             continue
                         validate(name, line, dict(zip(HEADERS[name], (cell.strip() for cell in cells))))
-                if signature(os.fstat(source.fileno())) != signature(initial):
+                if signature(os.fstat(source.fileno())) != opened:
                     raise InputError('INPUT_CHANGED')
                 self.snapshots[name] = signature(initial)
                 result['sha256'] = raw.digest.hexdigest()
