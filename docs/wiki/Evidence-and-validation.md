@@ -1,5 +1,10 @@
 # Verification index
 
+[Live AI lifetimes and catalog read bounds, December 3](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/docs/verification/live-ai-lifetimes-2026-12-03/README.md)
+records generated counterexamples for status-renewed leases, late frames,
+busy/late session results and unbounded or missing catalog reads, with the
+request-boundary/watchdog correction and regression commands.
+
 [Offline pilot worksheet consistency checks, December 3](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/docs/verification/pilot-worksheet-checks-2026-12-03/README.md)
 records the new bounded CSV checker and generated regression coverage for the
 five-camera plan. Consistent worksheet structure always retains physical field

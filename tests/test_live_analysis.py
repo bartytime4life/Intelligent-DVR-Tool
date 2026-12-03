@@ -13,6 +13,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest.mock import patch
 
 from edge.live_analysis import Live, LiveError, LIMITS
 from edge.live_worker import HEADER
@@ -266,6 +267,144 @@ class LiveTest(unittest.TestCase):
         while live.sessions[session['id']]['state'] == 'live' and time.monotonic() < deadline:
             time.sleep(.05)
         self.assertEqual(live.sessions[session['id']]['error']['code'], 'LEASE_EXPIRED')
+
+
+    def test_status_polling_does_not_renew_the_frame_lease(self):
+        now = [100.0]
+        worker = FakeWorker([])
+        live = self.live([worker], clock=lambda: now[0])
+        session = self.start(live)
+        with live.lock:  # Keep the watchdog from winning the request-boundary race.
+            now[0] = 114.0
+            self.assertEqual(live.status(session['id'])['state'], 'live')
+            now[0] = 116.0
+            expired = live.status(session['id'])
+        self.assertEqual(expired['state'], 'failed')
+        self.assertEqual(expired['error']['code'], 'LEASE_EXPIRED')
+        self.assertEqual(worker.returncode, -9)
+
+    def test_late_frame_cannot_revive_an_expired_session(self):
+        now = [100.0]
+        worker = FakeWorker([result()])
+        live = self.live([worker], clock=lambda: now[0])
+        session = self.start(live)
+        with live.lock:
+            now[0] = 115.0
+            with self.assertRaises(LiveError) as caught:
+                live.frame(session['id'], JPEG)
+        self.assertEqual(caught.exception.code, 'NOT_LIVE')
+        self.assertEqual(worker.sent, [])
+        self.assertEqual(live.status(session['id'])['error']['code'], 'LEASE_EXPIRED')
+
+    def test_absolute_session_limit_applies_to_a_busy_request(self):
+        now = [100.0]
+        worker = FakeWorker([])
+        live = self.live([worker], clock=lambda: now[0])
+        session = self.start(live)
+        with live.lock:
+            live.sessions[session['id']]['busy'] = True
+            now[0] += LIMITS['session_seconds']
+            with self.assertRaises(LiveError) as caught:
+                live.frame(session['id'], JPEG)
+        self.assertEqual(caught.exception.code, 'NOT_LIVE')
+        self.assertEqual(live.status(session['id'])['error']['code'], 'SESSION_LIMIT')
+        self.assertEqual(worker.returncode, -9)
+
+    def test_watchdog_stops_busy_sessions_at_the_absolute_limit(self):
+        now = [100.0]
+        worker = FakeWorker([])
+        live = self.live([worker], clock=lambda: now[0])
+        session = self.start(live)
+        with live.lock:
+            live.sessions[session['id']]['busy'] = True
+            now[0] += LIMITS['session_seconds'] + 1
+        deadline = time.monotonic() + 3
+        while live.sessions[session['id']]['state'] == 'live' and time.monotonic() < deadline:
+            time.sleep(.01)
+        self.assertEqual(live.sessions[session['id']]['state'], 'failed')
+        self.assertEqual(live.sessions[session['id']]['error']['code'], 'SESSION_LIMIT')
+        self.assertEqual(worker.returncode, -9)
+
+    def test_result_after_absolute_limit_does_not_publish_or_change_counters(self):
+        now = [100.0]
+        class LateReply(FakeWorker):
+            def write(inner, data):
+                super().write(data)
+                if inner.sent:
+                    now[0] = 100.0 + LIMITS['session_seconds']
+        worker = LateReply([result(observations=[{'id': 'a' * 32, 'camera': 'Front door',
+            'label': 'person', 'score': .9, 'seconds': 1, 'started_seconds': 1,
+            'rule': 'person present', 'review_required': True}])])
+        live = self.live([worker], clock=lambda: now[0])
+        session = self.start(live)
+        with live.lock:
+            with self.assertRaises(LiveError):
+                live.frame(session['id'], JPEG)
+        expired = live.status(session['id'])
+        self.assertEqual(expired['error']['code'], 'SESSION_LIMIT')
+        self.assertEqual(expired['analyzed'], 0)
+        self.assertEqual(expired['observations_total'], 0)
+        self.assertEqual(expired['tracks_by_label'], {})
+
+    def test_explicit_start_reclaims_expired_slots_before_capacity_check(self):
+        now = [100.0]
+        workers = [FakeWorker([]) for _ in range(3)]
+        live = self.live(workers, clock=lambda: now[0])
+        self.start(live, 'A')
+        self.start(live, 'B')
+        with live.lock:
+            now[0] = 116.0
+            replacement = self.start(live, 'C')
+        self.assertEqual(replacement['state'], 'live')
+        self.assertEqual(live.available()['active'], 1)
+        self.assertEqual([worker.returncode for worker in workers[:2]], [-9, -9])
+
+    def test_lease_uses_frame_arrival_even_when_the_reply_is_later(self):
+        now = [100.0]
+        class DelayedReply(FakeWorker):
+            def write(inner, data):
+                super().write(data)
+                if inner.sent:
+                    now[0] += 2
+        live = self.live([DelayedReply([result()])], clock=lambda: now[0])
+        session = self.start(live)
+        with live.lock:
+            now[0] = 110.0
+            self.assertEqual(live.frame(session['id'], JPEG)['session']['state'], 'live')
+            now[0] = 124.0
+            self.assertEqual(live.status(session['id'])['state'], 'live')
+            now[0] = 125.0
+            expired = live.status(session['id'])
+        self.assertEqual(expired['state'], 'failed')
+        self.assertEqual(expired['error']['code'], 'LEASE_EXPIRED')
+
+    def test_oversized_catalog_reads_are_bounded_before_hashing(self):
+        from edge.live_analysis import _read
+        class ObservedRead(io.BytesIO):
+            def __init__(inner, data):
+                super().__init__(data)
+                inner.requests = []
+            def read(inner, size=-1):
+                inner.requests.append(size)
+                return super().read(size)
+        payload = b'["person"]' + b' ' * 100000
+        stream = ObservedRead(payload)
+        with patch.object(Path, 'open', return_value=stream), \
+                patch('edge.live_analysis.open_regular', return_value=stream, create=True):
+            with self.assertRaises(LiveError) as caught:
+                _read(self.root / 'labels.json', hashlib.sha256(payload).hexdigest(), limit=64)
+        self.assertEqual(caught.exception.code, 'CONFIG_CHANGED')
+        self.assertEqual(stream.requests, [65])
+
+    def test_missing_catalog_file_is_actionable_and_starts_no_worker(self):
+        live = self.live([])
+        (self.root / 'rules.json').unlink()
+        with self.assertRaises(LiveError) as caught:
+            self.start(live)
+        self.assertEqual((caught.exception.code, caught.exception.status), ('CONFIG_CHANGED', 409))
+        self.assertNotIn(str(self.root), str(caught.exception))
+        self.assertEqual(live.sessions, {})
+
 
 
 @unittest.skipUnless(NATIVE, 'Native edge test requirements needed')

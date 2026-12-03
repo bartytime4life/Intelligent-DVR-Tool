@@ -23,6 +23,7 @@ import threading
 import time
 
 from .diagnostics import Diagnostics
+from .fileops import open_regular
 from .live_worker import FRAME_BYTES, HEADER, INPUT_PIXELS, KEYFRAME_SECONDS, SESSION_SECONDS, THREADS, MEMORY_BYTES
 from .live_backend import candidate, PREFERENCES, CAPABILITY_CODES
 from .acceleration import DEFAULT_BACKEND, GpuSlot
@@ -58,10 +59,14 @@ class LiveError(Exception):
 
 def _read(path, expected, limit=64 * 1024):
     """Read a catalog file once and bind it to the SHA-256 recorded at service start."""
-    data = Path(path).read_bytes()
-    if len(data) > limit or hashlib.sha256(data).hexdigest() != expected:
-        raise LiveError('CONFIG_CHANGED', 'Configured labels or rules changed. Restart the local app to review the new choices.', 409)
-    return json.loads(data)
+    try:
+        with open_regular(Path(path)) as stream:
+            data = stream.read(limit + 1)
+        if len(data) > limit or hashlib.sha256(data).hexdigest() != expected:
+            raise ValueError('catalog changed')
+        return json.loads(data)
+    except (OSError, ValueError):
+        raise LiveError('CONFIG_CHANGED', 'Configured labels or rules changed or are unavailable. Restart the local app to review the choices.', 409) from None
 
 
 class Live:
@@ -91,6 +96,9 @@ class Live:
                   'models': [m['id'] for m in self.catalog['models'].values() if set(r['classes']) <= set(m['classes'])]}
                  for r in self.catalog['rules'].values()]
         with self.lock:
+            now = self.clock()
+            for session in self.sessions.values():
+                self._expire(session, now)
             active = sum(s['state'] in ACTIVE for s in self.sessions.values())
         return {'enabled': True, 'models': models, 'rules': rules, 'limits': LIMITS, 'active': active,
                 'backend': self.backend, 'gpu_disabled': self.gpu_failed or self.gpu_slot.failed}
@@ -108,6 +116,9 @@ class Live:
         with self.lock:
             if self.closed.is_set():
                 raise LiveError('STOPPED', 'The local service is stopping.', 503)
+            now = self.clock()
+            for session in self.sessions.values():
+                self._expire(session, now)
             for key in [k for k, s in self.sessions.items() if s['state'] not in ACTIVE]:
                 del self.sessions[key]
             if sum(s['state'] in ACTIVE for s in self.sessions.values()) >= LIMITS['active_sessions']:
@@ -213,6 +224,17 @@ class Live:
         except queue.Empty:
             return None
 
+    def _expire(self, session, now):
+        """Enforce deadlines at request boundaries as well as watchdog ticks."""
+        if session['state'] not in ACTIVE:
+            return
+        # The absolute ceiling applies even during a frame transfer/inference.
+        if now - session['began'] >= LIMITS['session_seconds']:
+            self._stop(session, 'failed', 'SESSION_LIMIT')
+        elif (session['state'] == 'live' and not session['busy']
+                and now - session['touched'] >= self.lease):
+            self._stop(session, 'failed', 'LEASE_EXPIRED')
+
     def _find(self, identifier):
         if identifier not in self.sessions:
             raise LiveError('LIVE_GONE', 'This AI session has ended. Start AI again.', 404)
@@ -221,6 +243,7 @@ class Live:
     def frame(self, identifier, data):
         with self.lock:
             s = self._find(identifier)
+            self._expire(s, self.clock())
             if s['state'] != 'live':
                 raise LiveError('NOT_LIVE', (s['error'] or {}).get('message') or 'This AI session is not running.', 409)
             if s['busy']:
@@ -256,6 +279,7 @@ class Live:
         else:
             line = self._next(s, max(0, deadline - time.monotonic()))
         with self.lock:
+            self._expire(s, self.clock())
             s['busy'] = False
             if s['state'] != 'live':
                 raise LiveError('NOT_LIVE', (s['error'] or {}).get('message') or 'This AI session has stopped.', 409)
@@ -268,7 +292,6 @@ class Live:
                     raise LiveError(line['code'], FRAME_ERRORS[line['code']], 422)
                 self._stop(s, 'failed', line.get('code') if line.get('code') in MESSAGES else 'WORKER_FAILED')
                 raise LiveError(s['error']['code'], s['error']['message'], 409)
-            s['touched'] = self.clock()
             if line.get('detector') == 'skipped-still':
                 s['skipped_still'] += 1
             else:
@@ -283,7 +306,7 @@ class Live:
     def status(self, identifier):
         with self.lock:
             s = self._find(identifier)
-            s['touched'] = self.clock()
+            self._expire(s, self.clock())
             return self._public(s)
 
     def stop(self, identifier):
@@ -346,13 +369,9 @@ class Live:
             with self.lock, contextlib.suppress(Exception):
                 now = self.clock()
                 for s in self.sessions.values():
-                    if s['state'] not in ACTIVE or s['busy']:
-                        continue
-                    if s['state'] == 'live' and now - s['touched'] > self.lease:
-                        self._stop(s, 'failed', 'LEASE_EXPIRED')
-                    elif now - s['began'] > LIMITS['session_seconds']:
-                        self._stop(s, 'failed', 'SESSION_LIMIT')
-                    elif s['state'] == 'live' and s['process'] is not None and s['process'].poll() is not None:
+                    self._expire(s, now)
+                    if (s['state'] == 'live' and not s['busy'] and s['process'] is not None
+                            and s['process'].poll() is not None):
                         self._stop(s, 'failed', 'WORKER_EXITED')
 
     def close(self):
