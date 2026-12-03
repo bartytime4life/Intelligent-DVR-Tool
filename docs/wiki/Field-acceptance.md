@@ -15,7 +15,9 @@ This guide turns the local prototype into a **reproducible, operator-approved PC
 After the single-source check, use the [five-camera acceptance plan](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/docs/verification/five-camera-pilot/README.md)
 to test five physical OEM recording channels with verified copies, independently labeled recognition,
 Windows and Ubuntu diagnostics, and controlled recovery. The plan defines proposed gates and blank
-results templates. Physical deployment acceptance remains pending.
+results templates. Use the [offline worksheet checker](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/docs/verification/five-camera-pilot/Evidence-format.md)
+to catch missing or inconsistent CSV records before review; its report always retains HOLD.
+Physical deployment acceptance remains pending.
 
 ## Know which workload you are testing
 
