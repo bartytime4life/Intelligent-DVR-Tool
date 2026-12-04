@@ -52,12 +52,22 @@ labeled footage (see [measure it](#measure-before-relying-on-it)).
    the camera preview and unsent observations; it does not start inference.
 7. Press **Stop AI**, disconnect the camera, leave Monitor or hide the page to stop.
 
+If this page cannot obtain a new camera image for 15 seconds, or its capture
+operation does not finish within that wait, AI stops in the page with a message
+to check the preview and choose **Start AI** again. Camera preview and earlier
+unsent observations stay available. Restoring the picture does not restart AI.
+The page requests Stop for that accepted session; the service's existing lease
+also stops abandoned work. Late capture completions cannot submit a frame.
+Browser suspension can delay delivery of the page's timer.
+
 The tile reports class counts from its most recent analyzed frame, analyzed
 frames per second, the time this computer took for the last frame, still frames
 skipped by the motion gate, frames dropped while busy, rejected frames, and tracks
 seen so far. Before the first result it says it is waiting; a missing reply is
 never labeled as an empty scene. Counts and boxes both disappear when that
-frame is more than 1.5 seconds old, and return with a fresh reply.
+frame is more than 1.5 seconds old, and return with a fresh reply. Age starts when browser capture begins, so time spent
+encoding the image counts toward freshness. Observation capture times use that
+same start; slow encoding cannot make an older image appear newly captured.
 
 Each tile keeps at most 20 recent observations in memory. New observations can
 replace older ones; a visible counter reports how many **unsent** observations

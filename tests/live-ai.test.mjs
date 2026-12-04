@@ -513,7 +513,7 @@ test('an old capture deadline cannot stop a newer explicit live AI run', {timeou
   let starts = 0, captures = 0, finishOld;
   const paths = [];
   const detector = liveDetector({token:'t',model:'m',rules:'r',camera:session.camera,
-    maxFps:1000,timeouts:{capture:30},
+    maxFps:1000,timeouts:{capture:30},now:()=>0,
     capture:() => ++captures === 1 ? new Promise(resolve => {finishOld=resolve;})
       : Promise.resolve(new Blob(['new run image'])),
     wait:async () => new Promise(resolve => setTimeout(resolve,1)),

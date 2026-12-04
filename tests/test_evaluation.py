@@ -379,10 +379,10 @@ class JsonSnapshotTest(unittest.TestCase):
                 calls.append(size)
                 return super().read(size)
         stream = GrowingStream(b'{"value":"' + b'x'*1024 + b'"}')
-        original_open = Path.open
+        original_open = evaluation_module.open_regular
         def open_stream(candidate, *args, **kwargs):
             return stream if candidate.resolve() == target else original_open(candidate, *args, **kwargs)
-        with patch.object(Path, 'open', open_stream):
+        with patch.object(evaluation_module, 'open_regular', open_stream):
             with self.assertRaisesRegex(ValueError, 'size bound'):
                 read_json_snapshot(path, 32)
         self.assertEqual(calls, [33])
