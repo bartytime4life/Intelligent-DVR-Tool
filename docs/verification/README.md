@@ -1,5 +1,9 @@
 # Verification index
 
+[JSON input opening and replacement faults, December 4](json-opening-2026-12-04/README.md)
+records a bounded FIFO-hang reproduction, final-link and missing/directory races,
+and reuse of the regular-file opener while retaining JSON capture/hash rules.
+
 [Catalog JSON snapshot consistency, December 3](catalog-snapshots-2026-12-03/README.md)
 records label/rule/training-name capture races, consistent metadata and byte
 fingerprints, and refusal of changed configuration before recorded/live workers.

@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 import statistics
 
+from .fileops import open_regular
 from .model_profiles import ASSETS, YOLOX_PROFILE, validate_binding
 from .rules import Rule, RuleEngine, finite
 from .scheduler import MINIMUM_CAMERA_TARGET
@@ -90,8 +91,11 @@ def read_json_snapshot(path, limit=32 * 1024**2):
     """
     path = local_file(path)
     require(type(limit) is int and limit > 0, 'Invalid JSON byte limit')
-    with path.open('rb') as stream:
-        raw = stream.read(limit + 1)
+    try:
+        with open_regular(path) as stream:
+            raw = stream.read(limit + 1)
+    except (OSError, ValueError):
+        raise ValueError('JSON input is unavailable or is not an ordinary file') from None
     require(0 < len(raw) <= limit, 'JSON file exceeds size bound or is empty')
     def unique(pairs):
         result = {}

@@ -218,6 +218,12 @@ copy of them. Source media still receives a streamed SHA-256 check at validation
 without copying or decoding the recording. See the
 [generated input-binding regressions](verification/evaluation-binding-2026-11-11/README.md).
 
+JSON opening also checks the opened file's type through the existing regular-file
+guard. On POSIX, a named pipe or final symlink substituted after the earlier path
+check is refused; the reader does not wait for a pipe writer. A disappearing file
+or directory replacement produces an input error. Captured-byte fingerprints and
+the snapshot semantics above continue to identify the exact JSON consumed.
+
 ## Human alert decisions
 
 Keep a separate `intelligent-dvr.alert-reviews.v1` JSON file with:
