@@ -90,3 +90,39 @@ test('installer handles an accepted aggregate above 150,000 vertices without arg
   assert.equal((svg.match(/<path class="fan"/g)||[]).length,3);
   assert.doesNotMatch(svg,/NaN|Infinity/);
 });
+
+for (const origin of [[0,0],[-21.123,-22.789],[11.123,12.789]]) {
+  const [x,y]=origin, label=origin.join(', ');
+  const plan=validateFacility({...blankFacility(),cameras:[camera]});
+  const inset=rect(x-.002,y-.3,x+.002,y+.3).reverse();
+  const cases=[
+    ['gap',[[rect(x-1,y-.5,x-.002,y+.5)],[rect(x+.002,y-.5,x+1,y+.5)]]],
+    ['hole',[[rect(x-1,y-.5,x+1,y+.5),inset]]],
+  ];
+  for (const [kind,polygons] of cases) {
+    test(`installer retains a 4 mm ${kind} at ${label}`,()=>{
+      const value={...snapshot,cameras:[{...snapshot.cameras[0],polygons}]};
+      assert.equal(acceptVisibilitySnapshot(value,plan),true);
+      const svg=installerPlanSVG(plan,'metric',value);
+      const paths=[...svg.matchAll(/class="fan" fill-rule="evenodd" d="([^"]+)"/g)].map(match=>match[1]);
+      const rings=polygons.map(polygon=>polygon.map(ring=>
+        'M'+ring.map(([east,north])=>`${east},${-north}`).join('L')+'Z').join(''));
+      assert.deepEqual(paths,rings);
+      assert.ok(installerSheetHTML(plan,{snapshot:value}).includes(svg));
+    });
+  }
+}
+
+test('installer retains short route and camera geometry in metric and imperial sheets',()=>{
+  const anchor={...camera,x:.002,y:-.003,bearing:90};
+  const plan=validateFacility({...blankFacility(),route:[[.002,.003],[.004,.003]],cameras:[anchor]});
+  for (const units of ['metric','imperial']) {
+    const svg=installerPlanSVG(plan,units);
+    assert.match(svg,/class="route" points="0\.002,-0\.003 0\.004,-0\.003"/);
+    const arrow=svg.match(/<line x1="0\.002" y1="0\.003" x2="([^"]+)" y2="([^"]+)"/);
+    assert.ok(arrow);
+    assert.ok(Math.abs(Number(arrow[1])-3.902)<1e-12);
+    assert.ok(Math.abs(Number(arrow[2])-.003)<1e-12);
+    assert.match(svg,/<circle cx="0\.002" cy="0\.003"/);
+  }
+});
