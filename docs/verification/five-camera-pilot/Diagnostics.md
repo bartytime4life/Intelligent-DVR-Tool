@@ -106,7 +106,7 @@ ffmpeg -nostdin -v error -xerror -i 'D:\Copy\CAM-01.mp4' -map 0:v:0 -f null NUL
 
 A frame count alone cannot establish full wall-clock coverage. When checking frame gaps, collect the clip's video PTS with ffprobe `-show_frames -show_entries frame=best_effort_timestamp_time` and map against verified segment start times. Preserve process exit status with the records. Compare the full decoded count against an independent original source counter when available.
 
-**Approval required** for GPU smoke inference, start of the companion/service and any camera operations listed in Acceptance.md. For the smoke command, use a prepared app environment and an exact-hash local YOLOX-S path. It performs synthetic inference. Review its execution receipt and explicit fallback status before scoring CUDA.
+**Approval required** for GPU smoke inference, start of the companion/service and any camera operations listed in the [pilot plan](README.md). For the smoke command, use a prepared app environment and an exact-hash local YOLOX-S path. It performs synthetic inference. Review its execution receipt and explicit fallback status before scoring CUDA.
 
 ```bash
 .venv/bin/python -m edge.live_benchmark --model /absolute/private/yolox-s.onnx --frames 12 --output /absolute/private/evidence/live-backend-smoke.json
@@ -138,4 +138,4 @@ python3 -m edge.evaluate_tracking --manifest /absolute/private/tracking-manifest
 py -3.12 -m edge.evaluate_tracking --manifest 'D:\Private\tracking-manifest.json' --score-threshold 0.1 --iou-threshold 0.5 --output 'D:\PrivateEvidence\tracking-report.json'
 ```
 
-The 0.1 filter above reproduces the repository example. Bind and document the actual score cutoff against the frozen pilot operating point before scoring. Keep separate prespecified windows and report precision/recall and full-offer coverage as defined in Acceptance.md.
+The 0.1 filter above reproduces the repository example. Bind and document the actual score cutoff against the frozen pilot operating point before scoring. Keep separate prespecified windows and report precision/recall and full-offer coverage as defined in the [pilot plan](README.md).

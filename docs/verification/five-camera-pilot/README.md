@@ -4,6 +4,9 @@ December 1, 2026 · Status **HOLD — physical trials pending**
 
 [Field acceptance](../../field-acceptance.md) · [Workstation diagnostics](Diagnostics.md) · [Results template](Results-template.md)
 
+[PR #138 physical-camera recovery addendum](capture-recovery/README.md) covers
+the Stage C browser capture, lease and capacity checks on Ubuntu and Windows.
+
 ## Evidence and scope
 
 [PR #131](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/131) reconciles documentation. Its [readiness record](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/1e95888cf72e4574ca838e14c89e0602a4744c0e/docs/verification/readiness-2026-12-01/README.md) references runtime baseline `f5eea9bbb3a4a887dea3fe049b69afdd94e22a31`. The [owner-PC receipt](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/f5eea9bbb3a4a887dea3fe049b69afdd94e22a31/docs/verification/durable-return-2026-11-18/README.md) identifies tested source `c707962acdfa8c73e85d9588526cef3f0f43fd4f`, 100 virtual decoders cycling 30 recordings and four CUDA sessions. Over 120 s, 19,768/22,497 completed in-window (164.73/s), four completed in drain, 2,684 were replaced (11.93%) and 41 remained pending. The 543.58 ms p95 describes successful in-window returns after terminal journal commit and before consumer acknowledgment. This plan proposes new gates for physical cameras. No field results are claimed.
