@@ -26,7 +26,7 @@ API key, recording upload or live person tracking is required.
    [Review that choice before saving](#change-the-site-origin).
 2. Open **Draft buildings from OpenStreetMap**. Select a rectangular search area
    by width/depth and east/north offsets, choose **Custom polygon** and edit its
-   east/north vertex pairs, or use **Draw search area** on a ready map. The
+   east/north vertex pairs, or use **Draw search area** on a ready map. **Draw rectangle on map** uses two opposite corners and fills the same editable width, depth and offset fields. The
    boundary appears in amber; Escape/Cancel stops pointer drawing. Numeric and
    polygon fields remain available without WebGL. Selecting an area never
    commits a plan.

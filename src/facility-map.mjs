@@ -1,7 +1,7 @@
 import { Map, NavigationControl, ScaleControl, AttributionControl, Marker, MercatorCoordinate, addProtocol, setWorkerUrl } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import * as THREE from "three";
-import { TerraDraw, TerraDrawPolygonMode, TerraDrawLineStringMode } from "./vendor/terra-draw.mjs";
+import { TerraDraw, TerraDrawPolygonMode, TerraDrawLineStringMode, TerraDrawRectangleMode } from "./vendor/terra-draw.mjs";
 import { TerraDrawMapLibreGLAdapter } from "./vendor/terra-maplibre.mjs";
 import { centroid, toLngLat, fromLngLat, buildingFeature, floorSlabRings, ceilingOpenings } from "./facility.mjs";
 import { stairOnLevel, stairDimensions, stairFootprint, stairTreadPolygons } from "./facility-stairs.mjs";
@@ -23,7 +23,7 @@ const polygon = (ring, origin, props) => feat("Polygon", [ring.map((p) => toLngL
 const empty = () => fc([]);
 // Placing labels is overhead too; in the Floors view the active slab is flattened so a click lands where it appears.
 const FLOOR_DRAW_TOOLS = ["stair", "window", "doorway", "room", "opening", "floor-path", "label"];
-const OVERHEAD_TOOLS = ["stair", "window", "doorway", "position-building", "building", "room", "zone", "opening", "route", "floor-path", "search-area", "site-pin", "camera", "aim-camera", "move-camera", "label"];
+const OVERHEAD_TOOLS = ["stair", "window", "doorway", "position-building", "building", "room", "zone", "opening", "route", "floor-path", "search-area", "search-rectangle", "site-pin", "camera", "aim-camera", "move-camera", "label"];
 const viewPitch = (view, tool) => view === "2d" || OVERHEAD_TOOLS.includes(tool) ? 0 : 52;
 // MapLibre's mercator metre uses a 6,371,008.8 m sphere; plan coordinates use 111,320 m per degree.
 const PLAN_METRE_SCALE = 2 * Math.PI * 6371008.8 / 360 / 111320;
@@ -383,7 +383,7 @@ e-stroke-width": 2 } });
     map.addLayer({id:"building-preview-edge", type:"line", source:"building-preview", paint:{"line-color":"#99fff0","line-width":2.5,"line-dasharray":[3,2]}});
     draw = new TerraDraw({ adapter: new TerraDrawMapLibreGLAdapter({ map, coordinatePrecision: 8 }), modes: [new TerraDrawPolygonMode(
       { styles: { fillColor: "#35e0e3", fillOpacity: 0.15, outlineColor: "#35e0e3" } }
-    ), new TerraDrawLineStringMode({ styles: {
+    ), new TerraDrawRectangleMode({drawInteraction:"click-move",styles:{fillColor:"#ffbd45",fillOpacity:.15,outlineColor:"#ffbd45"}}), new TerraDrawLineStringMode({ styles: {
       lineStringColor: "#ffbc3c",
       lineStringWidth: 3
     } })] });
@@ -773,7 +773,7 @@ e-stroke-width": 2 } });
       placingBuilding = placement;
       renderBuildingPreview();
       draw.clear();
-      draw.setMode(["building", "room", "zone", "opening", "search-area"].includes(next) ? "polygon" : ["route", "floor-path"].includes(next) ? "linestring" : "static");
+      draw.setMode(next === "search-rectangle" ? "rectangle" : ["building", "room", "zone", "opening", "search-area"].includes(next) ? "polygon" : ["route", "floor-path"].includes(next) ? "linestring" : "static");
       map.getCanvas().style.cursor = next === "select" ? "" : "crosshair";
       update(current,selected,view,floor,displayOptions);
       if (OVERHEAD_TOOLS.includes(next)) map.easeTo({ pitch: 0, duration: 250 });

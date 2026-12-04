@@ -32,7 +32,18 @@ function OpenMapStarter({ plan, commit, onPreview, onArea, onPendingChange, disa
   const areaValues=JSON.stringify([east,north,width,depth,areaMode,vertices]);
   const [settledArea,setSettledArea]=useState(areaValues);
   const pending=busy || reading || Boolean(paste.trim()) || Boolean(result?.buildings.length) || areaValues!==settledArea;
-  useEffect(()=>{if(drawnArea){setAreaMode('polygon');setVertices(drawnArea.slice(0,-1).map(p=>p.join(',')).join('\n'));}},[drawnArea]);
+  useEffect(() => {
+    if (!drawnArea) return;
+    if (drawnArea.rectangle) {
+      const bounds = drawnArea.rectangle;
+      setAreaMode('rectangle');
+      setEast(bounds.east); setNorth(bounds.north);
+      setWidth(bounds.width); setDepth(bounds.depth);
+    } else {
+      setAreaMode('polygon');
+      setVertices(drawnArea.ring.slice(0,-1).map(p=>p.join(',')).join('\n'));
+    }
+  }, [drawnArea]);
   const controller = useRef(), generation = useRef(0), lastQuery = useRef(0), callbacks = useRef(), panel = useRef();
   const handledLoad = useRef(loadSignal), pendingLoad = useRef(false), revealResult = useRef(false), status = useRef();
   callbacks.current = { onPreview, onArea, onPendingChange };
@@ -164,7 +175,10 @@ race the buildings on the map, try a smaller nearby area or draw a shape.`);
     <p className="facility-caption">First save your address, GPS suggestion or coordinates above. This area is relative to the saved origin: {plan.
   origin[1]}, {plan.origin[0]}. Adjust its dimensions and offsets to select the area outlined on the map.</p>
     <label className="facility-field"><span>Area shape</span><select aria-label="Area shape" value={areaMode} onChange={e=>{onCancelArea();setAreaMode(e.target.value);}}><option value="rectangle">Rectangle</option><option value="polygon">Custom polygon</option></select></label>
-    <button className="facility-secondary" disabled={!ready || disabled} onClick={()=>{setOpen(true);onDrawArea();}}>Draw search area</button>
+    <div className="facility-action-row">
+      <button className="facility-secondary" disabled={!ready || disabled} onClick={()=>onDrawArea('search-rectangle')}>Draw rectangle on map</button>
+      <button className="facility-secondary" disabled={!ready || disabled} onClick={()=>onDrawArea('search-area')}>Draw search area</button>
+    </div>
     {areaMode==='polygon' && <label className="facility-field"><span>Area vertices (east,north meters; one per line)</span><textarea aria-label="Area vertices" rows={6} maxLength={5000} value={vertices} onChange={e=>setVertices(e.target.value)}/><small>Edit, add or remove corners here with the keyboard. The closing point is added automatically. Whole intersecting buildings are retained.</small></label>}
     {areaMode==='rectangle' && <><div className="facility-field-pair">{span("Search width", width, setWidth, 20, 500)}{span("Search depth", depth, setDepth, 20, 500)}</div>
     <div className="facility-field-pair">{span("Search east", east, setEast, -1700, 1700)}{span("Search north", north, setNorth, -1700, 1700)}</div></>}
