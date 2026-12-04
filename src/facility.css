@@ -944,6 +944,8 @@
   .facility-inventory {
     display: none;
   }
+  .facility-inventory.is-camera-task { display: block; }
+  .facility-inventory.is-camera-task .facility-item-list { max-height: 165px; overflow-y: auto; }
   .facility-steps {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
