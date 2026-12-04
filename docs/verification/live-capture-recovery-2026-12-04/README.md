@@ -42,8 +42,10 @@ remained passing.
 - Keep the in-flight request deadlines, backend 15-second lease, 15-minute
   session ceiling and existing review limits unchanged.
 
-Six unit cases cover null/error input, unresolved/late capture, encode age,
-renewal by a fresh image and cancellation/restart isolation. Controlled clocks
+Seven unit cases cover null/error input, unresolved/late capture, encode age,
+renewal by a fresh image, cancellation/restart isolation and a readiness callback
+that stops/restarts before the old loop begins. The loop checks its epoch before
+accessing a session, so that callback cannot open a retired capture loop. Controlled clocks
 exercise the time boundaries; real short timers check a never-settling promise.
 The restart-timer case isolates epochs from host scheduling with a steady clock.
 

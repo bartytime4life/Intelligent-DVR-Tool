@@ -134,6 +134,7 @@ export function liveDetector({ token, model, rules, camera, capture, onChange, f
     observationsDropped: observationsDropped + observations.slice(LIVE_OBSERVATIONS).filter(o => !o.sent).length };
   const emit = patch => { Object.assign(state, patch); onChange?.({ ...state, observations: [...state.observations] }); };
   async function loop(ticket, signal) {
+    if (!running || ticket !== generation || signal.aborted) return;
     let previous = null, lastCaptureAt = now(), captureTimer = null;
     const id = state.session.id;
     const clearCaptureWait = () => {

@@ -536,3 +536,35 @@ test('an old capture deadline cannot stop a newer explicit live AI run', {timeou
     assert.equal(paths.filter(path => path === `/api/live/${session.id}/frame`).length,0);
   } finally {detector.stop();finishOld?.(null);}
 });
+
+
+test('a readiness callback may cancel and restart before the old capture loop begins', async () => {
+  const newer = {...session,id:'f'.repeat(32)};
+  let starts = 0, captures = 0, finishSecond, secondStart;
+  const detector = liveDetector({token:'t',model:'m',rules:'r',camera:session.camera,
+    capture:async () => {captures++; return null;},
+    wait:async () => new Promise(() => {}),
+    onChange:snapshot => {
+      if (snapshot.state === 'live' && snapshot.session.id === session.id) {
+        detector.stop();
+        secondStart=detector.start();
+      }
+    },
+    fetcher:async path => {
+      if (path.endsWith('/start')) {
+        if (++starts === 1) return {ok:true,json:async () => session};
+        return new Promise(resolve => {finishSecond=()=>resolve({ok:true,json:async () => newer});});
+      }
+      return {ok:true,json:async () => ({})};
+    }});
+  try {
+    await detector.start();
+    assert.equal(detector.snapshot.state,'starting');
+    assert.equal(captures,0);
+    finishSecond();
+    await secondStart;
+    assert.equal(detector.snapshot.state,'live');
+    assert.equal(detector.snapshot.session.id,newer.id);
+    assert.equal(captures,1);
+  } finally {detector.stop();finishSecond?.();}
+});
