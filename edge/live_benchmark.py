@@ -137,17 +137,33 @@ def main(argv=None):
     parser.add_argument('--model', required=True, type=Path, help='Existing pinned YOLOX-S; never downloaded')
     parser.add_argument('--frames', type=int, default=12)
     parser.add_argument('--output', required=True, type=Path, help='New JSON receipt, never overwritten')
+    parser.add_argument('--require-cuda', action='store_true',
+                        help='Pass only if actual CUDA and CPU were measured and decoded results agree')
     args = parser.parse_args(argv)
     if args.output.exists() or args.output.is_symlink():
         parser.error('Output already exists')
     try:
         report = measure(args.model, args.frames)
+        if args.require_cuda:
+            cpu, cuda = report['cpu'], report['cuda']
+            reasons = []
+            for name, record, backend in (
+                ('CPU', cpu, 'opencv-cpu'), ('CUDA', cuda, 'onnxruntime-cuda'),
+            ):
+                if (record['status'] != 'measured' or record.get('runtime', {}).get('backend_id') != backend
+                        or record.get('inference', {}).get('samples') != args.frames):
+                    reasons.append(f'{name}_NOT_MEASURED')
+            if report['decoded_agreement'].get('passed') is not True:
+                reasons.append('DECODED_AGREEMENT_NOT_ESTABLISHED')
+            report['qualification'] = {'mode': 'require-cuda', 'passed': not reasons, 'reasons': reasons}
         with args.output.open('x', encoding='utf-8') as stream:
             json.dump(report, stream, indent=2, allow_nan=False)
             stream.write('\n')
     except (ValueError, OSError) as error:
         parser.error(str(error))
     print('CPU:', report['cpu']['status'], '| CUDA:', report['cuda']['status'], '| See the saved receipt and its scope.')
+    if args.require_cuda:
+        return 0 if report['qualification']['passed'] else 1
     return 0 if report['cpu']['status'] == 'measured' else 1
 
 
