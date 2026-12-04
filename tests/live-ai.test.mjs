@@ -422,3 +422,149 @@ test('initial live observation bounds also account for discarded unsent input', 
   assert.equal(detector.snapshot.observations.length, 20);
   assert.equal(detector.snapshot.observationsDropped, 6);
 });
+
+
+for (const missing of ['null','error']) test(
+  `live AI ends a ${missing} capture run when frames remain unavailable`, {timeout:2000}, async () => {
+  const kept = {observation,session,still:new Blob(['kept capture']),capturedAt:5};
+  const {calls,fetcher} = service();
+  let clock = 0, waits = 0;
+  const detector = liveDetector({token:'t',model:'m',rules:'r',camera:session.camera,
+    observations:[kept],fetcher,now:()=>clock,
+    capture:async () => {if (missing === 'error') throw Error('generated capture failure'); return null;},
+    wait:async () => {
+      clock += 1000;
+      if (++waits > 20) return new Promise(() => {});
+      await new Promise(resolve => setTimeout(resolve,0));
+    }});
+  try {
+    await detector.start();
+    await waitForLive(() => detector.snapshot.state === 'failed');
+    assert.equal(detector.snapshot.errorCode,'FRAME_CAPTURE_TIMEOUT');
+    assert.match(detector.snapshot.error,/camera frame.*in time/);
+    assert.deepEqual(detector.snapshot.observations,[kept]);
+    assert.equal(detector.snapshot.result,null);
+    assert.equal(calls.filter(call => call.url.endsWith('/frame')).length,0);
+    assert.equal(calls.filter(call => call.url.endsWith('/stop')).length,1);
+  } finally {detector.stop();}
+});
+
+test('an unresolved capture ends AI and a late image cannot be submitted', {timeout:2000}, async () => {
+  let finishCapture, captures = 0;
+  const kept = {observation,session,still:new Blob(['kept']),capturedAt:5};
+  const {calls,fetcher} = service();
+  const detector = liveDetector({token:'t',model:'m',rules:'r',camera:session.camera,
+    observations:[kept],fetcher,timeouts:{capture:20},
+    capture:() => {captures++; return new Promise(resolve => {finishCapture=resolve;});}});
+  try {
+    await detector.start();
+    await waitForLive(() => detector.snapshot.state === 'failed');
+    assert.equal(detector.snapshot.errorCode,'FRAME_CAPTURE_TIMEOUT');
+    assert.equal(captures,1);
+    assert.equal(calls.filter(call => call.url.endsWith('/stop')).length,1);
+    finishCapture(new Blob(['late generated image']));
+    await new Promise(resolve => setTimeout(resolve,0));
+    assert.equal(calls.filter(call => call.url.endsWith('/frame')).length,0);
+    assert.deepEqual(detector.snapshot.observations,[kept]);
+  } finally {detector.stop();finishCapture?.(null);}
+});
+
+test('capture encoding time counts toward frame freshness and observation time', async () => {
+  let clock = 0, wallClock = 100000, captures = 0, finishLater;
+  const {fetcher} = service({frames:[{observations:[observation]}]});
+  const detector = liveDetector({token:'t',model:'m',rules:'r',camera:session.camera,fetcher,
+    now:()=>clock,wall:()=>wallClock,capture:async () => {
+      if (++captures > 1) return new Promise(resolve => {finishLater=resolve;});
+      clock += 2000; wallClock += 2000;
+      return new Blob(['encoded generated image']);
+    }});
+  try {
+    await detector.start();
+    await waitForLive(() => Boolean(detector.snapshot.result));
+    assert.equal(detector.snapshot.resultAt,0);
+    assert.equal(liveFrameStatus(detector.snapshot,clock),'stale');
+    assert.equal(detector.snapshot.observations[0].capturedAt,100000);
+  } finally {detector.stop();finishLater?.(null);}
+});
+
+test('a fresh frame renews the page capture wait before later source loss', {timeout:2000}, async () => {
+  let clock = 0, captures = 0, waits = 0;
+  const {calls,fetcher} = service({frames:[{observations:[observation]}]});
+  const detector = liveDetector({token:'t',model:'m',rules:'r',camera:session.camera,fetcher,
+    now:()=>clock,capture:async () => ++captures === 3 ? new Blob(['generated fresh frame']) : null,
+    wait:async () => {
+      clock += 5000;
+      if (++waits > 6) return new Promise(() => {});
+      await new Promise(resolve => setTimeout(resolve,0));
+    }});
+  try {
+    await detector.start();
+    await waitForLive(() => detector.snapshot.state === 'failed');
+    assert.equal(detector.snapshot.errorCode,'FRAME_CAPTURE_TIMEOUT');
+    assert.ok(clock >= 25000 && clock < 30000,`expired at ${clock}`);
+    assert.equal(calls.filter(call => call.url.endsWith('/frame')).length,1);
+    assert.equal(detector.snapshot.observations.length,1);
+    assert.equal(detector.snapshot.result,null);
+  } finally {detector.stop();}
+});
+
+test('an old capture deadline cannot stop a newer explicit live AI run', {timeout:2000}, async () => {
+  const newer = {...session,id:'e'.repeat(32)};
+  let starts = 0, captures = 0, finishOld;
+  const paths = [];
+  const detector = liveDetector({token:'t',model:'m',rules:'r',camera:session.camera,
+    maxFps:1000,timeouts:{capture:30},now:()=>0,
+    capture:() => ++captures === 1 ? new Promise(resolve => {finishOld=resolve;})
+      : Promise.resolve(new Blob(['new run image'])),
+    wait:async () => new Promise(resolve => setTimeout(resolve,1)),
+    fetcher:async path => {
+      paths.push(path);
+      if (path.endsWith('/start')) return {ok:true,json:async () => ++starts === 1 ? session : newer};
+      if (path.endsWith('/stop')) return {ok:true,json:async () => ({})};
+      return {ok:true,json:async () => ({width:64,height:64,detector:'ran',detections:[],observations:[],session:newer})};
+    }});
+  try {
+    await detector.start();
+    detector.stop();
+    await detector.start();
+    await new Promise(resolve => setTimeout(resolve,70));
+    finishOld(new Blob(['old late image']));
+    await new Promise(resolve => setTimeout(resolve,0));
+    assert.equal(detector.snapshot.state,'live');
+    assert.equal(detector.snapshot.session.id,newer.id);
+    assert.equal(paths.filter(path => path === `/api/live/${newer.id}/stop`).length,0);
+    assert.equal(paths.filter(path => path === `/api/live/${session.id}/frame`).length,0);
+  } finally {detector.stop();finishOld?.(null);}
+});
+
+
+test('a readiness callback may cancel and restart before the old capture loop begins', async () => {
+  const newer = {...session,id:'f'.repeat(32)};
+  let starts = 0, captures = 0, finishSecond, secondStart;
+  const detector = liveDetector({token:'t',model:'m',rules:'r',camera:session.camera,
+    capture:async () => {captures++; return null;},
+    wait:async () => new Promise(() => {}),
+    onChange:snapshot => {
+      if (snapshot.state === 'live' && snapshot.session.id === session.id) {
+        detector.stop();
+        secondStart=detector.start();
+      }
+    },
+    fetcher:async path => {
+      if (path.endsWith('/start')) {
+        if (++starts === 1) return {ok:true,json:async () => session};
+        return new Promise(resolve => {finishSecond=()=>resolve({ok:true,json:async () => newer});});
+      }
+      return {ok:true,json:async () => ({})};
+    }});
+  try {
+    await detector.start();
+    assert.equal(detector.snapshot.state,'starting');
+    assert.equal(captures,0);
+    finishSecond();
+    await secondStart;
+    assert.equal(detector.snapshot.state,'live');
+    assert.equal(detector.snapshot.session.id,newer.id);
+    assert.equal(captures,1);
+  } finally {detector.stop();finishSecond?.();}
+});

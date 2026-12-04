@@ -124,3 +124,38 @@ for (const width of [1440,390]) test(`unsent live-observation overflow remains v
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({path:`qa-local/workspace-audit/live-ai-overflow-${width}.png`,fullPage:true});
 });
+
+
+for (const width of [1440,390]) test(
+  'missing camera frames end only AI and retain review at ' + width + 'px', async ({page}) => {
+  await page.setViewportSize({width,height:1000});
+  await page.clock.install();
+  const {ai,reply,stops,frames} = await generatedMonitor(page);
+  const video = page.locator('.live-picture video');
+  const track = await video.evaluate(el => el.srcObject.getVideoTracks()[0].id);
+  // Chromium's generated preview stays live while the capture API reports no
+  // picture. The first image is already captured and waiting for its reply.
+  await video.evaluate(el => Object.defineProperty(el,'videoWidth',{configurable:true,get:()=>0}));
+  await reply({observations:[{id:'7'.repeat(32),label:'person',score:.9,seconds:1,
+    rule:'Generated observation retained across capture loss'}]});
+  await expect(ai.getByRole('listitem')).toHaveCount(1);
+  await page.clock.fastForward(16000);
+  await expect(ai.getByRole('alert')).toContainText('camera frame did not arrive in time');
+  await expect(ai.getByRole('button',{name:'Start AI',exact:true})).toBeEnabled();
+  await expect(ai.getByRole('listitem')).toContainText('Generated observation retained across capture loss');
+  await expect(page.getByRole('img',{name:'Live AI detections on the analyzed frame'})).toHaveCount(0);
+  expect(await video.evaluate(el => ({id:el.srcObject.getVideoTracks()[0].id,
+    state:el.srcObject.getVideoTracks()[0].readyState}))).toEqual({id:track,state:'live'});
+  await expect.poll(() => stops.length).toBe(1);
+  expect(frames).toHaveLength(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({path:'qa-local/live-capture-recovery/missing-frames-' + width + '.png',fullPage:true});
+  await video.evaluate(el => delete el.videoWidth);
+  await page.clock.runFor(1000);
+  expect(frames).toHaveLength(0); // Restoring a picture never starts AI automatically.
+  await ai.getByRole('button',{name:'Start AI',exact:true}).click();
+  await reply({});
+  await expect(ai.getByRole('listitem')).toHaveCount(1);
+  await expect(ai.getByRole('button',{name:'Stop AI',exact:true})).toBeVisible();
+  await ai.getByRole('button',{name:'Stop AI',exact:true}).click();
+});

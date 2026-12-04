@@ -7,6 +7,7 @@ export const LIVE_DISPLAY_SCORE = 0.4;
 // Boxes belong to the frame they were computed on. Hide them once that frame is old.
 export const LIVE_BOX_MAX_AGE_MS = 1500;
 export const LIVE_OBSERVATIONS = 20;
+const FRAME_CAPTURE_WAIT_MS = 15000;
 
 // Validate the fields Monitor renders or sends back when the operator starts AI.
 // An incomplete/older service reply must not take the camera preview down.
@@ -125,50 +126,78 @@ export async function captureJpeg(element, { maxWidth = 960, quality = 0.8, docu
 export function liveDetector({ token, model, rules, camera, capture, onChange, fetcher = fetch,
   now = () => performance.now(), wall = () => Date.now(), wait = ms => new Promise(r => setTimeout(r, ms)), maxFps = 5, observations = [], observationsDropped = 0, timeouts = {} }) {
   let running = false, controller = null, generation = 0;
+  const captureWait = Number.isFinite(timeouts.capture) && timeouts.capture > 0
+    ? Math.min(timeouts.capture, FRAME_CAPTURE_WAIT_MS) : FRAME_CAPTURE_WAIT_MS;
   // A restarted detector keeps a previous run's unsent observations so they can still be sent.
   const state = { state: 'idle', session: null, result: null, resultAt: 0, error: '', errorCode: '', observations: observations.slice(0, LIVE_OBSERVATIONS),
     fps: 0, latencyMs: null, skippedBusy: 0, frameErrors: 0,
     observationsDropped: observationsDropped + observations.slice(LIVE_OBSERVATIONS).filter(o => !o.sent).length };
   const emit = patch => { Object.assign(state, patch); onChange?.({ ...state, observations: [...state.observations] }); };
   async function loop(ticket, signal) {
-    let previous = null;
-    while (running && ticket === generation) {
-      const began = now();
-      let blob = null;
-      try { blob = await capture(); } catch { blob = null; }
-      if (!running || ticket !== generation) break;
-      if (!blob) { await wait(250); continue; }
-      const capturedAt = wall();
-      const capturedMonotonic = now();
-      try {
-        const reply = await liveRequest(`/${state.session.id}/frame`, { token, jpeg: blob, signal, fetcher, timeout:timeouts.frame ?? 15000 });
+    if (!running || ticket !== generation || signal.aborted) return;
+    let previous = null, lastCaptureAt = now(), captureTimer = null;
+    const id = state.session.id;
+    const clearCaptureWait = () => {
+      if (captureTimer !== null) clearTimeout(captureTimer);
+      captureTimer = null;
+    };
+    const expireCapture = () => {
+      if (!running || ticket !== generation) return;
+      clearCaptureWait();
+      running = false; controller.abort();
+      void liveRequest(`/${id}/stop`, {token,body:{},fetcher,timeout:timeouts.stop ?? 5000}).catch(() => {});
+      emit({state:'failed',errorCode:'FRAME_CAPTURE_TIMEOUT',result:null,fps:0,latencyMs:null,
+        error:'AI stopped in this page because a new camera frame did not arrive in time. Check the preview, then choose Start AI again. Earlier observations are kept.'});
+    };
+    signal.addEventListener('abort', clearCaptureWait, {once:true});
+    try {
+      while (running && ticket === generation) {
+        const began = now(), capturedAt = wall(), capturedMonotonic = began;
+        const remaining = captureWait - Math.max(0, began - lastCaptureAt);
+        if (!Number.isFinite(remaining) || remaining <= 0) { expireCapture(); break; }
+        // Keep one deadline across null/error retries. It also covers a capture
+        // promise that never settles; native encoding may finish after Stop.
+        if (captureTimer === null) captureTimer = setTimeout(expireCapture, remaining);
+        let blob = null;
+        try { blob = await capture(); } catch { blob = null; }
         if (!running || ticket !== generation) break;
-        const result = parseLiveFrame(reply,state.session);
-        if (result.observations.some(o => state.observations.some(kept => kept.observation.id === o.id)))
-          throw Object.assign(Error(LIVE_REPLY_ERROR),{code:'LIVE_REPLY_INVALID'});
-        const finished = now(), interval = previous === null ? null : finished - previous;
-        previous = finished;
-        // Exponential moving average of analyzed frames per second, from actual reply spacing.
-        const fps = interval ? (state.fps ? state.fps * 0.8 + 200 / interval : 1000 / interval) : state.fps;
-        const added = (result.observations || []).map(o => ({ observation: o, still: blob, capturedAt, session: {...result.session} }));
-        const combined = [...added.reverse(), ...state.observations];
-        const dropped = combined.slice(LIVE_OBSERVATIONS).filter(o => !o.sent).length;
-        emit({ state: 'live', session: result.session, result, resultAt: capturedMonotonic, fps, latencyMs: finished - began, error: '', errorCode: '',
-          observations: combined.slice(0, LIVE_OBSERVATIONS), observationsDropped: state.observationsDropped + dropped });
-      } catch (error) {
-        if (!running || ticket !== generation || error.name === 'AbortError') break;
-        if (error.code === 'BUSY') { emit({ skippedBusy: state.skippedBusy + 1 }); }
-        else if (['FRAME_INVALID', 'FRAME_SIZE'].includes(error.code)) { emit({ frameErrors: state.frameErrors + 1 }); }
-        else {
-          // Reject the whole reply before publishing it. Stop the trusted session,
-          // never an identifier supplied by a mismatched frame reply.
-          if (error.code === 'LIVE_REPLY_INVALID') void liveRequest(`/${state.session.id}/stop`,
-            {token,body:{},fetcher,timeout:timeouts.stop ?? 5000}).catch(() => {});
-          running = false; emit({ state: 'failed', error: error.message, errorCode: error.code || '', result: null }); break;
+        if (now() - lastCaptureAt >= captureWait) { expireCapture(); break; }
+        if (!blob) { await wait(250); continue; }
+        clearCaptureWait();
+        lastCaptureAt = now();
+        try {
+          const reply = await liveRequest(`/${state.session.id}/frame`, { token, jpeg: blob, signal, fetcher, timeout:timeouts.frame ?? 15000 });
+          if (!running || ticket !== generation) break;
+          const result = parseLiveFrame(reply,state.session);
+          if (result.observations.some(o => state.observations.some(kept => kept.observation.id === o.id)))
+            throw Object.assign(Error(LIVE_REPLY_ERROR),{code:'LIVE_REPLY_INVALID'});
+          const finished = now(), interval = previous === null ? null : finished - previous;
+          previous = finished;
+          // Exponential moving average of analyzed frames per second, from actual reply spacing.
+          const fps = interval ? (state.fps ? state.fps * 0.8 + 200 / interval : 1000 / interval) : state.fps;
+          const added = (result.observations || []).map(o => ({ observation: o, still: blob, capturedAt, session: {...result.session} }));
+          const combined = [...added.reverse(), ...state.observations];
+          const dropped = combined.slice(LIVE_OBSERVATIONS).filter(o => !o.sent).length;
+          emit({ state: 'live', session: result.session, result, resultAt: capturedMonotonic, fps, latencyMs: finished - began, error: '', errorCode: '',
+            observations: combined.slice(0, LIVE_OBSERVATIONS), observationsDropped: state.observationsDropped + dropped });
+        } catch (error) {
+          if (!running || ticket !== generation || error.name === 'AbortError') break;
+          if (error.code === 'BUSY') { emit({ skippedBusy: state.skippedBusy + 1 }); }
+          else if (['FRAME_INVALID', 'FRAME_SIZE'].includes(error.code)) { emit({ frameErrors: state.frameErrors + 1 }); }
+          else {
+            // Reject the whole reply before publishing it. Stop the trusted session,
+            // never an identifier supplied by a mismatched frame reply.
+            if (error.code === 'LIVE_REPLY_INVALID') void liveRequest(`/${state.session.id}/stop`,
+              {token,body:{},fetcher,timeout:timeouts.stop ?? 5000}).catch(() => {});
+            running = false; emit({ state: 'failed', error: error.message, errorCode: error.code || '', result: null }); break;
+          }
         }
+        const spare = 1000 / maxFps - (now() - began);
+        if (running && spare > 0) await wait(spare);
       }
-      const spare = 1000 / maxFps - (now() - began);
-      if (running && spare > 0) await wait(spare);
+    } finally {
+      clearCaptureWait();
+      signal.removeEventListener('abort', clearCaptureWait);
     }
   }
   return {

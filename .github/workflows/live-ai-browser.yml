@@ -1,0 +1,62 @@
+name: Live AI browser checks
+on:
+  push:
+    paths:
+      - 'src/live-ai.mjs'
+      - 'src/live-reply.mjs'
+      - 'src/LiveDetection.jsx'
+      - 'src/LiveMonitor.jsx'
+      - 'tests/live-ai.test.mjs'
+      - 'tests/live-reply.test.mjs'
+      - 'tests/live-review.test.mjs'
+      - 'tests/browser/live-ai-*.spec.mjs'
+      - 'tests/browser/live-review-retention.spec.mjs'
+      - 'playwright.facility.config.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/live-ai-browser.yml'
+  pull_request:
+    paths:
+      - 'src/live-ai.mjs'
+      - 'src/live-reply.mjs'
+      - 'src/LiveDetection.jsx'
+      - 'src/LiveMonitor.jsx'
+      - 'tests/live-ai.test.mjs'
+      - 'tests/live-reply.test.mjs'
+      - 'tests/live-review.test.mjs'
+      - 'tests/browser/live-ai-*.spec.mjs'
+      - 'tests/browser/live-review-retention.spec.mjs'
+      - 'playwright.facility.config.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/live-ai-browser.yml'
+permissions:
+  contents: read
+concurrency:
+  group: live-ai-browser-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  live-ai-browser:
+    # Match the supported Playwright image used by the full browser workflow.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false @playwright/test@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - name: Live setup, capture recovery and retained observations
+        run: >-
+          npx playwright test --config=playwright.facility.config.mjs
+          live-ai-status.spec.mjs live-ai-catalogue.spec.mjs live-review-retention.spec.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-ai-browser-evidence
+          path: |
+            qa-local/facility-browser-results.json
+            test-results/
+            qa-local/live-capture-recovery/

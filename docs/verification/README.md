@@ -1,5 +1,9 @@
 # Verification index
 
+[Live AI capture recovery and freshness, December 4](live-capture-recovery-2026-12-04/README.md)
+records missing/stalled capture states, capture-start timestamps, preserved
+review/restart behavior and focused generated-camera browser verification.
+
 [JSON input opening and replacement faults, December 4](json-opening-2026-12-04/README.md)
 records a bounded FIFO-hang reproduction, final-link and missing/directory races,
 and reuse of the regular-file opener while retaining JSON capture/hash rules.
