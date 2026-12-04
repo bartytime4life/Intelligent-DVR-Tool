@@ -33,5 +33,11 @@ for (const width of [1440,390]) {
     await page.getByRole('button',{name:'Show facility panels'}).click();
     await page.getByRole('button',{name:'Undo edit'}).click();
     await expect.poll(()=>saved(page)).toEqual(before);
+    await bearing.fill('370');
+    await focus.click();
+    await expect(controls.getByRole('alert')).toBeVisible();
+    await expect(controls.getByRole('button',{name:'Save camera on map'})).toBeDisabled();
+    await controls.getByRole('button',{name:'Discard preview'}).click();
+    await expect.poll(()=>saved(page)).toEqual(before);
   });
 }
