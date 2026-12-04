@@ -107,13 +107,13 @@ class CatalogSnapshotTest(unittest.TestCase):
 
     @contextmanager
     def count_json_reads(self):
-        opened, real_open = Counter(), Path.open
+        opened, real_open = Counter(), evaluation.open_regular
         targets = {self.config, self.labels, self.rules, self.trained_rule}
         def opening(path, *args, **kwargs):
-            if path in targets and (args[0] if args else kwargs.get('mode')) == 'rb':
+            if path in targets:
                 opened[path] += 1
             return real_open(path, *args, **kwargs)
-        with patch.object(Path, 'open', new=opening):
+        with patch.object(evaluation, 'open_regular', new=opening):
             yield opened
 
     def test_each_catalog_json_is_read_once(self):
