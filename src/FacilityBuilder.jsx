@@ -790,7 +790,8 @@ function FacilityEditor({onPreviewCount,initialPlan,facilityControls,persistence
       setError(x.message);
     }
   }
-  const cameras = plan.cameras.filter((c) => (c.name + " " + c.id).toLowerCase().includes(search.toLowerCase()));
+  const cameraQuery = search.trim().toLowerCase();
+  const cameras = plan.cameras.filter(c => `${c.name} ${c.id} ${c.channel ?? ''}`.toLowerCase().includes(cameraQuery));
   useEffect(() => setPage((p) => Math.min(p, Math.max(0, Math.ceil(cameras.length / 6) - 1))), [cameras.length]);
   const toolText = {stair:"Click the center of the start landing on this floor.",window:"Click a highlighted outside wall. Drag the center to move the window, or drag either end to resize.", doorway:"Click a highlighted shared room wall to place a doorway. Then drag its handle and Save doorway.", "position-building":`Click or tap to position the outline. Hold Shift to snap to whole ${units === 'imperial' ? 'feet' : 'meters'}.`, "calibration-ground":"Select the measured ground marker that corresponds to the current frame reference. Verify its surveyed coordinates before accepting.", opening:"Trace the open area on this floor. The same opening becomes the ceiling void below.", "floor-path":"Click a route through solid floor. Double-click to finish; openings cannot be crossed.", "aim-camera":"Click the point you want this camera to face, then Save camera.", "move-camera":"Click the new mounting position, then Save camera.", zone:"Trace the zone boundary. Click its first corner to finish.", "site-pin":"Click the map to suggest a site location, then review and Save site.", "search-area":"Click the area corners, then its first corner to finish. Review or edit the vertices before loading.", building: layer.external ? "Click each roof corner on the map, then click the first corner to finish. Zoom in for accuracy: roofs include overhangs and photos can sit a few meters off." : "Click each corner, then click the first corner to finish.", room: "Trace a room inside t\
 he selected building. Click its first corner to finish.", route: "Click route points. Double-click the last point to fin\
@@ -823,18 +824,18 @@ label. Inside the active building it belongs to the current level; elsewhere it 
       <p className="eyebrow">FACILITY WORKSPACE</p><h1>Design your coverage</h1><p className="facility-intro">Measure the space. Build each level.<br />Place, aim and review your cameras.</p>
       <ol className="facility-steps">{STEPS.map(([title, desc], i) => <li key={title}><button aria-current={step === i ?
   "step" : void 0} onClick={() => go(i)}><span className="facility-step-number">{i + 1}</span><span><strong>{title}</strong><small>{desc}</small></span></button></li>)}</ol>
-      <div className="facility-inventory"><h2>{step === 1 ? "Buildings" : "Camera inventory"} <small>{step === 1 ? plan.
+      <div className={`facility-inventory${step === 3 || step === 4 ? ' is-camera-task' : ''}`}><h2>{step === 1 ? "Buildings" : "Camera inventory"} <small>{step === 1 ? plan.
   buildings.length : plan.cameras.length}</small></h2>
         {step === 1 ? <div className="facility-item-list">{plan.buildings.map((o) => <button className={selected.id === o.
   id ? "selected" : ""} key={o.id} onClick={() => {if (select(o.id, "building")) api.current?.centerSelection(o.id);}}><Buildings size={17} /><span>{o.name}<small>{formatDistance(o.height,units)} · {o.floors} floors</small></span></button>)}</div> : <>
-          <label className="facility-search"><MagnifyingGlass size={16} /><input aria-label="Find a camera" placeholder="Find a camera…" value={search} onChange={(e) => {
+          <label className="facility-search"><MagnifyingGlass size={16} /><input aria-label="Find a camera" placeholder="Name, ID or recorder channel" value={search} onChange={(e) => {
     setSearch(e.target.value);
     setPage(0);
   }} /></label>
           <div className="facility-item-list">{cameras.slice(page * 6, page * 6 + 6).map((c) => <button key={c.id} className={selected.
   id === c.id ? "selected" : ""} onClick={() => {
     if(select(c.id, "camera") && !STEP_KINDS[step].includes("camera")) setStep(3);
-  }}><VideoCamera size={17} /><span>{c.name}<small>{c.id}{!c.enabled ? " \xB7 excluded" : ""}</small></span></button>)}{!cameras.
+  }}><VideoCamera size={17} /><span>{c.name}<small>{c.id}{c.channel ? ` · ${c.channel}` : ''}{!c.enabled ? " \xB7 excluded" : ""}</small></span></button>)}{!cameras.
   length && <p>No cameras match.</p>}</div>
           {cameras.length > 6 && <div className="facility-pagination"><button aria-label="Previous cameras" disabled={!page} onClick={() => setPage(
     (p) => p - 1
