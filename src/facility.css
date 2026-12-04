@@ -1260,6 +1260,13 @@
 .facility-workbench-actions .facility-focus-button{border-color:#5b9b98;color:#b7f8ed}
 .facility-workbench-actions .facility-focus-button[aria-pressed=true]{background:#317c7d;color:#061c28;border-color:#73f4df;font-weight:700}
 .facility-workbench-unsaved{font-size:10px;color:#ffd087;font-weight:700;white-space:nowrap}
+.facility-workbench:has(.facility-focus-camera-actions){flex-wrap:wrap}
+.facility-focus-camera-actions{order:4;flex:1 0 100%;min-width:0;display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;padding-top:6px;border-top:1px solid #375766}
+.facility-focus-camera-actions strong{font-size:13px;overflow-wrap:anywhere}
+.facility-focus-camera-actions span,.facility-focus-camera-actions small{color:#ffd087;font-size:12px}
+.facility-focus-camera-actions small{flex-basis:100%;overflow-wrap:anywhere}
+.facility-focus-camera-actions button{border-color:#375766;background:#19333f}
+.facility-focus-camera-actions .facility-primary:not(:disabled){border-color:#5b9b98;color:#b7f8ed}
 .facility-guide,.facility-stage,.facility-properties{grid-row:2}
 .facility-guide{background:linear-gradient(180deg,#102936,#091c29 45%);padding:19px 15px 16px}
 .facility-guide h1{font-size:20px;letter-spacing:-.03em;margin-bottom:7px}
