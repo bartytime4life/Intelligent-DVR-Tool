@@ -65,6 +65,12 @@ The inference timing includes forward plus detection decode/NMS. Startup warm-up
 is excluded and recorded separately. GPU memory/driver inventory and raw tensor
 parity are not measured by this smoke command.
 
+Add `--require-cuda` when a successful exit must establish measured CPU and
+actual CUDA backends for the requested frame count, with decoded agreement.
+A missing GPU, CPU fallback, incomplete measurements or failed agreement writes
+the receipt and returns 1 in this mode. The existing default exit status reports
+whether CPU was measured. Both modes run inference on generated pixels.
+
 The 12 generated pictures contain no labeled objects. Matching empty detections
 checks plumbing only. Follow up with approved representative fixed recordings
 and held-out labels, using the existing offline CUDA qualification/evaluation
