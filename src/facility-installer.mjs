@@ -47,7 +47,8 @@ function renderPlanSVG(plan,units,views) {
   for(const point of points) for(let axis=0;axis<2;axis++) {lo[axis]=Math.min(lo[axis],point[axis]);hi[axis]=Math.max(hi[axis],point[axis]);}
   const extent = Math.max(hi[0] - lo[0], hi[1] - lo[1], 20), m = extent * .06, fs = Math.min(16, Math.max(1.5, extent / 40));
   const box = [lo[0] - m, -hi[1] - m * 1.6, hi[0] - lo[0] + 2 * m, hi[1] - lo[1] + m * 2.8].map(n2);
-  const xy = p => `${n2(p[0])},${n2(-p[1])}`, ring = r => 'M' + r.map(xy).join('L') + 'Z', h = escapeHTML;
+  // Geometry is stored in metres. Display rounding can collapse narrow gaps or holes.
+  const xy = p => `${p[0]},${-p[1]}`, ring = r => 'M' + r.map(xy).join('L') + 'Z', h = escapeHTML;
   const line = (cls, r) => `<path class="${cls}" d="${ring(r)}" vector-effect="non-scaling-stroke"/>`;
   const bar = NICE.find(v => v >= extent / 5) || 1000, bx = box[0] + m * .5, by = box[1] + box[3] - m * .6;
   const north = [box[0] + box[2] - m * .9, box[1] + m * 1.3];
@@ -57,7 +58,7 @@ ${plan.buildings.map(b => `<path class="building" fill-rule="evenodd" d="${build
 ${ground.map(z => line(`zone ${z.type === 'object_watch' ? 'watch' : 'restricted'}${z.enabled ? '' : ' off'}`, z.footprint)).join('')}
 ${plan.route.length > 1 ? `<polyline class="route" points="${plan.route.map(xy).join(' ')}" vector-effect="non-scaling-stroke"/>` : ''}
 ${plan.cameras.map(c => { const a = c.bearing * Math.PI / 180, l = fs * 2.6, tip = [c.x + Math.sin(a) * l, c.y + Math.cos(a) * l];
-    return `<g class="camera${c.enabled ? '' : ' off'}"><line x1="${n2(c.x)}" y1="${n2(-c.y)}" x2="${n2(tip[0])}" y2="${n2(-tip[1])}" vector-effect="non-scaling-stroke"/><circle cx="${n2(c.x)}" cy="${n2(-c.y)}" r="${n2(fs * .45)}"/><text x="${n2(c.x + fs * .7)}" y="${n2(-c.y - fs * .6)}" font-size="${n2(fs)}">${h(c.id)}</text></g>`; }).join('')}
+    return `<g class="camera${c.enabled ? '' : ' off'}"><line x1="${c.x}" y1="${-c.y}" x2="${tip[0]}" y2="${-tip[1]}" vector-effect="non-scaling-stroke"/><circle cx="${c.x}" cy="${-c.y}" r="${n2(fs * .45)}"/><text x="${n2(c.x + fs * .7)}" y="${n2(-c.y - fs * .6)}" font-size="${n2(fs)}">${h(c.id)}</text></g>`; }).join('')}
 <g class="legend"><path d="M${n2(bx)},${n2(by)}h${bar}" vector-effect="non-scaling-stroke"/><text x="${n2(bx)}" y="${n2(by - fs * .5)}" font-size="${n2(fs)}">${h(formatDistance(bar, units))}</text>
 <path d="M${n2(north[0])},${n2(north[1])}l${n2(-fs * .5)},${n2(fs * 1.3)}h${n2(fs)}z"/><text x="${n2(north[0])}" y="${n2(north[1] - fs * .45)}" text-anchor="middle" font-size="${n2(fs)}">N</text></g></svg>`;
 }
