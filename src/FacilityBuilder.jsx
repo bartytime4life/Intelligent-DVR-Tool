@@ -826,6 +826,13 @@ label. Inside the active building it belongs to the current level; elsewhere it 
           {mapFocus ? 'Show panels' : 'Focus map'}</button>
         <button type="button" aria-expanded={helpOpen} aria-controls="facility-shortcuts" onClick={() => setHelpOpen(open => !open)}>Help</button>
       </div>
+      {mapFocus && (step === 3 || step === 4) && selected.kind === 'camera' && selectedItem && propertyDirty && <div className="facility-focus-camera-actions" role="group" aria-label="Unsaved camera placement">
+        <strong>{draft.name || selectedItem.name}</strong>
+        <span>Unsaved placement</span>
+        <MapFormSubmit form="facility-camera-form" label="Save camera on map" disabled={!!previewError || !!dragging || tool !== 'select'}>Save camera</MapFormSubmit>
+        <button type="button" onClick={() => {cancelTool();discardPlacement();}}>Discard preview</button>
+        {(previewError || error) && <small role="alert">{localizeLengths(previewError || error, units)}</small>}
+      </div>}
     </header>
     <aside className="facility-guide">{facilityControls}
       <p className="eyebrow">FACILITY WORKSPACE</p><h1>Design your coverage</h1><p className="facility-intro">Measure the space. Build each level.<br />Place, aim and review your cameras.</p>
@@ -858,7 +865,7 @@ label. Inside the active building it belongs to the current level; elsewhere it 
       {helpOpen && <section id="facility-shortcuts" className="facility-workbench-help" role="region" aria-label="Facility keyboard and map help">
         <div><strong>Work faster in Facility Studio</strong><button type="button" onClick={() => setHelpOpen(false)} aria-label="Close facility help"><X size={17}/></button></div>
         <p><kbd>1</kbd>–<kbd>7</kbd> switches tasks, <kbd>?</kbd> toggles this help, and <kbd>Esc</kbd> cancels drawing. Ctrl/⌘+Z undoes committed edits.</p>
-        <p>Use <strong>Focus map</strong> to maximize the canvas and stop hidden camera previews, then <strong>Show panels</strong> to edit, save and explicitly reconnect. Camera drag/aim previews are unsaved until Save camera. Alt+Arrow nudges a selected camera 0.5 m; [ and ] rotate it 5°.</p>
+        <p>Use <strong>Focus map</strong> to maximize the canvas. Save or discard a camera placement from the map, then use <strong>Show panels</strong> for camera details and to reconnect a preview explicitly. Alt+Arrow nudges a selected camera 0.5 m; [ and ] rotate it 5°.</p>
         <p><strong>Map layer</strong>: Grid requests nothing. Streets, Aerial and Satellite load pictures of the area you view so you can trace your real site; they are a drawing guide, not a survey.</p>
         <p>Camera coverage, distances and handoffs are planning estimates. Real video sampling is opt-in under a selected camera's Image diagnostics.</p>
       </section>}
@@ -1046,7 +1053,7 @@ pect its modeled view.", "Draw a route and review proposed camera transitions.",
              onRequestMapPoint={requestCalibrationMapPoint}
              onCenter={()=>api.current?.centerCamera(selected.id)} onAim={()=>startTool('aim-camera')}/>
         </>}
-        {selected.kind === "camera" && draft?.id === selected.id ? <form noValidate className="facility-camera-form" onSubmit={saveSelected}>
+        {selected.kind === "camera" && draft?.id === selected.id ? <form id="facility-camera-form" noValidate className="facility-camera-form" onSubmit={saveSelected}>
           <Field label="Camera name" type="text" value={draft.name} onChange={(v) => change("name", v)} />
           <Field label="Recorder channel" type="text" suffix="optional" maxLength={60} value={draft.channel ?? ''} onChange={(v) => optional("channel", v)} />
 
