@@ -43,7 +43,7 @@ import {
 } from "./facility.mjs";
 import { createFacilityMap } from "./facility-map.mjs";
 import { OpenMapStarter, MeasurementSummary, ConstructionGuide } from './FacilityStarter.jsx';
-import { draftFacility } from './facility-starter.mjs';
+import { draftFacility, drawnSearchRectangle } from './facility-starter.mjs';
 import { AddressSearch } from "./AddressSearch.jsx";
 import { BASEMAPS, basemap, readBasemapPreference, writeBasemapPreference, fadeChoices, inAerialCoverage } from "./facility-basemap.mjs";
 import LineDimensions from './LineDimensions.jsx';
@@ -283,7 +283,14 @@ function FacilityEditor({onPreviewCount,initialPlan,facilityControls,persistence
   }
   const snapNote=(message,fit)=>fit.snapped ? `${message} · ${fit.snapped} ${fit.snapped===1?'vertex':'vertices'} snapped to the building outline` : message;
   function onDraw(kind, ring) {
-    if(kind==='search-area') {setDrawnArea(ring.map(p=>p.map(round)));return true;}
+    if(kind==='search-rectangle') {
+      try {
+        setDrawnArea({rectangle:drawnSearchRectangle(plan.origin,ring)});
+        setError('');
+        return true;
+      } catch(error) {setError(error.message);return false;}
+    }
+    if(kind==='search-area') {setDrawnArea({ring:ring.map(p=>p.map(round))});return true;}
 
     if (editingDirty) { setError("Save or discard your preview before drawing."); return false; }
     if (kind === 'opening' || kind === 'floor-path') {
@@ -633,7 +640,7 @@ function FacilityEditor({onPreviewCount,initialPlan,facilityControls,persistence
   }, []);
   function go(n) {
     mapCalibrationRequest.current=null;
-    if(tool==='search-area'){
+    if(tool==='search-area' || tool==='search-rectangle'){
       setError('Finish or cancel the search-area drawing before changing tasks.');
       return;
     }
@@ -683,7 +690,7 @@ function FacilityEditor({onPreviewCount,initialPlan,facilityControls,persistence
       return;
     }
     setTool(kind);
-    if (["building", "route", "zone", "search-area", "site-pin", "camera", "aim-camera", "move-camera"].includes(kind) || kind === "label" && view !== "floors") setView("2d");
+    if (["building", "route", "zone", "search-area", "search-rectangle", "site-pin", "camera", "aim-camera", "move-camera"].includes(kind) || kind === "label" && view !== "floors") setView("2d");
     if (["stair","window","doorway","room","opening","floor-path"].includes(kind)) setView("floors");
     api.current?.setTool(kind);
     if(['window','doorway','stair'].includes(kind) && b){if(directPlacement)setSelected({kind:'building',id:b.id});api.current?.centerSelection(b.id);}
@@ -793,7 +800,7 @@ function FacilityEditor({onPreviewCount,initialPlan,facilityControls,persistence
   const cameraQuery = search.trim().toLowerCase();
   const cameras = plan.cameras.filter(c => `${c.name} ${c.id} ${c.channel ?? ''}`.toLowerCase().includes(cameraQuery));
   useEffect(() => setPage((p) => Math.min(p, Math.max(0, Math.ceil(cameras.length / 6) - 1))), [cameras.length]);
-  const toolText = {stair:"Click the center of the start landing on this floor.",window:"Click a highlighted outside wall. Drag the center to move the window, or drag either end to resize.", doorway:"Click a highlighted shared room wall to place a doorway. Then drag its handle and Save doorway.", "position-building":`Click or tap to position the outline. Hold Shift to snap to whole ${units === 'imperial' ? 'feet' : 'meters'}.`, "calibration-ground":"Select the measured ground marker that corresponds to the current frame reference. Verify its surveyed coordinates before accepting.", opening:"Trace the open area on this floor. The same opening becomes the ceiling void below.", "floor-path":"Click a route through solid floor. Double-click to finish; openings cannot be crossed.", "aim-camera":"Click the point you want this camera to face, then Save camera.", "move-camera":"Click the new mounting position, then Save camera.", zone:"Trace the zone boundary. Click its first corner to finish.", "site-pin":"Click the map to suggest a site location, then review and Save site.", "search-area":"Click the area corners, then its first corner to finish. Review or edit the vertices before loading.", building: layer.external ? "Click each roof corner on the map, then click the first corner to finish. Zoom in for accuracy: roofs include overhangs and photos can sit a few meters off." : "Click each corner, then click the first corner to finish.", room: "Trace a room inside t\
+  const toolText = {stair:"Click the center of the start landing on this floor.",window:"Click a highlighted outside wall. Drag the center to move the window, or drag either end to resize.", doorway:"Click a highlighted shared room wall to place a doorway. Then drag its handle and Save doorway.", "position-building":`Click or tap to position the outline. Hold Shift to snap to whole ${units === 'imperial' ? 'feet' : 'meters'}.`, "calibration-ground":"Select the measured ground marker that corresponds to the current frame reference. Verify its surveyed coordinates before accepting.", opening:"Trace the open area on this floor. The same opening becomes the ceiling void below.", "floor-path":"Click a route through solid floor. Double-click to finish; openings cannot be crossed.", "aim-camera":"Click the point you want this camera to face, then Save camera.", "move-camera":"Click the new mounting position, then Save camera.", zone:"Trace the zone boundary. Click its first corner to finish.", "site-pin":"Click the map to suggest a site location, then review and Save site.", "search-rectangle":"Click or tap two opposite corners. Review the width and depth before loading.", "search-area":"Click the area corners, then its first corner to finish. Review or edit the vertices before loading.", building: layer.external ? "Click each roof corner on the map, then click the first corner to finish. Zoom in for accuracy: roofs include overhangs and photos can sit a few meters off." : "Click each corner, then click the first corner to finish.", room: "Trace a room inside t\
 he selected building. Click its first corner to finish.", route: "Click route points. Double-click the last point to fin\
 ish.", camera: "Click the map to place a camera. Adjust its height and view next.", label: "Click the map to position a \
 label. Inside the active building it belongs to the current level; elsewhere it is a ground label." };
@@ -888,7 +895,7 @@ label. Inside the active building it belongs to the current level; elsewhere it 
       {mapError && <div className="facility-map-error" role="alert"><WarningCircle /><span>{mapError}</span><button aria-label="Dismiss graphics message" onClick={() => setMapError(
     ""
   )}><X /></button></div>}
-      {tool !== "select" && <div className="facility-draw-hint" role="status"><Polygon /><span>{['position-building','stair'].includes(tool) && error ? error : toolText[tool]}<small>Escape cancels drawing.</small></span><button onClick={cancelTool}>Cancel</button></div>}
+      {tool !== "select" && <div className="facility-draw-hint" role="status"><Polygon /><span>{['position-building','stair','search-rectangle'].includes(tool) && error ? error : toolText[tool]}<small>Escape cancels drawing.</small></span><button onClick={cancelTool}>Cancel</button></div>}
       {step===2 && view==='floors' && ready && selected.kind==='window' && draft?.id===selected.id && draft.level===floor && <div className="window-map-actions" role="group" aria-label="Window map actions">
         <strong>{formatDistance(draft.width,units)} wide</strong>
         <button type="button" className="facility-secondary" onClick={()=>{setMapFocus(false);requestAnimationFrame(()=>properties.current?.querySelector('.facility-windows')?.scrollIntoView({block:'center'}));}}>Window details</button>
@@ -946,7 +953,7 @@ pect its modeled view.", "Draw a route and review proposed camera transitions.",
         <div className="facility-next-actions"><button type="button" className="facility-primary" disabled={!ready || navigationDirty} onClick={() => {setView('2d');setDraftLoad(n => n + 1);}}><Buildings aria-hidden="true"/>Find mapped buildings</button>
         <button type="button" className="facility-secondary" disabled={!ready || navigationDirty} onClick={() => {go(1);setShapeOpen(false);startTool('building');}}><Polygon aria-hidden="true"/>Trace a building</button></div>
         <small>Finding sends only the search area outlined on the map to the OpenStreetMap building service chosen below. Outlines are volunteer-mapped and may be missing or out of date.</small></div></div>}
-      {step === 0 && <OpenMapStarter units={units} drawnArea={drawnArea} onDrawArea={()=>startTool("search-area")} onCancelArea={()=>{api.current?.setTool("select");setTool("select");}} ready={ready} plan={plan} commit={commit} onPendingChange={setStarterPending} onPreview={(buildings,replace,candidates=[]) => {setMapDrafts(buildings);setReplaceDrafts(!!replace);setDraftCandidates(candidates);}} onArea={setSearchArea} disabled={dirty} loadSignal={draftLoad} toggle={draftToggle} />}
+      {step === 0 && <OpenMapStarter units={units} drawnArea={drawnArea} onDrawArea={startTool} onCancelArea={()=>{setDrawnArea(null);cancelTool();setError('');}} ready={ready} plan={plan} commit={commit} onPendingChange={setStarterPending} onPreview={(buildings,replace,candidates=[]) => {setMapDrafts(buildings);setReplaceDrafts(!!replace);setDraftCandidates(candidates);}} onArea={setSearchArea} disabled={dirty} loadSignal={draftLoad} toggle={draftToggle} />}
       {step === 0 && <div className="facility-section-note"><MapPin/><p>Find your site, then trace buildings over the real map. Map pictures are a drawing guide, not a survey: verify dimensions on site. Imported files and examples open as separate facilities.</p></div>}
       {step === 1 && <>
         <BuildingShapePicker open={shapeOpen} onOpen={open=>{setShapeOpen(open);if(open)setView('2d');}} buildings={plan.buildings} near={selected.kind === 'building' ? selectedItem : undefined} units={units} onUnits={setUnits}

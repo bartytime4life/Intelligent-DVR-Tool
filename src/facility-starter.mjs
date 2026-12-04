@@ -59,6 +59,14 @@ function searchBounds(origin, east, north, width, depth) {
   if (sw[0] < -180 || ne[0] > 180) throw Error("Areas crossing the date line are not supported.");
   return [sw[1], sw[0], ne[1], ne[0]];
 }
+export function drawnSearchRectangle(origin, ring) {
+  if (ring.length !== 5) throw Error('Draw a rectangle with four corners.');
+  const xs = ring.map(point => point[0]), ys = ring.map(point => point[1]);
+  const west = Math.min(...xs), east = Math.max(...xs), south = Math.min(...ys), north = Math.max(...ys);
+  const rectangle = {east:(west+east)/2,north:(south+north)/2,width:east-west,depth:north-south};
+  searchBounds(origin,rectangle.east,rectangle.north,rectangle.width,rectangle.depth);
+  return rectangle;
+}
 export function polygonAreaSelection(origin, ring) {
   if (!validPolygon(ring) || ring.length > 51) throw Error('Use a simple closed area with 3–50 corners and at least 1 m².');
   const xs=ring.map(p=>p[0]), ys=ring.map(p=>p[1]);
