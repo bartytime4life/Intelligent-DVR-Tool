@@ -12,6 +12,7 @@ on:
       - 'tests/browser/live-ai-*.spec.mjs'
       - 'tests/browser/live-review-retention.spec.mjs'
       - 'playwright.facility.config.mjs'
+      - 'docs/verification/five-camera-pilot/capture-recovery/synthetic-recovery.mjs'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/live-ai-browser.yml'
@@ -27,6 +28,7 @@ on:
       - 'tests/browser/live-ai-*.spec.mjs'
       - 'tests/browser/live-review-retention.spec.mjs'
       - 'playwright.facility.config.mjs'
+      - 'docs/verification/five-camera-pilot/capture-recovery/synthetic-recovery.mjs'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/live-ai-browser.yml'
@@ -60,3 +62,21 @@ jobs:
             qa-local/facility-browser-results.json
             test-results/
             qa-local/live-capture-recovery/
+  generated-capture-recovery:
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false @playwright/test@1.56.1
+      - if: runner.os == 'Linux'
+        run: npx playwright install --with-deps chromium
+      - if: runner.os == 'Windows'
+        run: npx playwright install chromium
+      - run: node docs/verification/five-camera-pilot/capture-recovery/synthetic-recovery.mjs .
