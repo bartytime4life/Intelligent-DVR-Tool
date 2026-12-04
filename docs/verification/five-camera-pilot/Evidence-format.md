@@ -113,3 +113,5 @@ Review [the trial plan](README.md), independent counters, media/label provenance
 installed parity, proposed gates, approvals and missing evidence separately.
 Checking worksheets does not authorize or execute any of the plan's field
 operations.
+
+The [generated scoring prototype](Scoring-prototype.md) is a separate offline exercise. Use this checker for recorded field worksheets.
