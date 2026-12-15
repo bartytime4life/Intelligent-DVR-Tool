@@ -4,6 +4,7 @@ import { DEFAULT_LIBRARY_CONFIG, libraryRequest, libraryConfig, cameraConfig, op
 import { MAX_VIDEO_BYTES } from './recognition.mjs';
 import { backupAnnouncement, analysisAnnouncement } from './status-announcements.mjs';
 import { createReviewTransfer } from './review-transfer.mjs';
+import XProtectInventory from './XProtectInventory.jsx';
 import './backup-library.css';
 
 export default function BackupLibrary({onResult, onBusy, onStatus, blocked = false, reviewOpening, active = true, cameraSetupRequest = null}) {
@@ -16,6 +17,12 @@ export default function BackupLibrary({onResult, onBusy, onStatus, blocked = fal
   const [cameras, setCameras] = useState(null), [cameraError, setCameraError] = useState(''), [cameraMessage, setCameraMessage] = useState('');
   const [camera, setCamera] = useState({profile:'rtsp',guid:'',stream:'',streamId:'',name:'',host:'',port:554,path:'',username:'',password:''}), [cameraWorking, setCameraWorking] = useState(false);
   const bridge = camera.profile === 'xprotect';
+  const inventoryNameTaken = Boolean(camera.site && cameras?.sources?.some(
+    source => source.name.trim().toLowerCase() === camera.name.trim().toLowerCase()));
+  const cameraName = useRef(null);
+  useEffect(() => {
+    if (camera.site) cameraName.current?.focus();
+  }, [camera.site, camera.guid]);
   const [recorderSource, setRecorderSource] = useState('');
   const token = useRef(''), lifetime = useRef(null), pending = useRef(false);
   const connectButton = useRef(), cameraSetupPanel = useRef(), cameraSetupForm = useRef();
@@ -129,6 +136,7 @@ export default function BackupLibrary({onResult, onBusy, onStatus, blocked = fal
   async function saveCamera(event) {
     event.preventDefault(); setCameraWorking(true); setCameraError(''); setCameraMessage('');
     try {
+      if (inventoryNameTaken) throw Error('Choose a different name for this source.');
       const result = await (await request('/cameras', cameraConfig(camera), true)).json();
       setCamera(c => ({...c, password:''}));
       if (Array.isArray(result.sources)) {setCameras(result); setRecorderSource(value => value || result.sources[0]?.id || '');} else await loadCameras();
@@ -221,15 +229,26 @@ export default function BackupLibrary({onResult, onBusy, onStatus, blocked = fal
       <form ref={cameraSetupForm} tabIndex={-1} onSubmit={saveCamera} autoComplete="off"><fieldset disabled={!connected || cameraWorking || cameras?.enabled === false} className="backup-camera-fields"><legend>Camera or DVR channel details</legend>
         <label className="backup-channel-path">Source type<select value={camera.profile} onChange={e => {
           const profile = e.target.value;
-          setCamera(c => ({...c, profile, host:'', port:554, path:'', guid:'', stream:'',streamId:'', username:'', password:''}));
+          setCamera(c => ({...c, profile, site:'', name:'', host:'', port:554, path:'', guid:'', stream:'',streamId:'', username:'', password:''}));
           setCameraError(''); setCameraMessage('');
         }}><option value="rtsp">Standard RTSP</option><option value="xprotect">Milestone XProtect</option></select></label>
+        {bridge && <XProtectInventory selected={camera.site ? camera.guid : ''} onPick={(item, site) => {
+          setCamera({profile:'xprotect', site:site || '', name:item?.duplicate ? item.name.slice(0,68) + ' · ' + item.id.slice(-8) : item?.name || '',
+            guid:item?.id || '',
+            stream:'', streamId:'', host:'', port:554, path:'', username:'', password:''});
+          setCameraError(''); setCameraMessage('');
+        }}/>}
+        {bridge && camera.site && <p className="backup-channel-path xp-selected" role="status">
+          Review {camera.name} at {camera.site}. Confirm the bridge belongs to this site and enter its viewer details.
+          Clear inventory to return to manual entry.
+        </p>}
         {bridge && <p className="backup-channel-path">Use the Open Network Bridge address, RTSP port (usually 554) and assigned viewer login. Port 580 normally handles ONVIF requests. For the camera GUID, open the camera’s Info tab in Management Client and Ctrl-click the video preview. Choose a stream up to 1080p. Live video only.</p>}
-        <label>Name<input value={camera.name} onChange={e => setCamera(c => ({...c,name:e.target.value}))} placeholder="Front entrance" required /></label>
+        {inventoryNameTaken && <p role="status" className="backup-channel-path backup-notice">This source name is already saved. Choose another name to save a separate stream.</p>}
+        <label>Name<input ref={cameraName} value={camera.name} onChange={e => setCamera(c => ({...c,name:e.target.value}))} placeholder="Front entrance" required /></label>
         <label>{bridge ? 'Bridge private IPv4 address' : 'Private IPv4 address'}<input value={camera.host} onChange={e => setCamera(c => ({...c,host:e.target.value}))} placeholder="192.168.1.20" inputMode="decimal" required /></label>
         <label>RTSP port<input type="number" min="1" max="65535" value={camera.port} onChange={e => setCamera(c => ({...c,port:e.target.value}))} required /></label>
         {bridge ? <>
-          <label className="backup-channel-path">Camera GUID<input value={camera.guid} onChange={e => setCamera(c => ({...c,guid:e.target.value}))} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" spellCheck="false" required /></label>
+          <label className="backup-channel-path">Camera GUID<input readOnly={Boolean(camera.site)} value={camera.guid} onChange={e => setCamera(c => ({...c,guid:e.target.value}))} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" spellCheck="false" required /></label>
           <label>Live stream<select value={camera.stream} onChange={e => setCamera(c => ({...c,stream:e.target.value,streamId:''}))}>
             <option value="">Bridge default</option>
             {Array.from({length:16}, (_,i) => <option key={i} value={i}>Stream {i}</option>)}
@@ -239,7 +258,7 @@ export default function BackupLibrary({onResult, onBusy, onStatus, blocked = fal
         </> : <label className="backup-channel-path">Documented channel path<input value={camera.path} onChange={e => setCamera(c => ({...c,path:e.target.value}))} placeholder="Paste the /path from the device manual" spellCheck="false" required /></label>}
         <label>{bridge ? 'Bridge username' : 'Camera username'}<input required={bridge} value={camera.username} onChange={e => setCamera(c => ({...c,username:e.target.value}))} autoComplete="off" /></label>
         <label>{bridge ? 'Bridge password' : 'Camera password'}<input required={bridge} type="password" value={camera.password} onChange={e => setCamera(c => ({...c,password:e.target.value}))} autoComplete="new-password" /></label>
-        <button className="button" type="submit">{cameraWorking ? 'Saving camera…' : 'Save camera source'}</button>
+        <button className="button" type="submit" disabled={inventoryNameTaken}>{cameraWorking ? 'Saving camera…' : 'Save camera source'}</button>
       </fieldset></form>
       <p className="local-analysis-footnote">Credentials are stored privately by the local app. They are never saved in browser storage. Use a trusted private network. RTSP video is unencrypted.</p>
       {cameraMessage && <p className="local-analysis-message" role="status">{cameraMessage}</p>}{cameraError && <p className="recognition-error" role="alert">{cameraError}</p>}

@@ -278,3 +278,83 @@ for (const width of [390,1440]) test(`XProtect saves only the chosen live path a
   expect(state.requests.some(r=>r.path.startsWith('/api/feeds/') || r.path==='/api/recorder/start')).toBe(false);
   expect(await form.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
 });
+
+for (const width of [390,1440]) test(`guided XProtect inventory selection at ${width}px`, async ({page})=>{
+  await page.setViewportSize({width,height:844});
+  const state=await fixture(page); await connect(page);
+  const form=panel(page).locator('.backup-camera-setup');
+  await form.locator('summary').click();
+  await form.getByLabel('Source type').selectOption('xprotect');
+  const upload=form.getByLabel('Import XProtect inventory');
+  const data={site:'North campus',count:3,array:['001','002','003'].map((n,i)=>({
+    id:'ab112233-4455-6677-8899-aabbccdde'+n,displayName:i===2?'Garage':'Lobby',enabled:i!==2
+  }))};
+  const send=value=>upload.setInputFiles({name:'list.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(value))});
+  const posts=()=>state.requests.filter(r=>r.path==='/api/setup/cameras' && r.method==='POST');
+  await form.getByLabel('Bridge password').fill('old-password');
+  await send(data);
+  await expect(form.getByRole('button',{name:/Garage/})).toBeDisabled();
+  await expect(form.getByText(/Duplicate name/)).toHaveCount(2);
+  const search=form.getByLabel('Find by camera name or GUID');
+  await search.fill('no matches');
+  await expect(form.getByText(/No matches/)).toBeVisible();
+  await search.fill('dde002');
+  await search.press('Enter');
+  await expect(form.getByRole('button',{name:/Lobby/})).toHaveCount(1);
+  await form.getByRole('button',{name:/Lobby/}).click();
+  await expect(form.getByLabel('Camera GUID')).toHaveValue(data.array[1].id);
+  await expect(form.getByLabel('Bridge password')).toHaveValue('');
+  await expect(form.getByLabel('Name',{exact:true})).toHaveValue('Lobby · ccdde002');
+  expect(posts()).toHaveLength(0);
+  expect(await form.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await form.getByLabel('Bridge private IPv4 address').fill('10.10.1.2');
+  await form.getByLabel('Bridge username').fill('viewer');
+  await form.getByLabel('Bridge password').fill('fixture');
+  await form.getByRole('button',{name:'Save camera source'}).click();
+  await expect(form.getByText(/Camera saved on this computer/)).toBeVisible();
+  expect(posts().map(r=>r.body)).toEqual([{host:'10.10.1.2',port:554,name:'Lobby · ccdde002',
+    username:'viewer',password:'fixture',path:'/live/'+data.array[1].id}]);
+  expect(state.requests.some(r=>r.path.startsWith('/api/feeds/') || r.path==='/api/recorder/start')).toBe(false);
+  expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).not.toContain('North campus');
+  await expect(form.getByRole('button',{name:'Save camera source'})).toBeDisabled();
+  await send({...data,count:4});
+  await expect(form.getByText(/declared count/)).toBeVisible();
+  await expect(form.getByLabel('Camera GUID')).toHaveValue('');
+  await expect(form.getByLabel('Bridge private IPv4 address')).toHaveValue('');
+  await form.getByRole('button',{name:'Clear inventory'}).click();
+  await expect(form.getByLabel('Camera GUID')).toBeEditable();
+});
+
+test('inventory template is disabled and late file reads cannot replace a newer list', async ({page})=>{
+  const state=await fixture(page); await connect(page);
+  const form=panel(page).locator('.backup-camera-setup');
+  await form.locator('summary').click();
+  await form.getByLabel('Source type').selectOption('xprotect');
+  const upload=form.getByLabel('Import XProtect inventory');
+  const download=page.waitForEvent('download');
+  await form.getByRole('link',{name:'Download JSON template'}).click();
+  await upload.setInputFiles(await (await download).path());
+  await expect(form.getByText(/No enabled cameras/)).toBeVisible();
+  await expect(form.getByRole('button',{name:/Example camera/})).toBeDisabled();
+  await page.evaluate(()=>{
+    const read=File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer=async function(){
+      if (this.name==='slow.json') await new Promise(resolve=>{window.finishInventory=resolve;});
+      return read.call(this);
+    };
+  });
+  const send=site=>upload.setInputFiles({name:site+'.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify({site,count:1,array:[{id:'ab112233-4455-6677-8899-aabbccdde001',displayName:'Desk',enabled:true}]}))});
+  await send('slow');
+  await page.waitForFunction(()=>Boolean(window.finishInventory));
+  await send('current');
+  await expect(form.getByText('current',{exact:true})).toBeVisible();
+  await page.evaluate(()=>window.finishInventory());
+  await form.getByRole('button',{name:/Desk/}).click();
+  await expect(form.getByText(/Review Desk at current/)).toBeVisible();
+  await form.getByLabel('Source type').selectOption('rtsp');
+  await form.getByLabel('Source type').selectOption('xprotect');
+  await expect(form.getByLabel('Camera GUID')).toHaveValue('');
+  await expect(form.getByRole('button',{name:/Desk/})).toHaveCount(0);
+  expect(state.cameras).toHaveLength(0);
+});

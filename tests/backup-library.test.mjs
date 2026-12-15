@@ -1,3 +1,4 @@
+import { readInventory } from '../src/xprotect-inventory.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -108,4 +109,35 @@ test('XProtect stream GUID is separate, normalized, and ignored in numbered mode
   assert.equal(cameraConfig({...base,stream:'0',streamId:id}).path, '/live/'+guid+'/0');
   for (const streamId of [undefined,null,'',guid,id+'/1',id+'?bad','0','00000000-0000-0000-0000-000000000000'])
     assert.throws(()=>cameraConfig({...base,streamId}), /stream GUID/);
+});
+
+const inventoryCamera = {id:'ab112233-4455-6677-8899-aabbccddeeff',displayName:'Hall: east',enabled:true};
+const inventory = {site:'Building 1',count:1,array:[inventoryCamera]};
+const importList = data => readInventory(new Blob([typeof data === 'string' ? data : JSON.stringify(data)]));
+
+test('inventory preserves disabled rows, distinguishes repeated names and normalizes GUIDs', async () => {
+  const other = {...inventoryCamera,id:'{CD112233-4455-6677-8899-AABBCCDDEEFF}',enabled:false};
+  const list = await importList({...inventory,count:2,array:[inventoryCamera,other]});
+  assert.equal(list.site,inventory.site);
+  assert.equal(list.cameras[1].id,'cd112233-4455-6677-8899-aabbccddeeff');
+  assert.ok(list.cameras.every(c=>c.duplicate));
+  assert.equal(list.cameras[1].enabled,false);
+});
+
+test('inventory refuses partial, ambiguous or credential-bearing files as a whole', async () => {
+  for (const bad of [{...inventory,count:2},{...inventory,next:'more'},{...inventory,site:' '},
+      {...inventory,count:0,array:[]},{...inventory,count:2,array:[inventoryCamera,inventoryCamera]},
+      {...inventory,count:1001,array:Array(1001).fill(inventoryCamera)},
+      JSON.stringify(inventory).replace('"enabled":true','"enabled":false,"enabled":true')])
+    await assert.rejects(importList(bad));
+  for (const extra of [{enabled:'false'},{enabled:null},{id:'bad'}, {displayName:'bad\nname'},
+      {displayName:'rtsp://example.invalid/'},{password:'private value'},{username:'viewer'},{host:'10.1.2.3'}])
+    await assert.rejects(importList({...inventory,array:[{...inventoryCamera,...extra}]}),
+      err=>!err.message.includes('private value'));
+});
+
+test('inventory bounds the read and refuses invalid encoding or changed length', async () => {
+  await assert.rejects(readInventory({size:1048577,arrayBuffer:()=>assert.fail()}),/1 MiB/);
+  await assert.rejects(readInventory(new Blob([new Uint8Array([255])])),/UTF-8/);
+  await assert.rejects(readInventory({size:3,arrayBuffer:()=>new ArrayBuffer(2)}),/UTF-8/);
 });
