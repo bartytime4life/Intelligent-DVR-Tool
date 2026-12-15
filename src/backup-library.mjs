@@ -40,7 +40,7 @@ export function libraryConfig(values) {
   return Object.fromEntries(Object.keys(DEFAULT_LIBRARY_CONFIG).map(key => [key, config[key]]));
 }
 
-function bridgeGuid(cameraId, field) {
+export function bridgeGuid(cameraId, field) {
   const guid = typeof cameraId === 'string' ? cameraId.trim().replace(/^\{([^{}]+)\}$/, '$1').toLowerCase() : '';
   if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(guid) || /^[-0]+$/.test(guid))
     throw Error(`Enter the ${field} GUID from XProtect Management Client.`);
