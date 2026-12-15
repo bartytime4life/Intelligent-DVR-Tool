@@ -23,7 +23,7 @@
 .backup-library summary:hover { color: #8be9d9; }
 .backup-library .backup-settings { margin-top: 14px; }
 .backup-settings-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: end; gap: 15px; margin: 9px 0 14px; }
-.backup-settings-grid input, .backup-model-fields select, .backup-camera-fields input { margin-top: 8px; }
+.backup-settings-grid input, .backup-model-fields select, .backup-camera-fields select, .backup-camera-fields input { margin-top: 8px; }
 .backup-library .backup-checkbox { display: flex; gap: 9px; align-items: center; line-height: 1.5; margin: 10px 0; }
 .backup-checkbox input { flex: 0 0 auto; width: 17px; height: 17px; margin: 0; accent-color: #64ddcb; }
 .backup-local-note { font-size: 12px; color: #b6cbd0; line-height: 1.6; }

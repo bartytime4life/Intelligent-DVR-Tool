@@ -32,6 +32,7 @@ no camera, recording, backup or analysis. [Task map and keyboard controls](how-t
 | Understand the whole tool | [Visual operator handbook](how-to.md) | [First session](getting-started.md), [screenshots](visual-atlas.md) |
 | Install or update a Mac | [Mac Install / Check / Start](setup-macos.md) | [Local analysis setup](local-analysis-service.md), [troubleshooting](troubleshooting.md) |
 | Install or test a PC | [PC kit](pc-testing.md) | [Linux](setup-linux.md), [Windows](setup-windows.md), [field runbook](field-acceptance.md) |
+| Use Milestone XProtect | [Bridge setup and Smart Client exports](xprotect.md) | [Field checks](xprotect.md#field-checks) |
 | Keep copies from an existing DVR | [OEM backup setup](oem-backup.md) | [First session](getting-started.md#try-the-workflows), [acceptance procedure](oem-field-acceptance.md) |
 | Verify one completed OEM recording | [OEM acceptance procedure](oem-field-acceptance.md) | [Backup setup](oem-backup.md), [GPU execution](live-gpu.md) |
 | Connect one source | [Webcam and local DVR](local-camera-feeds.md) | [Approved public webcams](public-webcams.md) |

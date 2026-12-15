@@ -88,6 +88,7 @@ and optionally analyzes eligible videos. Local analysis prefers the GPU, with a
 visible CPU fallback and an explicit CPU override. [GPU guide](docs/live-gpu.md). Guided IP-camera/LAN-DVR channel setup
 also saves authorized RTSP sources without JSON editing when the PC companion
 or analysis-enabled service exposes camera setup.
+See [Milestone XProtect setup](docs/xprotect.md) for Open Network Bridge live sources and Smart Client exports.
 In Monitor's **Local DVR / IP camera** chooser, **Add camera or DVR source**
 opens that guided form; choose **Connect to this computer** if requested. Return
 to Monitor, load the saved channel and explicitly connect when ready.

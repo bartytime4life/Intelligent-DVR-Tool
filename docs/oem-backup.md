@@ -1,6 +1,6 @@
 # Keep your OEM DVR and add a local backup
 
-[Guide index](README.md) · [Recording review](recording-workflow.md) · [LAN recorder](lan-recording.md)
+[Guide index](README.md) · [Milestone XProtect](xprotect.md) · [Recording review](recording-workflow.md) · [LAN recorder](lan-recording.md)
 
 Use **Recognition → Use my existing DVR** on the computer running Intelligent
 DVR. Your existing OEM software keeps recording. This companion reads selected

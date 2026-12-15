@@ -14,7 +14,8 @@ export default function BackupLibrary({onResult, onBusy, onStatus, blocked = fal
   const [error, setError] = useState(''), [message, setMessage] = useState(''), [pickerNote, setPickerNote] = useState('');
   const [analyze, setAnalyze] = useState(false), [model, setModel] = useState(''), [rules, setRules] = useState('');
   const [cameras, setCameras] = useState(null), [cameraError, setCameraError] = useState(''), [cameraMessage, setCameraMessage] = useState('');
-  const [camera, setCamera] = useState({name:'',host:'',port:554,path:'',username:'',password:''}), [cameraWorking, setCameraWorking] = useState(false);
+  const [camera, setCamera] = useState({profile:'rtsp',guid:'',stream:'',streamId:'',name:'',host:'',port:554,path:'',username:'',password:''}), [cameraWorking, setCameraWorking] = useState(false);
+  const bridge = camera.profile === 'xprotect';
   const [recorderSource, setRecorderSource] = useState('');
   const token = useRef(''), lifetime = useRef(null), pending = useRef(false);
   const connectButton = useRef(), cameraSetupPanel = useRef(), cameraSetupForm = useRef();
@@ -163,6 +164,9 @@ export default function BackupLibrary({onResult, onBusy, onStatus, blocked = fal
     {!local && <p>Open the installed local app at 127.0.0.1 to use local backup and camera setup.</p>}
     <fieldset className="backup-folder-fields" disabled={unavailable || transferring || status?.active || status?.analyzing || stopping}>
       <legend>1. Choose your folders</legend>
+      <details><summary>Using Milestone XProtect exports?</summary>
+        <p>In Smart Client, choose Media player format → Individual files with video (MKV or AVI). MKV exports can split into several files. Stage all approved segments in a separate folder and select it here. Keep native XProtect packages in Smart Client – Player. Playback and analysis depend on codec support.</p>
+      </details>
       <label>DVR source folder <small>Read only · finished recordings or OEM exports</small><span className="backup-path-input"><input value={config.source_folder} onChange={e => edit('source_folder',e.target.value)} placeholder="Full path to your DVR recordings" aria-label="DVR source folder" autoComplete="off" spellCheck="false" /><button type="button" className="button" onClick={() => pickFolder('source_folder')}>Choose source folder</button></span></label>
       <label>Separate backup folder <small>The additional copy is saved here</small><span className="backup-path-input"><input value={config.backup_folder} onChange={e => edit('backup_folder',e.target.value)} placeholder="Full path to a separate backup folder" aria-label="Backup folder" autoComplete="off" spellCheck="false" /><button type="button" className="button" onClick={() => pickFolder('backup_folder')}>Choose backup folder</button></span></label>
       <details className="backup-settings"><summary>Storage &amp; file settings</summary><div className="backup-settings-grid">
@@ -210,20 +214,34 @@ export default function BackupLibrary({onResult, onBusy, onStatus, blocked = fal
       <p className="local-analysis-footnote">Each analysis is bounded to 6,000 decoded frames. Results describe the analyzed portion only.</p>
     </div>
     <details className="backup-camera-setup" ref={cameraSetupPanel} tabIndex={-1}><summary>Connect an IP camera or LAN DVR</summary>
-      <p>Add an authorized standard RTSP channel using its documented address. Use Monitor to explicitly connect afterward. Saving a source does not start recording; the LAN recorder supports one configured source. Automatic discovery and ONVIF setup are not available.</p>
+      <p>Choose standard RTSP or Milestone XProtect with Open Network Bridge. Use Monitor to explicitly connect afterward. Saving a source does not start recording; the LAN recorder supports one configured source. Automatic discovery and ONVIF setup are not available.</p>
       {!connected && <p>Connect to this computer above to load or save camera sources.</p>}
       {cameras?.sources?.length > 0 && <p className="backup-existing-sources">Saved sources: {cameras.sources.map(s => s.name).join(', ')}.</p>}
       {cameras?.enabled === false && <p className="backup-notice">Camera setup is disabled in this local service. Existing sources remain available in Monitor.</p>}
       <form ref={cameraSetupForm} tabIndex={-1} onSubmit={saveCamera} autoComplete="off"><fieldset disabled={!connected || cameraWorking || cameras?.enabled === false} className="backup-camera-fields"><legend>Camera or DVR channel details</legend>
+        <label className="backup-channel-path">Source type<select value={camera.profile} onChange={e => {
+          const profile = e.target.value;
+          setCamera(c => ({...c, profile, host:'', port:554, path:'', guid:'', stream:'',streamId:'', username:'', password:''}));
+          setCameraError(''); setCameraMessage('');
+        }}><option value="rtsp">Standard RTSP</option><option value="xprotect">Milestone XProtect</option></select></label>
+        {bridge && <p className="backup-channel-path">Use the Open Network Bridge address, RTSP port (usually 554) and assigned viewer login. Port 580 normally handles ONVIF requests. For the camera GUID, open the camera’s Info tab in Management Client and Ctrl-click the video preview. Choose a stream up to 1080p. Live video only.</p>}
         <label>Name<input value={camera.name} onChange={e => setCamera(c => ({...c,name:e.target.value}))} placeholder="Front entrance" required /></label>
-        <label>Private IPv4 address<input value={camera.host} onChange={e => setCamera(c => ({...c,host:e.target.value}))} placeholder="192.168.1.20" inputMode="decimal" required /></label>
+        <label>{bridge ? 'Bridge private IPv4 address' : 'Private IPv4 address'}<input value={camera.host} onChange={e => setCamera(c => ({...c,host:e.target.value}))} placeholder="192.168.1.20" inputMode="decimal" required /></label>
         <label>RTSP port<input type="number" min="1" max="65535" value={camera.port} onChange={e => setCamera(c => ({...c,port:e.target.value}))} required /></label>
-        <label className="backup-channel-path">Documented channel path<input value={camera.path} onChange={e => setCamera(c => ({...c,path:e.target.value}))} placeholder="Paste the /path from the device manual" spellCheck="false" required /></label>
-        <label>Camera username<input value={camera.username} onChange={e => setCamera(c => ({...c,username:e.target.value}))} autoComplete="off" /></label>
-        <label>Camera password<input type="password" value={camera.password} onChange={e => setCamera(c => ({...c,password:e.target.value}))} autoComplete="new-password" /></label>
+        {bridge ? <>
+          <label className="backup-channel-path">Camera GUID<input value={camera.guid} onChange={e => setCamera(c => ({...c,guid:e.target.value}))} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" spellCheck="false" required /></label>
+          <label>Live stream<select value={camera.stream} onChange={e => setCamera(c => ({...c,stream:e.target.value,streamId:''}))}>
+            <option value="">Bridge default</option>
+            {Array.from({length:16}, (_,i) => <option key={i} value={i}>Stream {i}</option>)}
+            <option value="guid">Use a stream GUID</option>
+          </select></label>
+          {camera.stream === 'guid' && <label className="backup-channel-path">Stream GUID<input required spellCheck="false" value={camera.streamId} onChange={e => setCamera(c => ({...c,streamId:e.target.value}))} placeholder="Separate ID for the selected stream" /></label>}
+        </> : <label className="backup-channel-path">Documented channel path<input value={camera.path} onChange={e => setCamera(c => ({...c,path:e.target.value}))} placeholder="Paste the /path from the device manual" spellCheck="false" required /></label>}
+        <label>{bridge ? 'Bridge username' : 'Camera username'}<input required={bridge} value={camera.username} onChange={e => setCamera(c => ({...c,username:e.target.value}))} autoComplete="off" /></label>
+        <label>{bridge ? 'Bridge password' : 'Camera password'}<input required={bridge} type="password" value={camera.password} onChange={e => setCamera(c => ({...c,password:e.target.value}))} autoComplete="new-password" /></label>
         <button className="button" type="submit">{cameraWorking ? 'Saving camera…' : 'Save camera source'}</button>
       </fieldset></form>
-      <p className="local-analysis-footnote">Credentials are stored privately by the local app. They are never saved in browser storage. Use the channel path supplied by the device manufacturer; paths are not guessed.</p>
+      <p className="local-analysis-footnote">Credentials are stored privately by the local app. They are never saved in browser storage. Use a trusted private network. RTSP video is unencrypted.</p>
       {cameraMessage && <p className="local-analysis-message" role="status">{cameraMessage}</p>}{cameraError && <p className="recognition-error" role="alert">{cameraError}</p>}
       {!!cameras?.sources?.length && <div className="backup-recorder-source"><label>Source for the one-camera LAN recorder<select value={recorderSource} onChange={e => setRecorderSource(e.target.value)} disabled={!connected || cameraWorking}>{cameras.sources.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label><button className="button" onClick={configureRecorder} disabled={!connected || cameraWorking || !recorderSource}>Use for LAN recording</button><p>Sets the recorder source without connecting or recording. Start recording below when you are ready.</p></div>}
     </details>

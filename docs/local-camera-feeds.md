@@ -1,6 +1,6 @@
 # Local webcam and DVR previews
 
-[Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
+[Guide index](README.md) · [Milestone XProtect](xprotect.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
 ![Workflow diagram for local camera feeds.](media/guide/sources.svg)
 
