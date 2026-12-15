@@ -175,6 +175,13 @@ is assigned. These unsigned records can be edited. The view does not rehash
 recordings or authenticate the operator's labels. Use the terminal verifier above
 to produce the receipts; a recognition-review JSON is a different file type.
 
+### Check split exports from one camera
+
+For multi-file exports, including Smart Client MKV segments, keep one private
+byte-check receipt per file. Use [the continuity procedure](verification/export-continuity/README.md)
+to identify missing or overlapping time ranges before decoding. An aligned
+window describes supplied times only. Verify the actual footage in step 4.
+
 ## 4. Decode, analyze and review the same source on CPU and CUDA
 
 For each backend use a **fresh test backup folder**, so existing completed/deduplicated
