@@ -40,8 +40,31 @@ export function libraryConfig(values) {
   return Object.fromEntries(Object.keys(DEFAULT_LIBRARY_CONFIG).map(key => [key, config[key]]));
 }
 
+function bridgeGuid(cameraId, field) {
+  const guid = typeof cameraId === 'string' ? cameraId.trim().replace(/^\{([^{}]+)\}$/, '$1').toLowerCase() : '';
+  if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(guid) || /^[-0]+$/.test(guid))
+    throw Error(`Enter the ${field} GUID from XProtect Management Client.`);
+  return guid;
+}
+
+export function xprotectPath(cameraId, stream = '', streamId) {
+  const guid = bridgeGuid(cameraId, 'camera');
+  if (stream === 'guid') {
+    const id = bridgeGuid(streamId, 'stream');
+    if (id === guid) throw Error('The stream GUID must differ from the camera GUID.');
+    return `/live/${guid}/${id}`;
+  }
+  if (stream === '') return `/live/${guid}`;
+  if (!['number', 'string'].includes(typeof stream) || !/^(?:[0-9]|1[0-5])$/.test(String(stream)))
+    throw Error('Select the default stream or a stream number from 0 to 15.');
+  return `/live/${guid}/${stream}`;
+}
+
 export function cameraConfig(values) {
-  const name = values.name?.trim(), host = values.host?.trim(), path = values.path?.trim();
+  const name = values.name?.trim(), host = values.host?.trim();
+  const bridge = values.profile === 'xprotect';
+  const path = bridge ? xprotectPath(values.guid, values.stream, values.streamId) : values.path?.trim();
+  if (bridge && (!values.username?.trim() || !values.password)) throw Error('Enter the viewer login assigned to the Milestone Open Network Bridge.');
   if (!name) throw Error('Give this camera or DVR channel a name.');
   const octets = host?.split('.');
   if (!octets || octets.length !== 4 || !octets.every(n => /^(0|[1-9]\d{0,2})$/.test(n) && Number(n) <= 255)) throw Error('Enter the private IPv4 address shown by your camera or DVR.');
@@ -49,7 +72,7 @@ export function cameraConfig(values) {
   if (!(a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168))) throw Error('Use a camera or DVR on your private local network (10.x, 172.16–31.x or 192.168.x).');
   const port = Number(values.port);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('Enter an RTSP port from 1 to 65535.');
-  if (!path?.startsWith('/') || path.startsWith('//') || /[\r\n\s#]/.test(values.path)) throw Error('Enter the channel path from your camera or DVR documentation, beginning with /.');
+  if (!path?.startsWith('/') || path.startsWith('//') || (!bridge && /[\r\n\s#]/.test(values.path))) throw Error('Enter the channel path from your camera or DVR documentation, beginning with /.');
   return {name, host, port, path, username: values.username || '', password: values.password || ''};
 }
 
