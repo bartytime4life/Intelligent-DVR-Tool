@@ -1,6 +1,10 @@
 # Product status and evidence
 
-**Current merged source, checked December 1, 2026:** [PR #130](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/130)
+**Source review, December 15, 2026.** The reviewed [main revision](https://github.com/bartytime4life/Intelligent-DVR-Tool/commit/0b903d0df705c6f07d42abba83150b2edbbe8073) includes [capture recovery](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/docs/verification/live-capture-recovery-2026-12-04/README.md), [generated pilot scoring](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/docs/verification/five-camera-pilot/Scoring-prototype.md), [five-source replay](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/docs/verification/five-camera-pilot/Five-source-replay.md) and the [strict CUDA check](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/143).
+Facility supports [recorder channel search](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/145), [rectangular site search](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/146) and [saving camera placement in Focus map](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/144).
+The [XProtect preset](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Milestone-XProtect) is an addition to that baseline in this patch. Physical interoperability, sustained capacity and site acceptance remain open.
+
+**Historical installation and CI evidence, December 1, 2026.** [PR #130](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/130)
 merged as [`f5eea9bbb3a4a887dea3fe049b69afdd94e22a31`](https://github.com/bartytime4life/Intelligent-DVR-Tool/commit/f5eea9bbb3a4a887dea3fe049b69afdd94e22a31).
 Cross-platform checks, PC-kit installation, Mac source installation and the full
 browser/local-service workflow all passed on that exact merge. The

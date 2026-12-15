@@ -241,3 +241,40 @@ test('task switching keeps unsaved folders and reports background backup separat
   await expect(page.getByRole('button',{name:/^Use my existing DVR/})).toContainText('Status unknown',{timeout:7000});
   expect(state.requests.filter(r=>r.path==='/api/library/start'||r.path==='/api/library/stop')).toHaveLength(0);
 });
+
+for (const width of [390,1440]) test(`XProtect saves only the chosen live path at ${width}px`, async ({page})=>{
+  await page.setViewportSize({width,height:844});
+  const state=await fixture(page); await connect(page);
+  const form=panel(page).locator('.backup-camera-setup');
+  await form.locator('summary').click();
+  await form.getByLabel('Camera password').fill('discard');
+  await form.getByLabel('Source type').selectOption('xprotect');
+  await expect(form.getByLabel('Bridge password')).toHaveValue('');
+  await form.getByLabel('Name',{exact:true}).fill('Lobby');
+  await form.getByLabel('Bridge private IPv4 address').fill('10.1.2.3');
+  await form.getByLabel('Camera GUID').fill('invalid');
+  await form.getByLabel('Live stream').selectOption('0');
+  await form.getByLabel('Bridge username').fill('viewer');
+  await form.getByLabel('Bridge password').fill('fixture');
+  const save=form.getByRole('button',{name:'Save camera source'});
+  await save.click();
+  await expect(form.getByRole('alert')).toContainText('GUID');
+  expect(state.cameras).toHaveLength(0);
+  const guid='ab112233-4455-6677-8899-aabbccddeeff';
+  await form.getByLabel('Camera GUID').fill(guid);
+  const streamId = '28dc44c3-079e-4c94-8ec9-60363451eb41';
+  await form.getByLabel('Live stream').selectOption('guid');
+  await form.getByLabel('Stream GUID',{exact:true}).fill(streamId);
+  if (width === 1440) {
+    await form.getByLabel('Live stream').selectOption('0');
+    await expect(form.getByLabel('Stream GUID',{exact:true})).toHaveCount(0);
+  }
+  await form.getByLabel('Bridge password').fill('fixture');
+  await save.click();
+  await expect(form.getByText(/Camera saved on this computer/)).toBeVisible();
+  await expect(form.getByLabel('Bridge password')).toHaveValue('');
+  expect(state.requests.filter(r=>r.path==='/api/setup/cameras' && r.method==='POST').map(r=>r.body))
+    .toEqual([{name:'Lobby',host:'10.1.2.3',port:554,path:'/live/'+guid+'/'+(width === 390 ? streamId : '0'),username:'viewer',password:'fixture'}]);
+  expect(state.requests.some(r=>r.path.startsWith('/api/feeds/') || r.path==='/api/recorder/start')).toBe(false);
+  expect(await form.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+});

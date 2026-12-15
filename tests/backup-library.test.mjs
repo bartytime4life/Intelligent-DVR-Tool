@@ -84,3 +84,28 @@ test('coverage is absent until completion and remains qualified for partial or m
   assert.match(libraryCoverage({state:'completed',coverage:{termination:'frame-limit',status:'not-checked'}}),/frame limit|frame-limit|frame limit|decoded-frame limit/);
   assert.equal(storageSize(1024**3),'1.0 GiB'); assert.equal(storageSize(undefined),'not available');
 });
+
+test('XProtect creates only standard LAN source fields and validates camera and stream', () => {
+  const guid = 'ab112233-4455-6677-8899-aabbccddeeff';
+  const base = {name:'Lobby',host:'10.1.2.3',port:8554,username:'viewer',password:'fixture'};
+  const input = {...base,profile:'xprotect',guid:'{'+guid.toUpperCase()+'}',path:'/stale'};
+  assert.deepEqual(cameraConfig(input), {...base,path:'/live/'+guid});
+  for (const stream of [0,'0',9,'10','15'])
+    assert.equal(cameraConfig({...input,stream}).path, '/live/'+guid+'/'+stream);
+  for (const stream of [-1,16,'01','1/2',' 1',null,false,[]])
+    assert.throws(()=>cameraConfig({...input,stream}), /stream/);
+  for (const bad of ['',guid+'?x',guid+'/1','{'+guid,'0'.repeat(8)+'-0000-0000-0000-000000000000'])
+    assert.throws(()=>cameraConfig({...input,guid:bad}), /GUID/);
+  for (const override of [{host:'127.0.0.1'},{host:'8.8.8.8'},{port:65536},{username:' '},{password:''}])
+    assert.throws(()=>cameraConfig({...input,...override}));
+});
+
+test('XProtect stream GUID is separate, normalized, and ignored in numbered mode', () => {
+  const guid = 'ab112233-4455-6677-8899-aabbccddeeff';
+  const id = '28dc44c3-079e-4c94-8ec9-60363451eb41';
+  const base = {name:'Hall',host:'10.1.2.3',port:554,username:'viewer',password:'fixture',profile:'xprotect',guid,stream:'guid'};
+  assert.equal(cameraConfig({...base,streamId:'{'+id.toUpperCase()+'}'}).path, '/live/'+guid+'/'+id);
+  assert.equal(cameraConfig({...base,stream:'0',streamId:id}).path, '/live/'+guid+'/0');
+  for (const streamId of [undefined,null,'',guid,id+'/1',id+'?bad','0','00000000-0000-0000-0000-000000000000'])
+    assert.throws(()=>cameraConfig({...base,streamId}), /stream GUID/);
+});

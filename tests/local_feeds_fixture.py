@@ -73,6 +73,7 @@ class RtspHandler(socketserver.StreamRequestHandler):
                     status='401 Unauthorized';extra='WWW-Authenticate: Basic realm="synthetic"\r\n'
                 elif method=='OPTIONS':extra='Public: OPTIONS, DESCRIBE, SETUP, PLAY, GET_PARAMETER, TEARDOWN\r\n'
                 elif method=='DESCRIBE':
+                    self.server.last_describe_path = url.split("/", 3)[-1]
                     body=b'v=0\r\no=- 1 1 IN IP4 127.0.0.1\r\ns=Synthetic integration test\r\nc=IN IP4 127.0.0.1\r\nt=0 0\r\na=control:*\r\nm=video 0 RTP/AVP 26\r\na=rtpmap:26 JPEG/90000\r\na=control:trackID=0\r\n'
                     extra='Content-Type: application/sdp\r\n'
                 elif method=='SETUP':extra='Session: fixture;timeout=30\r\nTransport: RTP/AVP/TCP;unicast;interleaved=0-1\r\n'
