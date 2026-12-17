@@ -1,0 +1,25 @@
+.ar-wall {display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:10px;container-type:inline-size}
+.ar-wall:has(.ar-tile) {grid-template-columns:repeat(2,minmax(0,1fr))}
+.ar-wall>* {min-width:0}
+.ar-wall .recognition-stage {width:100%}
+.ar-console,.ar-tile {border:1px solid #29434f;border-radius:10px;background:#101e29;color:#e1eef2;font:13px/1.45 system-ui;overflow:hidden}
+.ar-console {grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:14px}
+.ar-picture {position:relative;aspect-ratio:16/9;background:black}
+.ar-picture video {width:100%;height:100%;object-fit:contain}
+.ar-picture b {position:absolute;top:9px;left:9px;padding:4px 9px;background:#04111dde;color:#74ead9;border-radius:4px;z-index:1;pointer-events:none}
+.ar-mask {position:absolute;inset:0;display:grid;place-items:center;color:#ffca78;background:repeating-linear-gradient(135deg,#111f2a,#111f2a 9px,#142430 9px,#142430 11px);pointer-events:none}
+.ar-actions {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ar-tile .ar-actions {padding:7px}
+.ar-actions output {margin-left:auto;color:#72ead6;font:13px monospace}
+.ar-actions button,.ar-actions select {background:#203541;color:#dbedf3;border:1px solid #375360;border-radius:6px;padding:7px 10px;cursor:pointer;font:inherit;max-width:100%}
+.ar-actions button:first-of-type,.ar-actions button:hover {background:#163d40;color:#83f5df;border-color:#308e85}
+.ar-actions button:disabled {opacity:.6}
+.ar-console p {margin:0;color:#afc4d1}
+.ar-wall input {accent-color:#53dfca;max-width:100%}
+.ar-wall input[type=range] {width:100%;margin:0;cursor:pointer}
+.ar-lane {display:grid;align-items:center;grid-template-columns:18px 1fr 125px;gap:6px;font:12px monospace;color:#bad0d9}
+.ar-lane small {text-align:right;font-size:11px}
+.ar-lane div {height:8px;border-radius:2px;background:#34434f;position:relative}
+.ar-lane i,.ar-lane em {position:absolute;height:100%;background:#359b99;border-radius:2px}
+.ar-lane em {background:#ffcf72;width:2px;top:-4px;height:16px}
+@container (max-width:550px) {.ar-wall>.ar-tile,.ar-wall>.recognition-stage {grid-column:1/-1}}
