@@ -43,8 +43,14 @@ function BodyDiagram({motion, player, previewTime}) {
   </div>;
 }
 
-export default function KinescopePanel({player, scene, hash, duration, frames, index, onSeek, partial, example=null}) {
+export default function KinescopePanel({onMeasurements, player, scene, hash, duration, frames, index, onSeek, partial, example=null}) {
   const [data,setData] = useState(example);
+  useEffect(()=>{
+    if (!onMeasurements || !data || example) return;
+    const { samples, mouth, arm, overlap, motion, duration } = data;
+    onMeasurements({hash,data:{ samples, mouth, arm, overlap, motion, duration }});
+    return () => onMeasurements(null);
+  },[data,hash,example,onMeasurements]);
   const [history,setHistory] = useState([]);
   const [question,setQuestion] = useState('');
   const [notice,setNotice] = useState('');

@@ -1,3 +1,4 @@
+import AngleChat, { AngleAttachment } from './AngleChat.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { MAX_VIDEO_BYTES } from './recognition.mjs';
 import { sha256File } from './sha256.mjs';
@@ -11,7 +12,7 @@ function stamp(t) {
 const valid = v => v && !v.error && v.videoWidth && Number.isFinite(v.duration) && v.duration > 0;
 
 function Angle({ player, clip, update, remove }) {
-  const ref = useRef(null);
+  const ref = clip.video;
   const [cue, setCue] = useState(0);
   const [message, setMessage] = useState('Loading');
   const { id, url, offset, duration, failed } = clip;
@@ -98,11 +99,12 @@ function Angle({ player, clip, update, remove }) {
       </>)}
       <button onClick={remove}>Remove {id}</button>
     </div>
+    {linked && duration && !failed && clip.hash && <AngleAttachment clip={clip} update={update}/>}
   </div>;
 }
 
-export default function AngleReview({ player, hash, example, events = [], onEvent }) {
-  const [clips, setClips] = useState(example || []);
+export default function AngleReview({ reference, player, hash, example, events = [], onEvent }) {
+  const [clips, setClips] = useState(() => (example || []).map(c=>({...c,video:React.createRef()})));
   const [allowed, setAllowed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -141,7 +143,7 @@ export default function AngleReview({ player, hash, example, events = [], onEven
       const url = URL.createObjectURL(file);
       urls.current.add(url);
       const id = ['B','C','D'].find(k => !clips.some(c => c.id === k));
-      setClips(list => [...list, { id, hash: digest, url, offset: null }]);
+      setClips(list => [...list, { id, hash: digest, url, video: React.createRef(), offset: null }]);
     } catch {
       if (!abort.signal.aborted) setError('Unable to read recording.');
     } finally {
@@ -183,8 +185,10 @@ export default function AngleReview({ player, hash, example, events = [], onEven
             {events.map((e,i) => <option key={i} value={i}>{stamp(e.seconds)} · {e.rule}</option>)}
           </select>}
         </div>
-        <p>Play from A. Bars show estimated clip spans. Check for clock drift and missing frames. {!example && 'Only A carries analysis.'}</p>
+        <p>Play from A. Bars show estimated clip spans. Check for clock drift and missing frames. {!example && 'Only A supplies DVR detections.'}</p>
         {clips.some(c => c.offset === null) && <p>Pause A on a distinct moment. Find the same moment in the independent video and link here.</p>}
+        <AngleChat key={JSON.stringify([!!reference,duration,clips.map(c=>[c.url,c.offset,c.duration,c.failed,!!c.data])])}
+          player={player} reference={reference} clips={clips} jump={jump} example={example}/>
       </>}
       {!example && <>
         <label><input type="checkbox" checked={allowed} disabled={busy} onChange={e => {
@@ -196,7 +200,7 @@ export default function AngleReview({ player, hash, example, events = [], onEven
             setMarks([]);
             setError('');
           }
-        }} /> I’m authorized to review additional local recordings.</label>
+        }} /> I’m authorized to review additional local recordings and their metadata.</label>
         {allowed && clips.length < 3 && <label>{busy ? 'Checking file…' : 'Add angle · up to 512 MiB'}
           <input aria-label="Add local angle" type="file" accept="video/*" disabled={busy || !duration} onChange={attach} /></label>}
         {error && <p role="alert">{error}</p>}

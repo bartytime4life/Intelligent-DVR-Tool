@@ -7,7 +7,19 @@
 
 An offset is the secondary media time minus A's media time. For example, matching A at 5 seconds to B at 4 seconds gives −1 second. An eight-second B then spans A from 1 second up to, but excluding, 9 seconds. Bars show nominal spans. Within them, the browser can report unseekable gaps. The player hides unavailable frames. Missing content encoded as still frames may remain undetectable.
 
-Playback follows A with periodic corrections. Manual alignment cannot establish device time, frame accuracy, common identity or clock drift. Observations, overlays, chat and exports remain scoped to A. The additional files are hashed locally for duplicate checks. Their provenance is unverified. No secondary footage is sent to a service or saved by this feature. Removing permission, replacing the source or leaving the review clears angles and marks.
+Playback follows A with periodic corrections. Manual alignment cannot establish device time, frame accuracy, common identity or clock drift. DVR observations, overlays and report exports remain scoped to A. The additional files are hashed locally for duplicate checks. Their provenance is unverified. No secondary footage is sent to a service or saved by this feature. Removing permission, replacing the source or leaving the review clears angles and marks.
+
+## Ask across angles
+
+Use **Ask across angles** to check footage availability without metadata. Try “Which cameras cover 8s?” and select a time button to pause the wall at that moment. Times in questions use seconds on A.
+
+For movement, attach the matching Kinescope 2 JSON in Kinescope Intelligence for A and on each linked tile for B through D. Each export must match its own file hash and duration. The existing export limit is about 12 seconds per clip. Unsigned measurements are review aids. A hash match alone cannot verify the measurements.
+
+- “What happened here?” shows the nearest measurement on each available angle.
+- “When did a wrist lift?” gives full-clip findings with links to the first playable shared sample in each interval. For example, **B 2.00s → A 3.00s** pauses A at three seconds.
+- “Mouth movement” shows changes in lip separation. These measurements cannot establish spoken words or whether two cameras show the same person.
+
+The comparison uses local rules. It does not send questions to Ollama or combine speech guesses. The latest five exchanges stay in memory. Changing an attachment or alignment clears this conversation.
 
 ## Camera-free check
 

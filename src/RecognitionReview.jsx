@@ -24,6 +24,7 @@ const tasks = [
 ];
 
 export default function RecognitionReview({ onImport, onValidateImport, active = true, clip, onClip, reviews = [], evidence = null, onClearEvidence, onRecorderStatus, onZoneStill, taskRequest }) {
+  const [measurements, setMeasurements] = useState(null);
   const [run, setRun] = useState(null), [index, setIndex] = useState(0);
   const [source, setSource] = useState(null), [media, setMedia] = useState({});
   const [threshold, setThreshold] = useState(0.5), [status, setStatus] = useState(''), [error, setError] = useState('');
@@ -322,7 +323,7 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
               })}</div>}
             </> : <p>Match the original recording to view this scene.</p>}
           </div>
-          {active && source && <AngleReview key={source.url} player={video} hash={run.receipt.source_sha256}
+          {active && source && <AngleReview reference={measurements?.hash === run.receipt.source_sha256 ? measurements.data : null} key={source.url} player={video} hash={run.receipt.source_sha256}
             events={run.receipt.events} onEvent={i => { setDetectionInput('original'); seek(run.eventFrames[i]); }} />}
           </div>
           <p className="recognition-caption">{run.enhancement && `Original footage · ${detectionInput === 'sharpened' ? 'sharpened-input' : 'original-input'} detections. `}{source ? boxesVisible ? 'Boxes correspond to this paused, sampled frame.' : 'Boxes hidden. Select a sample to pause on its analyzed frame.' : 'No recording attached. Results alone are unverified metadata.'}</p>
@@ -336,7 +337,7 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
             if (picture && !picture.seeking) onZoneStill(picture, `${run.receipt.camera} · +${picture.currentTime.toFixed(2)}s`);
           }}>Use this frame for zones</button>}
         </div>
-        {active && source && <KinescopePanel key={source.url} player={video} hash={run.receipt.source_sha256}
+        {active && source && <KinescopePanel onMeasurements={setMeasurements} key={source.url} player={video} hash={run.receipt.source_sha256}
           duration={media.duration} frames={run.trace.frames} index={index}
           scene={{counts:summary.counts,threshold,sharpened:detectionInput==='sharpened' && Boolean(frame.comparison)}}
           partial={run.receipt.state === 'partial'} onSeek={seek} />}
