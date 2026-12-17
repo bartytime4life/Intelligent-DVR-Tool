@@ -23,3 +23,12 @@
 .ar-lane i,.ar-lane em {position:absolute;height:100%;background:#359b99;border-radius:2px}
 .ar-lane em {background:#ffcf72;width:2px;top:-4px;height:16px}
 @container (max-width:550px) {.ar-wall>.ar-tile,.ar-wall>.recognition-stage {grid-column:1/-1}}
+.ar-chat {border-top:1px solid #35505b;padding-top:12px;overflow-wrap:anywhere}
+.ar-chat p,.ar-chat article>div {margin:8px 0}
+.ar-chat article {padding:12px;margin-top:10px;background:#0b1721;border-radius:8px}
+.ar-chat article b {color:#74ead9;margin-right:6px}
+.ar-chat form input {min-width:0;flex:1;padding:10px;color:#efffff;background:#07131c;border:1px solid #426270;border-radius:7px}
+.ar-chat .ar-actions button {margin-top:4px}
+.ar-attachment {padding:0 10px 10px;color:#bccfd9}
+.ar-attachment input {display:block;margin-top:5px}
+.ar-attachment button {background:transparent;color:#7ce6d6;border:0;cursor:pointer}
