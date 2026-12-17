@@ -130,3 +130,48 @@ test('direction links exclude a stationary lead-in and tail',()=>{
  const data=body(i=>joints({x:200+Math.max(0,Math.min(16,i-4))*6,step:Math.floor(i/4)%2?40:0}));
  assert.deepEqual(answer(data,'direction').ranges,[[4,20]]);
 });
+
+import {followReview, sceneAnswer, restrictedQuestion} from '../src/kinescope.mjs';
+
+test('review follow-ups skip unaligned intervals and never wrap or seek on unrelated input',()=>{
+ const frames=[{seconds:0},{seconds:0.5,source_seconds:0.85},{seconds:1}];
+ const history=[{ranges:[[0,2],[6,8],[12,15]]}];
+ assert.equal(followReview(history,'Show me!',frames).seekIndex,0);
+ history.push(followReview(history,'show me',frames));
+ history.push(followReview(history,'next',frames));
+ assert.equal(history.at(-1).seekIndex,2);
+ assert.equal(followReview(history,'next',frames).seekIndex,undefined);
+ assert.equal(followReview(history,'previous',frames).seekIndex,0);
+ assert.equal(followReview(history,'show me someone',frames),null);
+ assert.equal(followReview([],'next',frames).seekIndex,undefined);
+ assert.equal(followReview([{ranges:[[12,15]]}],'next',[]).seekIndex,undefined);
+});
+
+test('DVR sample answer preserves filter and input without identifying people',()=>{
+ const scene={counts:[['car',2],['person',1]],threshold:.75,sharpened:true};
+ const r=sceneAnswer(scene,.5);
+ assert.match(r.text,/0.50s.*Sharpened.*0.75.*2 × car.*1 × person/);
+ assert.deepEqual(r.ranges,[]);
+ assert.match(sceneAnswer({...scene,counts:[]},0).text,/No displayed detections/);
+ assert.match(sceneAnswer(null,0).text,/No DVR/);
+ assert.equal(restrictedQuestion('Who is this person?'),true);
+ assert.equal(restrictedQuestion('Were they angry?'),true);
+ assert.equal(restrictedQuestion('How many objects?'),false);
+});
+
+test('a question about where the hand moved does not match the word here',()=>{
+ const r=answer(read(fixture()),'Where was a hand raised?',0);
+ assert.deepEqual(r.ranges,[[6,9]]);
+});
+
+import {timedAnswer} from '../src/kinescope.mjs';
+test('time questions bind to a real measurement and never timestamp speech',()=>{
+ const x=body(()=>joints({reach:true}));
+ const r=timedAnswer(x,'What happened at 0.5 seconds?');
+ assert.match(r.text,/0.50s.*standing-like.*extended/);
+ assert.deepEqual(r.ranges,[[6,6]]);
+ assert.deepEqual(timedAnswer(x,'At 2s?').ranges,[]);
+ assert.deepEqual(timedAnswer(x,'At -1s?').ranges,[]);
+ assert.equal(timedAnswer(x,'What did they say at 0.5s?'),null);
+ assert.equal(timedAnswer(x,'Were they angry at 1s?'),null);
+});

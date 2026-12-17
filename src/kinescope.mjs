@@ -80,11 +80,15 @@ export function nearest(frames, time) {
   return { index:i, seconds:f.seconds, offset };
 }
 
+export function restrictedQuestion(question) {
+  return /intend|intent|danger|guilt|honest|lying|emotion|angry|identity|who\b|feel|threat|suspicious/i.test(question);
+}
+
 export function answer(data, question, second) {
   const {samples, mouth, arm, overlap} = data;
   const q = question.toLowerCase();
   const say = (text,ranges=[]) => ({ text, ranges });
-  if (/intend|intent|danger|guilt|honest|lying|emotion|angry|identity|who |feel|threat|suspicious/.test(q))
+  if (restrictedQuestion(q))
     return say('I can describe visible movements only. These measurements cannot establish identity, emotion, intent or honesty.');
   if (/say|said|words?|transcript|speech|read lips/.test(q))
     return say(data.withheld ? 'Speech withheld. '+data.withheld : data.speech ? 'A whole-clip speech guess is available under Review speech. It has no word timestamps.' :
@@ -94,7 +98,7 @@ export function answer(data, question, second) {
   if (/coverage|quality|missing/.test(q))
     return say('Usable samples out of '+samples.length+' • mouth '+samples.filter(x=>x.gap!==null).length+
       ', wrist '+samples.filter(x=>x.wrist!==null).length+', head tilt '+samples.filter(x=>x.tilt!==null).length+'. Coverage does not measure accuracy.');
-  if (/here|sample|frame|now/.test(q)) {
+  if (/\b(here|sample|frame|now)\b/.test(q)) {
     const p=samples.reduce((a,b)=>Math.abs(a.t-second)<=Math.abs(b.t-second)?a:b);
     if (!Number.isFinite(second) || Math.abs(p.t-second)>0.09) return say('No nearby measurement.');
     return say('At '+p.t.toFixed(2)+'s • mouth gap '+(p.gap===null?'unknown':Math.round(100*p.gap)+'% of mouth width')+
@@ -111,4 +115,51 @@ export function answer(data, question, second) {
   if (/summary|happen|review/.test(q)) return say(mouth.length+' mouth movement windows, '+arm.length+
     ' sustained wrist lifts and '+overlap.length+' overlaps. Select a topic for timing.');
   return say('Try “When did a hand rise?”, “Overlap”, “What did they say?” or “This sample”.');
+}
+
+// Follow-ups are explicit user actions. Model output never invokes seek.
+export function followReview(history, question, frames) {
+  const command=question.trim().toLowerCase().replace(/[.!?]+$/,'');
+  if (!['show me','show first','next','previous'].includes(command)) return null;
+  const last=history.at(-1);
+  if (!last?.ranges.length) return {text:'Choose a movement with timed results first.',ranges:[]};
+  const delta=command==='previous'?-1:1;
+  let cursor=command.startsWith('show') ? 0 : (last.cursor??(delta===1?-1:last.ranges.length))+delta;
+  for (;cursor>=0 && cursor<last.ranges.length; cursor+=delta) {
+    const time=last.ranges[cursor][0]/12;
+    const link=nearest(frames,time);
+    if (link) return {
+      text:'Interval '+(cursor+1)+' of '+last.ranges.length+' starts at '+time.toFixed(2)+
+        's. Selected DVR sample '+link.seconds.toFixed(2)+'s (Δ '+link.offset.toFixed(2)+'s).',
+      ranges:last.ranges,cursor,seekIndex:link.index
+    };
+  }
+  return {...last,text:'No further aligned DVR samples in that direction.',seekIndex:undefined};
+}
+
+export function sceneAnswer(scene, second) {
+  if (!scene || !Number.isFinite(second)) return {text:'No DVR detections available for this sample.',ranges:[]};
+  const counts=scene.counts.slice(0,8).map(([name,n])=>n+' × '+name).join(', ');
+  const more=scene.counts.length>8?' and '+(scene.counts.length-8)+' more classes':'';
+  return {text:'DVR sample '+second.toFixed(2)+'s · '+(scene.sharpened?'Sharpened':'Original')+
+    ' · score ≥ '+scene.threshold.toFixed(2)+' · '+(counts?counts+more:'No displayed detections')+
+    '. Counts describe this frame only.',ranges:[]};
+}
+
+// Resolve single clip-relative timestamps locally. Never give guessed words
+// a timestamp, even when the user includes a time in a speech question.
+export function timedAnswer(data, question) {
+  if (restrictedQuestion(question) || /say|said|words?|transcript|speech|read lips/i.test(question)) return null;
+  const match=question.match(/(?:^|\s)(-?\d+(?:\.\d+)?)\s*(?:seconds?|secs?|s)\b/i);
+  if (!match) return null;
+  const t=Number(match[1]);
+  if (t<0 || t>=data.duration) return {text:'That time is outside this recording.',ranges:[]};
+  const i=Math.min(data.samples.length-1,Math.round(t*12));
+  const sample=data.samples[i];
+  if (!sample || Math.abs(sample.t-t)>.09) return {text:'No nearby measurement.',ranges:[]};
+  const result=answer(data,'This sample',sample.t);
+  const row=data.motion?.rows[i];
+  if (row?.posture) result.text+=' '+row.posture+'-like geometry.';
+  if (row?.reach) result.text+=' An arm appears extended in this sample.';
+  return {...result,ranges:[[i,i]]};
 }

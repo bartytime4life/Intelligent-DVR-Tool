@@ -194,3 +194,72 @@ test('raw walkthrough shows only the completed final answer', async t => {
   });
   assert.equal((await explain('qwen3:4b',{stage:'Before recording'},signal)).text,'Connect the camera.');
 });
+
+import { classifyReviewQuestion } from '../src/ollama.mjs';
+
+test('review routing sends only the typed question and validates the local model before chat',async t=>{
+ const seen=[];
+ service(t,(route,body)=>{
+   seen.push(route);
+   if (route==='show') return Response.json(local);
+   assert.equal(body.stream,false);
+   assert.equal(body.messages.length,2);
+   assert.deepEqual(body.messages[1],{role:'user',content:'When did the arm extend?'});
+   assert.equal(body.format.additionalProperties,false);
+   assert.equal(body.format.properties.topic.enum.includes('seek'),false);
+   return Response.json({done:true,message:{content:'{"topic":"reach"}'}});
+ });
+ assert.equal(await classifyReviewQuestion('local','When did the arm extend?',signal),'reach');
+ assert.deepEqual(seen,['show','chat']);
+});
+
+test('review routing rejects arbitrary prose, commands, extra fields and partial answers',async t=>{
+ let reply;
+ service(t,(route)=>Response.json(route==='show'?local:reply));
+ for (const content of ['Move the player','{"topic":"seek"}','{"topic":"wrist","text":"invented"}','null','x'.repeat(257)]) {
+   reply={done:true,message:{content}};
+   await assert.rejects(classifyReviewQuestion('local','Review',signal));
+ }
+ reply={done:false,message:{content:'{"topic":"reach"}'}};
+ await assert.rejects(classifyReviewQuestion('local','Review',signal));
+});
+
+test('review routing blocks cloud names, remote aliases, missing capabilities and aborted requests',async t=>{
+ let info={...local,remote_host:'external'};
+ const mock=service(t,route=>{assert.equal(route,'show');return Response.json(info);});
+ for (const name of ['x:cloud','x-cloud','']) await assert.rejects(classifyReviewQuestion(name,'test',signal));
+ await assert.rejects(classifyReviewQuestion('local','x'.repeat(181),signal));
+ assert.equal(mock.mock.calls.length,0);
+ await assert.rejects(classifyReviewQuestion('alias','test',signal));
+ info={...local,capabilities:['embedding']};
+ await assert.rejects(classifyReviewQuestion('embed','test',signal));
+ await assert.rejects(classifyReviewQuestion('local','test',AbortSignal.abort()));
+});
+
+test('review routing never calls a local endpoint from a hosted page',async t=>{
+ const mock=service(t,()=>Response.json(local),'example.org');
+ await assert.rejects(classifyReviewQuestion('local','summary',signal));
+ assert.equal(mock.mock.calls.length,0);
+});
+
+test('an interrupted model call cannot supply a late review topic',async t=>{
+ const controller=new AbortController();
+ service(t,route=>{
+   if (route==='show') return Response.json(local);
+   controller.abort();
+   return Response.json({done:true,message:{content:'{"topic":"mouth"}'}});
+ });
+ await assert.rejects(classifyReviewQuestion('local','test',controller.signal),{name:'AbortError'});
+});
+
+test('review classification stops when its shorter timeout expires',async t=>{
+ const limit = new AbortController();
+ const original=AbortSignal.timeout.bind(AbortSignal);
+ t.mock.method(AbortSignal,'timeout',ms=>ms===20000 ? limit.signal : original(ms));
+ service(t,route=>{
+   if (route==='show') return Response.json(local);
+   limit.abort(new DOMException('Timeout','TimeoutError'));
+   return Response.json({done:true,message:{content:'{"topic":"reach"}'}});
+ });
+ await assert.rejects(classifyReviewQuestion('local','test',signal),{name:'TimeoutError'});
+});
