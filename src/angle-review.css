@@ -32,3 +32,7 @@
 .ar-attachment {padding:0 10px 10px;color:#bccfd9}
 .ar-attachment input {display:block;margin-top:5px}
 .ar-attachment button {background:transparent;color:#7ce6d6;border:0;cursor:pointer}
+.ks-measure {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.ks-measure progress {accent-color:#5adfc8;max-width:100%}
+.ks-measure button,.ks-review .ks-measure button {padding:9px 12px;border:1px solid #34968b;border-radius:8px;background:#123936;color:#93f7db;cursor:pointer}
+.ks-measure small {font-size:12px;overflow-wrap:anywhere}

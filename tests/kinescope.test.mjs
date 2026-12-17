@@ -175,3 +175,72 @@ test('time questions bind to a real measurement and never timestamp speech',()=>
  assert.equal(timedAnswer(x,'What did they say at 0.5s?'),null);
  assert.equal(timedAnswer(x,'Were they angry at 1s?'),null);
 });
+
+import { sampleCount, measure, finishMeasurements } from '../src/measurements.mjs';
+
+test('local sampling stays within the accepted export cadence and duration',()=>{
+  assert.deepEqual([0,NaN,Infinity,-1,12.02].map(sampleCount),[0,0,0,0,0]);
+  assert.deepEqual([.5,1,2,12,12.01].map(sampleCount),[6,12,24,144,145]);
+});
+
+function bodyFixture() {
+  const poseLandmarks = [];
+  poseLandmarks[11]={x:.2,y:.5};
+  poseLandmarks[12]={x:.4,y:.5};
+  poseLandmarks[13]={x:.2,y:.4};
+  poseLandmarks[15]={x:.2,y:.3};
+  return {poseLandmarks};
+}
+test('wrist height uses source aspect ratio and excludes occluded elbows',()=>{
+  const input = bodyFixture();
+  const {sample,points} = measure(input,1000,500,3);
+  assert.equal(sample.wrist,.5);
+  assert.equal(sample.t,.25);
+  assert.deepEqual(points[4],[200,150]);
+  assert.equal(points.length,12);
+  input.poseLandmarks[13].visibility=.65;
+  assert.equal(measure(input,1000,500,3).sample.wrist,null);
+  assert.equal(measure(input,1000,500,3).points[2],null);
+});
+test('mouth measurements require a sufficiently visible face',()=>{
+  const faceLandmarks = Array.from({length:318},()=>({x:.5,y:.5}));
+  faceLandmarks[61].x=.45;
+  faceLandmarks[291].x=.55;
+  faceLandmarks[33].x=.4;
+  faceLandmarks[263].x=.6;
+  faceLandmarks[14].y=.54;
+  const frame = measure({faceLandmarks},1000,500,0);
+  assert.ok(Math.abs(frame.sample.gap-.2)<1e-9);
+  assert.equal(frame.sample.tilt,0);
+  assert.equal(measure({faceLandmarks},200,100,0).sample.gap,null);
+  faceLandmarks[14].y=1.1;
+  assert.equal(measure({faceLandmarks},1000,500,0).sample.gap,null);
+});
+test('local output passes through the import validator and excludes speech and camera assumptions',()=>{
+  const rows=Array.from({length:6},(_,i)=>measure(bodyFixture(),1000,500,i));
+  const input={hash,duration:.5,width:1000,height:500,rows};
+  const data=finishMeasurements(input);
+  assert.deepEqual(data.arm,[[0,5]]);
+  assert.equal(data.generated.hash,hash);
+  assert.equal(data.generated.usable,6);
+  assert.equal(data.motion.fixedCamera,false);
+  assert.equal(data.speech,null);
+  assert.throws(()=>finishMeasurements({...input,hash:'unverified'}));
+  assert.throws(()=>finishMeasurements({...input,rows:rows.slice(1)}));
+  assert.throws(()=>finishMeasurements({...input,rows:rows.map((_,i)=>measure({},1000,500,i))}),/No usable/);
+});
+test('isolated landmarks in an empty scene do not support a movement review',()=>{
+  const input={hash,duration:.5,width:1000,height:500};
+  const rows=Array.from({length:6},(_,i)=>measure(i===2?{}:bodyFixture(),1000,500,i));
+  const result=finishMeasurements({...input,rows});
+  assert.equal(result.generated.usable,3);
+  assert.equal(result.samples[0].wrist,null);
+  assert.ok(result.motion.rows[0].joints.every(x=>x===null));
+  assert.deepEqual(result.arm,[[3,5]]);
+  rows[4]=measure({},1000,500,4);
+  assert.throws(()=>finishMeasurements({...input,rows}),/No usable landmarks/);
+  for (const row of rows) row.sample.gap=.2;
+  const faceOnly=finishMeasurements({...input,rows});
+  assert.equal(faceOnly.generated.usable,6);
+  assert.deepEqual(faceOnly.arm,[]);
+});

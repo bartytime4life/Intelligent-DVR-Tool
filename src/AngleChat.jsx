@@ -1,3 +1,4 @@
+import MeasureClip from './MeasureClip.jsx';
 import React, { useRef, useState } from 'react';
 import { maxBytes, readKinescope } from './kinescope.mjs';
 import { compareAngles } from './angle-answers.mjs';
@@ -25,6 +26,9 @@ export function AngleAttachment({ clip, update }) {
     }
   }
   return <div className="ar-attachment">
+    {!clip.data && <MeasureClip id={clip.id} player={clip.video} hash={clip.hash} duration={clip.duration}
+      onResult={data=>{ticket.current++;setNotice('');update({data});}}/>}
+    {clip.data?.generated && <p>Measured locally · {clip.data.generated.usable}/{clip.data.samples.length} samples with landmarks · SHA-256 {clip.hash.slice(0,12)}…</p>}
     {clip.data ? <button type="button" onClick={()=>update({data:null})}>Clear {clip.id} measurements</button> :
       <label>Optional · {clip.id} movement export
         <input type="file" accept=".json" aria-label={'Attach movement metadata for '+clip.id} onChange={attach}/>
@@ -65,7 +69,7 @@ export default function AngleChat({ player, clips, reference, jump, example }) {
         ['Coverage','What happened here?','Wrist lifts','Mouth movement','Reach']).map(q=>
         <button key={q} type="button" onClick={()=>ask(q)}>{q}</button>)}
     </div>
-    <p>{example ? 'Generated clips demonstrate coverage only.' : 'Local answers use unsigned measurements. Attach A in Kinescope Intelligence and other exports on their tiles. Alignment is approximate.'}</p>
+    <p>{example ? 'Generated clips demonstrate coverage only.' : 'Local answers use unsigned measurements. Measure or attach A in Kinescope Intelligence and other angles on their tiles. Alignment is approximate.'}</p>
     <form className="ar-actions" onSubmit={e=>{e.preventDefault();ask(question);}}>
       <input aria-label="Ask across angles" value={question} onChange={e=>setQuestion(e.target.value)}
         maxLength={180} placeholder="Which cameras cover 5s?"/>

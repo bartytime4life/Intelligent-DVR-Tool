@@ -13,7 +13,19 @@ Playback follows A with periodic corrections. Manual alignment cannot establish 
 
 Use **Ask across angles** to check footage availability without metadata. Try “Which cameras cover 8s?” and select a time button to pause the wall at that moment. Times in questions use seconds on A.
 
-For movement, attach the matching Kinescope 2 JSON in Kinescope Intelligence for A and on each linked tile for B through D. Each export must match its own file hash and duration. The existing export limit is about 12 seconds per clip. Unsigned measurements are review aids. A hash match alone cannot verify the measurements.
+### Measure a short clip on this computer
+
+Open the local DVR on localhost or 127.0.0.1. Use a continuous clip of a single person with permission. Under Kinescope Intelligence, confirm permission and choose **Measure movement · A**. For B through D, link the angle first and choose **Measure movement** on that tile. No companion export is needed. Only one measurement runs at a time. Cancel discards unfinished work. Use **Clear metadata** or **Clear measurements** to start over.
+
+The local installation includes MediaPipe Holistic 0.5.1675471629 (Apache-2.0). Refresh dependencies with `npm ci` after updating a source checkout. The build includes roughly 37 MB of additional model and runtime files. The browser loads the selected runtime from the local app on demand. WebGL and WebAssembly are required. Each dimension must be between 64 and 4096 pixels. Review stays in memory. The browser decodes a separate muted copy from the same local file URL. This workflow starts no camera and uploads no video.
+
+The processor requests 12 samples per second on the browser media clock. Repeated frames and inaccurate seeks can affect measurements. The processor requires three consecutive usable mouth estimates or three consecutive shoulder pairs more than 50 pixels apart. It filters each channel separately. The count shows retained samples. False detections remain possible, including in empty scenes. Check the source video before interpreting results. Compare the displayed fingerprint prefix with the original file. Missing landmarks stay unknown. The processor makes no speech guesses and withholds travel and posture changes because camera stability is unknown.
+
+### Use an existing export
+
+You can still attach matching Kinescope 2 JSON in Kinescope Intelligence for A and on each linked tile for B through D. Each export must match its own file hash and duration. The existing export limit is about 12 seconds per clip. Unsigned measurements are review aids. A hash match alone cannot verify the measurements.
+
+### Compare measurements
 
 - “What happened here?” shows the nearest measurement on each available angle.
 - “When did a wrist lift?” gives full-clip findings with links to the first playable shared sample in each interval. For example, **B 2.00s → A 3.00s** pauses A at three seconds.
