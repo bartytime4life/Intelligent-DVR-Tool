@@ -1,3 +1,4 @@
+import AngleReview from './AngleReview.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { parseRecognition, frameSummary, canShowBoxes, matchRecording, trackRows, boxLabel, MAX_REVIEW_BYTES, mergeRecognitionEvents } from './recognition.mjs';
 import './recognition.css';
@@ -304,6 +305,7 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
       </div>}
       <div ref={sourceReview} className="recognition-layout recognition-evidence-target" role="region" aria-label="Source observation review" aria-describedby="recognition-review-status" tabIndex={-1}>
         <div>
+          <div className="ar-wall">
           <div className="recognition-stage" style={{ aspectRatio: `${frame.width}/${frame.height}` }}>
             {source ? <>
               <video key={source.url} ref={video} src={source.url} controls preload="metadata" playsInline
@@ -319,6 +321,9 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
                   {m ? `${state === 'confirmed' ? 'Confirmed' : 'Possible'}: ${m.name} ${m.similarity.toFixed(2)}` : boxLabel(d)}</span>;
               })}</div>}
             </> : <p>Match the original recording to view this scene.</p>}
+          </div>
+          {active && source && <AngleReview key={source.url} player={video} hash={run.receipt.source_sha256}
+            events={run.receipt.events} onEvent={i => { setDetectionInput('original'); seek(run.eventFrames[i]); }} />}
           </div>
           <p className="recognition-caption">{run.enhancement && `Original footage · ${detectionInput === 'sharpened' ? 'sharpened-input' : 'original-input'} detections. `}{source ? boxesVisible ? 'Boxes correspond to this paused, sampled frame.' : 'Boxes hidden. Select a sample to pause on its analyzed frame.' : 'No recording attached. Results alone are unverified metadata.'}</p>
           <div className="recognition-timeline">
