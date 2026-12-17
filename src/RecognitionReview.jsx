@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { parseRecognition, frameSummary, canShowBoxes, matchRecording, trackRows, boxLabel, MAX_REVIEW_BYTES, mergeRecognitionEvents } from './recognition.mjs';
 import './recognition.css';
+import KinescopePanel from './KinescopePanel.jsx';
 import LocalAnalysis from './LocalAnalysis.jsx';
 import LanRecorder from './LanRecorder.jsx';
 import BackupLibrary from './BackupLibrary.jsx';
@@ -219,7 +220,7 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
   }
   function readMedia() {
     const el = video.current;
-    if (el) setMedia({ ready: el.readyState >= 2, paused: el.paused, seeking: el.seeking, seconds: el.currentTime, width: el.videoWidth, height: el.videoHeight });
+    if (el) setMedia({ duration: el.duration, ready: el.readyState >= 2, paused: el.paused, seeking: el.seeking, seconds: el.currentTime, width: el.videoWidth, height: el.videoHeight });
   }
   function seek(i) {
     setIndex(i); setMedia({});
@@ -362,6 +363,9 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
           <div className="recognition-event-list">{run.receipt.events.map((e, i) => <button key={e.id} className="recognition-event" onClick={() => {setDetectionInput('original'); seek(run.eventFrames[i]);}}><span>+{e.seconds.toFixed(2)}s · {e.rule}</span><span>score {e.score.toFixed(2)} · View frame</span></button>)}</div>
         </> : <p>No configured rules emitted an observation in the analyzed portion. Inspect detections and rule settings before drawing conclusions.</p>}
       </div>
+      {active && source && <KinescopePanel key={source.url} hash={run.receipt.source_sha256}
+        duration={media.duration} frames={run.trace.frames} index={index}
+        partial={run.receipt.state === 'partial'} onSeek={seek} />}
       {run.tracking && <TrackSummary run={run} onSeek={i => { setDetectionInput('original'); seek(i); }} />}
       <RecognitionReport run={run} threshold={threshold} reviews={reviews} source={source} onSeek={seek} />
       <details className="recognition-provenance"><summary>Provenance and limits</summary>
