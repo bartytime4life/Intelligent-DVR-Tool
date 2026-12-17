@@ -1,0 +1,18 @@
+.ks-review{background:#101e2a;border:1px solid #345060;border-radius:16px;padding:18px;color:#eaf7fc;min-width:0;overflow-wrap:anywhere;margin:14px 0;font-size:15px;line-height:1.45}
+.ks-review .ks-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ks-review strong{font-size:20px}
+.ks-review small,.ks-review b{color:#74e5d2;font-size:13px}
+.ks-review p{color:#c3d4e2;margin:9px 0}
+.ks-review button,.ks-review input:not([type=checkbox]){border:1px solid #3a5569;padding:10px 12px;font:inherit;border-radius:9px;color:#eefafa;background:#1a3142;max-width:100%;min-width:0}
+.ks-review button{cursor:pointer;font-size:14px}
+.ks-review button:hover,.ks-review button:focus-visible{border-color:#69eed1;color:#69eed1}
+.ks-review input[type=file]{display:block;margin-top:12px}
+.ks-review input:disabled{opacity:.55}
+.ks-review form input{flex:1}
+.ks-review svg{background:#091520;display:block;border-radius:10px;max-height:155px}
+.ks-review .ks-row,.ks-review .ks-speech{margin-top:12px}
+.ks-review .ks-row:first-child{margin-top:0}
+.ks-review .ks-chat{max-height:245px;overflow:auto;margin:12px 0;background:#0d1924;border-radius:10px;padding:12px}
+.ks-review .ks-chat>div+div{margin-top:14px;border-top:1px solid #345060;padding-top:12px}
+.ks-review .ks-speech button,.ks-review .ks-speech p{color:#ffd293}
+@media print{.ks-review{display:none!important}}

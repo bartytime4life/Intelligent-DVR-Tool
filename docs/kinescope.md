@@ -1,0 +1,16 @@
+# Review Kinescope metadata with a recording
+
+This optional panel reads a local Kinescope 2 metadata export. Review is manual and field acceptance remains on HOLD. No new camera access, model downloads, speech inference, automatic decisions or changes to Events are part of this panel.
+
+1. Use an authorized, browser-playable clip of one consenting speaker, at most 12 seconds and 100 MiB. Save the original analyzed recording and recognition results from [Recognition](recording-workflow.md).
+2. In the separate Kinescope 2 tool, open the exact same clip. Optionally attach its unverified visual speech candidate. Choose **Metadata** to save the review JSON. Do not trim, transcode or replace the original between steps.
+3. Open the DVR results and match the recording. Below Rule observations, confirm permission and attach the Kinescope JSON. The panel checks its declared recording SHA-256, duration, sample cadence and measurement bounds. Metadata is unsigned. Anyone with the recording can create a matching claim.
+4. Choose **Overlap** or ask “When did a hand rise?” The graph shows mouth gap in mint, wrist height in violet and the selected DVR sample in white. Gaps represent missing measurements. **This sample** reports the closest Kinescope measurement to the selected DVR frame. Independent playback does not move this selection.
+5. Choose a time to pause and jump to the closest DVR sample. The displayed difference is relative to the start of the movement window. Links are withheld beyond 250 ms or when the recorded presentation timestamp differs from the player seek target by more than 50 ms. A partial DVR analysis may have no nearby frame.
+6. **Review speech** reveals the optional whole-clip guess separately. It has no word timestamps. Never attribute those words to a person as evidence. The panel does not infer intent, emotion, deception or identity. Selecting **Clear metadata**, replacing the source or leaving the active workspace removes the panel's local history. Delete sensitive files separately when no longer needed.
+
+## Format and limits
+
+Only kinescope.review.v2 local single clip exports up to 256 KiB are accepted. Practice labels, imported DVR counts and supplied windows are ignored. Demo exports, speech-only JSON and qualification receipts cannot be attached directly. Five-sample mouth windows require a change of at least 0.09 mouth widths. A wrist lift requires three consecutive samples more than 0.12 shoulder widths above the shoulder. Their intersection indicates timing only. Rule-based responses retain the latest eight exchanges while active. No data is sent to a chat provider.
+
+Run node --test tests/kinescope.test.mjs tests/recognition.test.mjs for the parser and timing checks. In a browser, repeat with wrong-source and matched JSON, check that speech starts hidden and clears on replacement, and confirm Events and printed reports are unchanged. Real speech accuracy, tracking quality and camera behavior require separate field evaluation.
