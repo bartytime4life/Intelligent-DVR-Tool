@@ -1,0 +1,34 @@
+title = "Intelligent DVR repository privacy checks"
+
+[extend]
+useDefault = true
+
+# Keep the standard rules. These two localStorage names and one verified
+# SHA-256 of bignumber.js/doc/API.html are the only generic-key exceptions.
+[[rules]]
+id = "generic-api-key"
+[[rules.allowlists]]
+regexes = [
+  '''^dvr\.facilit(?:y|ies)\.v1$''',
+  '''^74c2f96a9d7098b5a138cf615c0906c1611848ba3511949a805ee55dfcd8e7c4$''',
+]
+
+[[rules]]
+id = "dvr-personal-path"
+description = "Home directory in public documentation, logs or exported data"
+path = '''(?i)\.(?:md|txt|log|jsonl?|csv|tsv|ya?ml|xml|svg|html|ini|toml)$'''
+regex = '''(?i)(?:/(?:home|users)/|[a-z]:[\\/]+users[\\/]+)([\pL\pN_. -]+)[\\/]+'''
+secretGroup = 1
+[[rules.allowlists]]
+regexTarget = "match"
+regexes = ['''^/home/runner/$''']
+
+[[rules]]
+id = "dvr-camera-userinfo"
+description = "Credentials embedded in a camera URL"
+regex = '''(?i)rtsps?://[^/\s@"']+@'''
+[[rules.allowlists]]
+condition = "AND"
+paths = ['''(?:^|/)tests/(?:facility\.test\.mjs|test_(?:pilot_evidence|failures|local_service)\.py)$''']
+regexTarget = "match"
+regexes = ['''^rtsp://(?:user:pass|viewer:secret|private-user:private-password)@$''']

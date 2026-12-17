@@ -59,10 +59,10 @@
     {
       "name": "final-baseline",
       "command": [
-        "/home/bartytime/.pyenv/versions/3.10.9/bin/python",
+        "python",
         "/tmp/dvr-dori-oracle-20261112/check_dori.py",
         "--repo",
-        "/home/bartytime/Documents/ChatGPT/Intelligent-DVR-Tool/dori-projective-workspace",
+        ".",
         "--inputs",
         "/tmp/dvr-dori-oracle-20261112/inputs.json.gz",
         "--output",
@@ -80,10 +80,10 @@
     {
       "name": "final-candidate",
       "command": [
-        "/home/bartytime/.pyenv/versions/3.10.9/bin/python",
+        "python",
         "/tmp/dvr-dori-oracle-20261112/check_dori.py",
         "--repo",
-        "/home/bartytime/Documents/ChatGPT/Intelligent-DVR-Tool/dori-projective-workspace",
+        ".",
         "--inputs",
         "/tmp/dvr-dori-oracle-20261112/inputs.json.gz",
         "--output",

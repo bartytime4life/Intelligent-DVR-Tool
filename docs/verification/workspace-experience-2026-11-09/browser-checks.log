@@ -243,7 +243,7 @@ Running 10 tests using 1 worker
           |                                     ^
       119 | });
       120 |
-        at /home/bartytime/Downloads/Intelligent DVR/docs-refresh-verification-20261101/tests/browser/facility-draft-preservation.spec.mjs:118:37
+        at tests/browser/facility-draft-preservation.spec.mjs:118:37
 
     attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
     test-results/facility-draft-preservatio-0c359-out-blocking-its-own-import/test-failed-1.png
