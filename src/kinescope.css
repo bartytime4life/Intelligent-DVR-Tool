@@ -16,3 +16,7 @@
 .ks-review .ks-chat>div+div{margin-top:14px;border-top:1px solid #345060;padding-top:12px}
 .ks-review .ks-speech button,.ks-review .ks-speech p{color:#ffd293}
 @media print{.ks-review{display:none!important}}
+.ks-review .ks-body{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center;gap:16px;margin:14px 0}
+.ks-review .ks-body svg{width:100%;height:190px;max-height:190px;background:radial-gradient(ellipse at center,#1a3949,#08121b)}
+.ks-review .ks-body p{margin:4px 0;text-transform:capitalize}
+@media (max-width:540px){.ks-review .ks-body{grid-template-columns:1fr;gap:8px}}

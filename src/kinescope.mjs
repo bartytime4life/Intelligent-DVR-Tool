@@ -1,3 +1,4 @@
+import {readMotion, motionAnswer} from './kinescope-motion.mjs';
 // Kinescope is an unsigned, optional review aid. Never merge its text into Events.
 export const maxBytes = 256 * 1024;
 function requireValue(ok, reason = 'Invalid Kinescope measurements.') {
@@ -39,7 +40,7 @@ export function readKinescope(raw, hash, duration) {
     else if (x.speechTiming !== 'continuous-pts-v1' || d < 1)
       withheld = 'Source timing check missing. Regenerate the speech candidate and metadata.';
   }
-  return { samples, duration:d, speech:withheld ? null : speech, withheld, ...intervals };
+  return { samples, motion:readMotion(x.pose,samples.length), duration:d, speech:withheld ? null : speech, withheld, ...intervals };
 }
 
 export function windows(samples) {
@@ -83,11 +84,13 @@ export function answer(data, question, second) {
   const {samples, mouth, arm, overlap} = data;
   const q = question.toLowerCase();
   const say = (text,ranges=[]) => ({ text, ranges });
-  if (/intent|danger|guilt|honest|lying|emotion|angry|identity|who |feel|threat|suspicious/.test(q))
+  if (/intend|intent|danger|guilt|honest|lying|emotion|angry|identity|who |feel|threat|suspicious/.test(q))
     return say('I can describe visible movements only. These measurements cannot establish identity, emotion, intent or honesty.');
   if (/say|said|words?|transcript|speech|read lips/.test(q))
     return say(data.withheld ? 'Speech withheld. '+data.withheld : data.speech ? 'A whole-clip speech guess is available under Review speech. It has no word timestamps.' :
       'No speech candidate is attached. Mouth movement alone does not establish words.');
+  const movement=motionAnswer(data.motion,q);
+  if (movement) return movement;
   if (/coverage|quality|missing/.test(q))
     return say('Usable samples out of '+samples.length+' • mouth '+samples.filter(x=>x.gap!==null).length+
       ', wrist '+samples.filter(x=>x.wrist!==null).length+', head tilt '+samples.filter(x=>x.tilt!==null).length+'. Coverage does not measure accuracy.');

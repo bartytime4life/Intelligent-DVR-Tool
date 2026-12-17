@@ -20,3 +20,21 @@ Old metadata remains usable for movement review. To see a speech candidate, run 
 Only kinescope.review.v2 local single clip exports up to 256 KiB are accepted. Practice labels, imported DVR counts and supplied windows are ignored. Demo exports, speech-only JSON and qualification receipts cannot be attached directly. Five-sample mouth windows require a change of at least 0.09 mouth widths. A wrist lift requires three consecutive samples more than 0.12 shoulder widths above the shoulder. Their intersection indicates timing only. Rule-based responses retain the latest eight exchanges while active. No data is sent to a chat provider.
 
 Run node --test tests/kinescope.test.mjs tests/recognition.test.mjs for the parser and timing checks. In a browser, repeat with wrong-source and matched JSON, check that speech starts hidden and clears on replacement, and confirm Events and printed reports are unchanged. Real speech accuracy, tracking quality and camera behavior require separate field evaluation.
+
+## Body movement review
+
+Rebuild the [companion](../tools/kinescope/README.md), open a single-person clip and select **Include 12 body joint positions in JSON** before export. Use an authorized full-body view with clear shoulders, wrists, hips, knees and ankles. Select the fixed-camera confirmation only for an uninterrupted stationary shot without zoom, cuts or reframing. The tool cannot independently verify this declaration. Do not use it for moving cameras or multiple people.
+
+Attach the exported metadata in Recognition. The joint diagram follows video playback at the nearest 12 Hz measurement. Gaps stay empty. The original chart and **This sample** still refer to the selected DVR sample. Playback times and selected samples can differ. Select an interval in a chat answer to seek to a nearby DVR sample. A paused diagram may show no nearby sample at the end of a clip.
+
+- **Posture** reports standing-like or seated-like geometry sustained for five samples. Both legs must be visible. A squat can look seated. This is not chair detection.
+- **Transitions** looks for opposite sustained poses within two seconds and a hip shift of at least one quarter of projected torso length. Missing legs, jumps and large scale changes break the comparison. Requires a fixed view.
+- **Reach** reports an outward or upward extended arm sustained for four samples. It cannot establish that the person touched anything.
+- **Direction** looks for two reversals in relative ankle position and net horizontal hip travel of at least three quarters of a torso length in a continuous window of at least twelve samples. Each ankle order needs two samples. It describes net image displacement only. A change of direction may cancel earlier movement. Requires a fixed view.
+- Missing or ambiguous measurements are inconclusive. Projection, reflections, camera motion and changes of subject can invalidate these experimental estimates. Do not use the results to infer identity, intent, risk or emotion.
+
+### Optional JSON field
+
+The optional pose object uses schema kinescope.pose.v1, integer source width and height, boolean fixedCamera and a points array aligned one-to-one with samples. Each entry holds twelve integer pixel pairs or nulls in left/right order for shoulders, elbows, wrists, hips, knees and ankles. Off-screen points and joints without visibility above 0.65 are omitted as nulls. No facial coordinates or names are added. Exported joint positions are sensitive. Keep the JSON private and delete it when no longer needed. Existing exports without this field retain the original movement and speech workflow.
+
+Automated checks exercise generated coordinates, including a rigid screen translation, broken tracks, partial occlusion and ambiguous poses. These tests do not establish action recognition accuracy. Field acceptance remains on HOLD.
