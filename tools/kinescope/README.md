@@ -63,3 +63,9 @@ Run python3 -IB Check.py for six offline checks. In development, Chromium analyz
 - https://github.com/amanvirparhar/chaplin/blob/main/configs/LRS3_V_WER19.1.ini
 - https://docs.ollama.com/api/chat
 - https://www.npmjs.com/package/@mediapipe/holistic (0.5.1675471629, Apache 2.0 license in the HTML)
+
+## Optional body joint export
+
+Rebuild the HTML after updating. For a local clip, select **Include 12 body joint positions in JSON** before choosing Metadata. It starts off and resets on a new clip. If the camera was stationary throughout without zoom or cuts, you may also confirm that condition. Without confirmation the DVR withholds direction and transitions. The global movement export still works without either option.
+
+Load the resulting file in the updated Intelligent DVR Recognition panel for posture estimates, arm extension, screen travel and a diagram synchronized with video playback. Only one consenting person should appear. Keep the whole body in view. Missing joints remain missing. This may reduce mouth visibility in wide shots. Store joint exports privately and keep them out of source control. See docs/kinescope.md in the repository for limitations.
