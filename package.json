@@ -13,6 +13,7 @@
     "test:facility:browser": "playwright test --config=playwright.facility.config.mjs"
   },
   "dependencies": {
+    "@mediapipe/holistic": "0.5.1675471629",
     "@phosphor-icons/react": "2.1.10",
     "@vitejs/plugin-react": "5.0.4",
     "bignumber.js": "9.3.1",

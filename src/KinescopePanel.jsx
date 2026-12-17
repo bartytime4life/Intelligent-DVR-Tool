@@ -1,3 +1,4 @@
+import MeasureClip from './MeasureClip.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import {classifyReviewQuestion, discover, onLocalDvr} from './ollama.mjs';
 import {followReview, restrictedQuestion, sceneAnswer, timedAnswer, answer, maxBytes, nearest, readKinescope} from './kinescope.mjs';
@@ -135,12 +136,15 @@ export default function KinescopePanel({onMeasurements, player, scene, hash, dur
     <div className="ks-row"><strong>Kinescope Intelligence</strong><small>{example?'SIMULATED':'LOCAL REVIEW'} · {partial?'PARTIAL DVR':'UNSIGNED'}</small>
       {data && !example && <button type="button" onClick={clear}>Clear metadata</button>}</div>
     {!data ? <>
-      <p>Inspect movement, optional body joints and speech guesses from a Kinescope 2 export for this recording. No changes to Events or reports.</p>
+      <p>Measure movement locally or attach a Kinescope 2 export. No changes to Events or reports.</p>
       <label><input type="checkbox" checked={allowed} onChange={e=>{if(!e.target.checked) clear();else setAllowed(true);}}/> I have permission to review this footage and its metadata.</label>
+      {allowed && player && <MeasureClip id="A" player={player} hash={hash} duration={duration}
+        onResult={next=>{ticket.current++;setData(next);setNotice('');setHistory([]);setReveal(false);}}/>}
       <input type="file" aria-label="Attach Kinescope metadata" accept=".json" disabled={!allowed || !Number.isFinite(duration)} onChange={attach}/>
       <p role="status">{notice || (!Number.isFinite(duration)?'Waiting for recording duration.':'')}</p>
     </> : <>
       <p>{example?'Fictional practice scene.':'Recording hash matches. Measurements are unverified.'} Selected DVR sample {frames[index].seconds.toFixed(2)}s · {data.samples.length} visual samples</p>
+      {data.generated && <small>Measured locally · {data.generated.model} · {data.generated.usable}/{data.samples.length} samples with landmarks · SHA-256 {hash.slice(0,12)}…</small>}
       {data.motion && <BodyDiagram motion={data.motion} player={player} previewTime={example?frames[index].seconds:null}/>}
       <svg role="img" aria-label="Mouth gap in mint, wrist height in violet, selected DVR sample in white" viewBox="0 0 720 92" width="100%">
         {data.samples.map((p,i)=>{
