@@ -29,7 +29,17 @@ export function readKinescope(raw, hash, duration) {
     speech.length <= 600 && !/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(speech)),
     'Invalid speech field.');
   // Recompute movement windows. Ignore imported counts, summaries and practice phrase labels.
-  return { samples, duration:d, speech, ...windows(samples) };
+  const intervals = windows(samples);
+  let withheld = null;
+  if (speech) {
+    if (samples.filter(p => p.gap !== null).length < 0.9 * samples.length)
+      withheld = 'Fewer than 90% of mouth samples are usable.';
+    else if (!intervals.mouth.length)
+      withheld = 'No qualifying mouth movement window.';
+    else if (x.speechTiming !== 'continuous-pts-v1' || d < 1)
+      withheld = 'Source timing check missing. Regenerate the speech candidate and metadata.';
+  }
+  return { samples, duration:d, speech:withheld ? null : speech, withheld, ...intervals };
 }
 
 export function windows(samples) {
@@ -76,7 +86,7 @@ export function answer(data, question, second) {
   if (/intent|danger|guilt|honest|lying|emotion|angry|identity|who |feel|threat|suspicious/.test(q))
     return say('I can describe visible movements only. These measurements cannot establish identity, emotion, intent or honesty.');
   if (/say|said|words?|transcript|speech|read lips/.test(q))
-    return say(data.speech ? 'A whole-clip speech guess is available under Review speech. It has no word timestamps.' :
+    return say(data.withheld ? 'Speech withheld. '+data.withheld : data.speech ? 'A whole-clip speech guess is available under Review speech. It has no word timestamps.' :
       'No speech candidate is attached. Mouth movement alone does not establish words.');
   if (/coverage|quality|missing/.test(q))
     return say('Usable samples out of '+samples.length+' • mouth '+samples.filter(x=>x.gap!==null).length+

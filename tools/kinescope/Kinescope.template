@@ -103,6 +103,9 @@ $('side').onchange=async e=>{
  try{if(file.size>32*1024*1024)throw Error();let x=JSON.parse(await file.text());if(id!==generation)return;
  if(x.schema==='kinescope.vsr.v1'){
  if(x.sha256!==hash||x.model!=='LRS3_V_WER19.1'||typeof x.text!=='string'||!x.text.trim()||x.text.length>600||typeof x.frames!=='number'||!Number.isInteger(x.frames)||Math.abs(x.frames/25-dur)>.15)throw Error();
+ if(x.verified!==false||x.timing!=='continuous-pts-v1'||dur<1)return msg('Speech withheld. Regenerate the candidate with the current timestamp checker.');
+ if(frames.filter(f=>Number.isFinite(f.gap)).length<.9*frames.length)return msg('Speech withheld. Fewer than 90% of mouth samples are usable.');
+ if(!events().mouth.length)return msg('Speech withheld. No qualifying mouth movement window.');
  speech=x.text;showSpeech()
  }else{dvr=readDvr(x);showDvr()}ribbon()
  }catch{if(id===generation)msg('File rejected. Check the clip hash, format, sample times and size. Existing attachments are unchanged.')}
@@ -140,6 +143,6 @@ for(let i=0;i/12<dur-.001;i++){t=i/12;$('status').textContent='Measuring locally
 if(!frames.length)throw Error('Clip too short.');ready=true;busy=false;jump(0);$('badge').textContent='MEASURED • 12 HZ';$('status').textContent='Paused overlays show the nearest sample. Review the original frame before using a result.';review()
 }catch(err){console.error(err);$('badge').textContent='UNAVAILABLE';$('status').textContent=err.message+' Try desktop Chrome or Edge with WebGL enabled.';frames=[];draw();msg('Review unavailable. Open another clip or reset.')}
 finally{busy=false;$('openClip').disabled=false;for(let id of ['learn','play','save','seek','q'])$(id).disabled=!ready}};
-$('save').onclick=()=>{let data={schema:'kinescope.review.v2',source_sha256:demo?null:hash,reviewRequired:true,dvr,visualSpeechGuess:speech,windows:Object.fromEntries(Object.entries(events()).map(([key,runs])=>[key,runs.map(a=>[a[0].t,a.at(-1).t])])),source:demo?'SIMULATED':'local single clip',durationSeconds:dur,model:demo?null:'MediaPipe Holistic 0.5.1675471629',phraseReview:demo?null:predict(),units:'t seconds, tilt clockwise eye-line degrees, gap in mouth widths, wrist above shoulder in shoulder widths, null unavailable',samples:frames.map(({t,gap,wrist,tilt})=>({t,gap,wrist,tilt:tilt??null}))},a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=demo?'simulation.json':'clip-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+$('save').onclick=()=>{let data={schema:'kinescope.review.v2',source_sha256:demo?null:hash,reviewRequired:true,dvr,visualSpeechGuess:speech,speechTiming:speech?'continuous-pts-v1':null,windows:Object.fromEntries(Object.entries(events()).map(([key,runs])=>[key,runs.map(a=>[a[0].t,a.at(-1).t])])),source:demo?'SIMULATED':'local single clip',durationSeconds:dur,model:demo?null:'MediaPipe Holistic 0.5.1675471629',phraseReview:demo?null:predict(),units:'t seconds, tilt clockwise eye-line degrees, gap in mouth widths, wrist above shoulder in shoulder widths, null unavailable',samples:frames.map(({t,gap,wrist,tilt})=>({t,gap,wrist,tilt:tilt??null}))},a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=demo?'simulation.json':'clip-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
 frames=Array.from({length:96},(_,i)=>fake(i/12));review()
 </script></html>

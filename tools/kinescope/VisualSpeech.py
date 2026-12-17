@@ -2,30 +2,80 @@
 import argparse,configparser,hashlib,json,os,sys,tempfile
 from pathlib import Path
 
-def convert(source,dest):
-    import cv2,math
-    cap=cv2.VideoCapture(str(source))
-    try:
-        fps=cap.get(cv2.CAP_PROP_FPS)
-        width,height=[int(cap.get(x)) for x in (cv2.CAP_PROP_FRAME_WIDTH,cv2.CAP_PROP_FRAME_HEIGHT)]
-        count=round(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-        if not (5<=fps<=120 and 1<=count<=1441 and 1<=count/fps<=12.01 and
-                64<=width<=3840 and 64<=height<=3840 and width%2==height%2==0):
-            raise ValueError('Choose a constant-rate, even-sized 1–12 second video.')
-        out=cv2.VideoWriter(str(dest),cv2.VideoWriter_fourcc(*'mp4v'),25,(width,height))
-        if not out.isOpened(): raise RuntimeError('MP4 writer unavailable')
+class TimingError(ValueError):
+    """The input does not establish a continuous constant-rate timeline."""
+
+
+def check_time(index, elapsed, previous, fps):
+    if elapsed is None or not 5 <= fps <= 120:
+        raise TimingError('Missing source timing or unsupported rate')
+    # Allow millisecond container rounding, never a dropped or duplicate frame.
+    if previous is not None and (elapsed <= previous or abs(elapsed-previous-1/fps) > .002):
+        raise TimingError('Gap, duplicate or varying presentation timestamps')
+    if abs(elapsed-index/fps) > .002:
+        raise TimingError('Source timestamps drift from the declared frame rate')
+
+
+def convert(source, dest):
+    import av
+    import cv2
+    from fractions import Fraction
+
+    with av.open(str(source)) as container:
+        if len(container.streams.video) != 1:
+            raise TimingError('Expected a single video timeline')
+        stream = container.streams.video[0]
+        fps = stream.average_rate
+        if not fps or not 5 <= fps <= 120:
+            raise TimingError('Expected a known video rate from 5 to 120 fps')
+        width, height = stream.width, stream.height
+        if not (64 <= width <= 3840 and 64 <= height <= 3840 and width%2 == height%2 == 0):
+            raise ValueError('Choose an even-sized video between 64 and 3840 pixels per side')
+        out = cv2.VideoWriter(str(dest), cv2.VideoWriter_fourcc(*'mp4v'), 25, (width,height))
+        if not out.isOpened():
+            raise RuntimeError('MP4 writer unavailable')
+        n = count = 0
+        first = previous = last = None
         try:
-            n=0
-            for i in range(count):
-                ok,frame=cap.read()
-                if not ok or frame.shape[:2]!=(height,width): raise ValueError('Incomplete decode')
-                while n*fps < (i+1)*25-1e-6:
-                    out.write(frame)
-                    n+=1
-            if cap.read()[0]: raise ValueError('Unexpected frame count')
-        finally: out.release()
-    finally: cap.release()
-    if n<25 or n>301: raise ValueError('Invalid output length')
+            for frame in container.decode(stream):
+                if frame.pts is None or not frame.time_base or frame.is_corrupt:
+                    raise TimingError('Missing presentation timestamp or corrupt frame')
+                if (frame.width, frame.height) != (width, height):
+                    raise ValueError('Video dimensions changed')
+                pts = frame.pts * frame.time_base
+                if first is None:
+                    first = pts
+                    if abs(first) > .002:
+                        raise TimingError('Expected a zero-based video timeline')
+                elapsed = pts - first
+                check_time(count, elapsed, previous, fps)
+                if (count+1)/fps > 12.01:
+                    raise TimingError('Clip exceeds 12 seconds')
+                # Hold the prior frame until the next presentation timestamp.
+                while last is not None and Fraction(n,25) < elapsed:
+                    out.write(last)
+                    n += 1
+                last = frame.to_ndarray(format='bgr24')
+                previous = elapsed
+                count += 1
+            if count/fps < 1 or (stream.frames and stream.frames != count):
+                raise TimingError('Short or incomplete clip')
+            end = count/fps
+            if stream.duration is not None:
+                declared = stream.duration * stream.time_base
+            elif container.duration is not None:
+                declared = Fraction(container.duration, av.time_base)
+            else:
+                raise TimingError('Cannot verify the end of the source timeline')
+            if abs(declared-end) > .002:
+                raise TimingError('Decoded duration differs from the source timeline')
+            while Fraction(n,25) < end:
+                out.write(last)
+                n += 1
+        finally:
+            out.release()
+    if not 25 <= n <= 301:
+        raise TimingError('Invalid output length')
     return n
 
 def infer(path,root,device):
@@ -63,7 +113,7 @@ def run(video,root,device='cpu'):
         text=infer(silent,root.resolve(strict=True),device)
         if not isinstance(text,str) or not text.strip() or len(text)>600: raise ValueError('No usable candidate')
         return {'schema':'kinescope.vsr.v1','sha256':digest,'frames':n,'text':text,
-                'model':'LRS3_V_WER19.1','verified':False}
+                'model':'LRS3_V_WER19.1','verified':False,'timing':'continuous-pts-v1'}
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)

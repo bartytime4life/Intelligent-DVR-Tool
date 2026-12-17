@@ -70,6 +70,7 @@ export default function KinescopePanel({hash, duration, frames, index, onSeek, p
         <input aria-label="Ask Kinescope" maxLength={180} value={question} placeholder="When did a hand rise?" onChange={e=>setQuestion(e.target.value)}/>
         <button type="submit">Ask ↑</button>
       </form>
+      {data.withheld && <p role="status">Speech withheld. {data.withheld}</p>}
       {data.speech && <div className="ks-speech"><button type="button" aria-expanded={reveal} onClick={()=>setReveal(!reveal)}>{reveal?'Hide speech':'Review speech'}</button>
         {reveal && <><p>Unverified visual guess for the entire clip. No word timing. Do not treat as a quotation.</p><bdi>{data.speech}</bdi></>}</div>}
     </>}
