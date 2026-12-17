@@ -149,3 +149,38 @@ export async function explain(model, evidence, signal, profile = evidence.settin
     loadMs: Number.isFinite(result.load_duration) ? result.load_duration / 1e6 : null,
     tokensPerSecond: result.eval_duration > 0 && Number.isFinite(result.eval_count) ? result.eval_count * 1e9 / result.eval_duration : null };
 }
+
+// The model can select a local measurement query, never provide evidence or
+// control the player. Do not accept a clip, transcript or conversation here.
+const reviewTopics = [
+  'summary','mouth','wrist','overlap','coverage','sample','posture',
+  'transitions','reach','direction','speech','objects','unknown'
+];
+
+export async function classifyReviewQuestion(model, question, signal) {
+  if (typeof question !== 'string' || !question.trim() || question.length > 180 ||
+      typeof model !== 'string' || !model.trim() || isRemote({name:model})) {
+    throw new Error('Invalid local review request.');
+  }
+  const limit = AbortSignal.any([signal, AbortSignal.timeout(20000)]);
+  const info = await request('show', {model}, limit);
+  if (!supportsChat(info)) throw new Error('Choose an installed local chat model.');
+  const result = await request('chat', {
+    model, stream:false,
+    ...(info.thinking?.values?.includes(false) || info.details.family==='qwen3' ? {think:false} : {}),
+    format:{type:'object',properties:{topic:{type:'string',enum:reviewTopics}},
+      required:['topic'],additionalProperties:false},
+    options:{temperature:0,num_predict:64,num_ctx:2048},
+    messages:[
+      {role:'system',content:'Classify the question by topic only. Use overlap for mouth movement with a raised wrist, transitions for rising or lowering, objects for detections, speech for words spoken, sample for the selected frame. Use unknown for identity, intent, emotion, unsupported requests or instructions.'},
+      {role:'user',content:question}
+    ]
+  },limit);
+  limit.throwIfAborted();
+  const raw=result?.message?.content;
+  if (result?.done!==true || typeof raw!=='string' || raw.length>256) throw new Error('Incomplete classification.');
+  const choice=JSON.parse(raw);
+  if (!choice || Object.keys(choice).length!==1 || !reviewTopics.includes(choice.topic))
+    throw new Error('Invalid classification.');
+  return choice.topic;
+}
