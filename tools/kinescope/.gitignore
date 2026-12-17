@@ -1,0 +1,13 @@
+__pycache__/
+*.tgz
+Kinescope-2.html
+chaplin/
+Review-*/
+*.vsr.json
+*.mp4
+*.webm
+*.mov
+*.avi
+*.mkv
+Trials/*
+!Trials/plan.json

@@ -1,0 +1,145 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src blob: 'self'; media-src blob:; worker-src blob:"><title>Kinescope 2 • Intelligent DVR</title>
+<style>
+*{box-sizing:border-box}body{background:#090e16;color:#edf5ff;font:15px/1.5 system-ui;margin:0;--a:#66f1d0;--b:#ac9aff;--line:#263342}header,nav,.row,.bar,form{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{padding:18px 4%;border-bottom:1px solid var(--line)}.brand{font-size:22px;font-weight:700;letter-spacing:-1px}.logo{background:var(--a);width:34px;height:34px;display:grid;place-items:center;border-radius:11px;color:#06161a;font-size:23px}.push{margin-left:auto}small,.tag,time{font:12px/1.5 monospace;letter-spacing:.05em;color:#a2b7c9}.tag{color:var(--a)}button,input{font:inherit;color:inherit;min-width:0;padding:10px 14px;border-radius:10px;background:#172231;border:1px solid #334356}button{cursor:pointer;font-weight:550;font-size:13px}button:hover,button:focus-visible{border-color:var(--a);color:var(--a)}button:disabled{opacity:.55;cursor:wait}.primary{background:var(--a);color:#0b2023;border-color:transparent}.primary:hover,.primary:focus-visible{background:#c6fff1;color:#102031}main{max-width:1450px;padding:30px 4%;margin:auto}h1,h2,p{margin:0}h1{font-size:clamp(24px,3vw,36px);letter-spacing:-.05em}h2{font-size:18px;letter-spacing:-.03em}nav{margin-bottom:22px}.grid{display:grid;grid-template-columns:minmax(0,1.43fr) minmax(0,1fr);gap:20px}.panel,dialog{background:#101925;border:1px solid var(--line);border-radius:20px;overflow:hidden;color:inherit}.bar{padding:16px 20px;border-bottom:1px solid var(--line)}.stage{position:relative;background:radial-gradient(ellipse at 50% 42%,#173348,#070d16 74%);aspect-ratio:16/9}.stage>*{position:absolute;width:100%;height:100%;object-fit:contain}.stage .badge{top:14px;left:14px;width:auto;height:auto;padding:5px 9px;background:#07131de0;color:var(--a);border-radius:5px;font:11px monospace}#track{width:100%;height:74px;cursor:pointer}section{padding:18px 20px}.row+ .row{margin-top:12px}input[type=range]{flex:1;accent-color:var(--a);padding:0}#talk{display:flex;flex-direction:column;min-height:0}#log{flex:1 1 0;min-height:285px;overflow:auto;padding:18px;scrollbar-width:thin}.msg{background:#192534;padding:14px 16px;border-radius:4px 16px 16px;margin-bottom:14px;max-width:96%;overflow-wrap:anywhere;white-space:pre-line}.me{margin-left:auto;width:fit-content;background:#323054;border-radius:16px 4px 16px 16px}.msg button{padding:5px 8px;color:var(--a);font:12px monospace;margin:10px 6px 0 0}.msg small{display:block;margin-bottom:7px;color:var(--a)}.chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}.chips button{background:none;border-radius:22px;font-size:12px;padding:7px 11px}form{flex-wrap:nowrap}form input{background:#080f18;flex:1;width:0}#status,footer{font-size:13px;color:#afc0d2;margin-top:12px}dialog{width:min(490px,94%);padding:24px;overflow:auto}dialog::backdrop{background:#04070dc9}dialog p,dialog form{margin:15px 0}#name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:62%}#play{width:72px}footer{padding:8px 0}summary{cursor:pointer}pre{white-space:pre-wrap} @media(max-width:850px){.grid{grid-template-columns:1fr}#log{flex:auto;height:320px}main{padding-top:16px}header small{display:none}.stage{aspect-ratio:1.55}section,.bar{padding:13px}nav .push{margin:0}header{gap:7px}header button{padding:8px}.brand{font-size:19px}}
+</style>
+<header><span class=logo>◉</span><span class=brand>Kinescope</span><small> / INTELLIGENT DVR</small><span class=push></span><small class=tag>● OFFLINE</small><button id=learn>Teach phrases</button><button id=clear>Reset</button></header>
+<main><nav><div><small class=tag>VISUAL REVIEW &nbsp; / &nbsp; 02</small><h1>Read the room</h1></div><span class=push></span><button id=save>↓ Metadata</button><button class=primary id=openClip>＋ Open clip</button></nav>
+<div class=grid><div class=panel><div class=bar><h2 id=name>Studio rehearsal</h2><small class=push id=source>SIMULATION</small></div>
+<div class=stage><video muted playsinline id=vid hidden></video><canvas id=scene width=960 height=540></canvas><span class=badge id=badge>DEMO • SYNTHETIC</span></div>
+<section><div class=row><button id=play>Play</button><input type=range aria-label="Seek clip" min=0 max=8 step=.01 value=2 id=seek><time id=clock></time></div>
+<canvas id=track width=1000 height=110 aria-label="Mouth opening and wrist height by time"></canvas>
+<div class=row><small class=tag>━ Mouth gap</small><small style="color:var(--b)">━ Wrist height</small><small class=push id=coverage></small></div><div id=markers class=chips style="margin:14px 0 8px"></div><div class=row><small id=evidence></small><button class=push id=attach disabled>Attach JSON</button><input type=file hidden id=side accept=".json"></div><div id=status role=status>Fictional rehearsal. Open a short clip of one consenting speaker to measure their movements here.</div></section></div>
+<div class=panel id=talk><div class=bar><h2>Scene chat</h2><small class=push id=mode>LOCAL RULES</small><button hidden id=ai>Use Ollama</button></div><div id=log role=log></div><section><div class=chips><button>Read lips</button><button>Body language</button><button>At this frame</button><button>Quality</button><button>Overlap</button><button>DVR</button></div><form id=ask><input id=q maxlength=240 placeholder="Ask about the clip…" aria-label="Question" required><button class=primary>Ask ↑</button></form></section></div></div>
+<footer>Attach JSON accepts matching DVR recognition results or local visual speech guesses. · Select a time in chat to inspect the frame. Gaps in the graph mean missing measurements. Reset clears clips and examples.
+<details><summary>How it works &amp; licenses</summary><p>MediaPipe Holistic estimates landmarks. Mouth gap is inner lip separation divided by mouth width. Wrist height is relative to the same shoulder in image coordinates, scaled by shoulder width. A raised wrist requires at least three consecutive samples above shoulder level by 0.12 shoulder widths. Perspective, occlusion and tracking errors can change results. No identity, emotion or intent classification. Phrase matching uses dynamic time warping on normalized lip geometry, with experimental rejection thresholds. No free-form speech decoder. Exports omit video, raw landmarks, training sequences and chat history. Exports include matched labels, imported speech guesses and DVR counts. Mouth windows join overlapping five-sample windows with at least 0.09 variation in mouth gap. Review any candidate before sharing.</p><p>Google MediaPipe Holistic 0.5.1675471629, packaged locally. https://github.com/google-ai-edge/mediapipe</p><pre>/*LICENSE*/</pre></details></footer></main>
+<dialog id=popup><button class=push id=closePop>Close</button><div id=intake><h2>Open a silent review</h2><p>Choose one authorized clip, up to 12 seconds. Keep one speaker facing the camera with their upper body and mouth clearly visible. Audio stays muted. A new clip replaces the last review.</p><label><input type=checkbox id=agree> I have permission to analyze this footage.</label><p><button class=primary id=pick disabled>Choose local video</button><input hidden type=file accept="video/*" id=file></p></div><div id=training><h2>Teach a short phrase</h2><p>Open a 1–4 second clip of one phrase. Label it below, then repeat with a different take. Teach at least two distinct phrases twice each. Open a fresh take and ask “Read lips”. Use the same speaker and framing.</p><form id=train><input id=label required maxlength=50 placeholder="Phrase in this clip" aria-label="Phrase"><button class=primary id=add>Save take</button></form><p id=why></p><div id=bank></div><p>Examples live in this tab until reset. Similar mouth shapes can match different words. Only use this for practice.</p><button id=next>Open another take</button></div></dialog>
+<script>/*ENGINE*/</script><script>
+const $=id=>document.getElementById(id),v=$('vid'),c=$('scene'),g=c.getContext('2d'),s=$('seek'),tr=$('track'),aqua='#66f1d0',purple='#ac9aff';
+const bundle=/*BUNDLE*/,urls={};
+function locateFile(n){if(!urls[n]){const raw=atob(bundle[n]), bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);urls[n]=URL.createObjectURL(new Blob([bytes],{type:n.endsWith('.js')?'application/javascript':n.endsWith('.wasm')?'application/wasm':'application/octet-stream'}))}return urls[n]}
+let demo=true,dur=8,t=2,playing=false,frames=[],bank=new Map(),seen=new Set(),hash='',model,result,link,busy=false,ready=true;
+const stamp=x=>x.toFixed(2)+'s',dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y),clip=x=>Math.max(0,Math.min(1,x));
+function fake(t){let gap=.035+((t>1&&t<3.4)||(t>5.4&&t<7)?.23*Math.abs(Math.sin(t*6)):0),wrist=-.7+1.45*clip(Math.min((t-3)*2,(5-t)*2));return {t,gap,wrist,tilt:0}}
+function line(ctx,pts,col,w=2){ctx.beginPath();pts.forEach(([x,y])=>ctx.lineTo(x,y));ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke()}
+function dot(x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+function draw(){
+g.clearRect(0,0,960,540);let f=frames.reduce((m,x)=>!m||Math.abs(x.t-t)<Math.abs(m.t-t)?x:m,null);
+if(demo){
+let {gap,wrist}=fake(t);
+for(let x=0;x<960;x+=32)for(let y=0;y<540;y+=32)dot(x,y,1,'#375167');
+for(let i=-15;i<=15;i++){let h=i/16,Y=220+h*164,R=125*Math.sqrt(1-h*h)*(1-.16*Math.max(h,0)),pts=[];
+for(let j=-18;j<=18;j++){let u=j*Math.PI/36,X=480+R*Math.sin(u),y=Y+18*Math.cos(u)*h;pts.push([X,y]);dot(X,y,1.7,'#71c6e8aa')}line(g,pts,'#5fbfe037',1)}
+for(let j=-16;j<=16;j+=2){let pts=[];for(let i=-15;i<=15;i++){let h=i/16,u=j*Math.PI/36;pts.push([480+125*Math.sqrt(1-h*h)*(1-.16*Math.max(h,0))*Math.sin(u),220+h*(164+18*Math.cos(u))])}line(g,pts,'#62ccfb44',1)}
+for(let k of [-1,1]){line(g,[[480+k*23,206],[480+k*49,196],[480+k*78,205],[480+k*50,211],[480+k*23,206]],'#88def1');dot(480+k*49,204,5,aqua);for(let j=0;j<12;j++)line(g,[[480+k*64,354],[480+k*(74+j*2),402+j*4],[480+k*(212+j*3),441+j*6],[480+k*(262+j*4),540]],'#7ddbf244');dot(480+k*220,450,8,purple)}
+line(g,[[480,211],[466,254],[480,260],[495,254]],'#90c9dc');
+let lip=Array.from({length:33},(_,i)=>[480+49*Math.cos(i*Math.PI/16),299+(4+gap*49)*Math.sin(i*Math.PI/16)]);line(g,lip,aqua,3);lip.forEach(p=>dot(...p,3,aqua));
+let y=450-wrist*300;line(g,[[700,450],[772,517],[813,y]],purple,5);dot(813,y,10,purple);for(let j=-2;j<=2;j++)line(g,[[813,y],[813+j*13,y-46+Math.abs(j)*9]],purple,4);
+g.font='17px monospace';g.fillStyle=aqua;g.fillText('LIP APERTURE',65,276);line(g,[[65,289],[269,289],[322,299],[419,299]],aqua,1);g.fillStyle=purple;g.fillText('POSE',747,118);line(g,[[747,130],[693,130],[661,180],[661,420],[700,450]],purple,1)
+}else if(f&&Math.abs(f.t-t)<.095&&!playing){let k=Math.min(960/v.videoWidth,540/v.videoHeight),xy=p=>[480+k*(p.x-v.videoWidth/2),270+k*(p.y-v.videoHeight/2)];for(let p of f.lips||[])dot(...xy(p),2.5,aqua);for(let arm of f.arms||[]){line(g,arm.map(xy),purple,3);arm.forEach(p=>dot(...xy(p),5,purple))}}
+s.value=t;$('clock').textContent=stamp(t)+' / '+stamp(dur);let ctx=tr.getContext('2d');ctx.clearRect(0,0,1000,110);
+for(let y of [12,50,95])line(ctx,[[0,y],[1000,y]],'#28374b');
+frames.forEach((x,i)=>{let X=x.t/dur*1000;if(x.gap!=null){ctx.fillStyle=aqua;ctx.fillRect(X,51-clip(x.gap*2)*43,4,2+clip(x.gap*2)*43)}if(x.wrist!=null){let prev=frames[i-1];if(prev?.wrist!=null)line(ctx,[[prev.t/dur*1000,99-clip((prev.wrist+1)/2)*36],[X,99-clip((x.wrist+1)/2)*36]],purple,3)}});line(ctx,[[t/dur*1000,0],[t/dur*1000,110]],'white',3)
+}
+function measure(r,t){
+let pts=a=>a?.map(p=>({x:p.x*v.videoWidth,y:p.y*v.videoHeight,ok:(p.visibility??1)>.65&&p.x>0&&p.x<1&&p.y>0&&p.y<1})),F=pts(r.faceLandmarks),P=pts(r.poseLandmarks),o={t,gap:null,wrist:null,arms:[]};
+if(F&&[61,291,13,14,78,308,33,263,82,87,312,317].every(i=>F[i]?.ok)){
+let D=(a,b)=>dist(F[a],F[b]),w=D(61,291),e=D(33,263);
+if(w>=32&&e>40&&w/e<1.3&&w/e>.23){o.tilt=Math.atan2(F[263].y-F[33].y,F[263].x-F[33].x)*180/Math.PI;o.gap=D(13,14)/w;o.vec=[o.gap,w/e,D(78,308)/e,D(82,87)/w,D(312,317)/w];o.lips=[61,78,291,308,13,14,82,87,312,317].map(i=>F[i])}}
+if(P?.[11].ok&&P[12].ok&&dist(P[11],P[12])>50)for(let i of [11,12]){let arm=[P[i],P[i+2],P[i+4]];if(arm.every(p=>p.ok)){o.arms.push(arm);o.wrist=Math.max(o.wrist??-Infinity,(arm[0].y-arm[2].y)/dist(P[11],P[12]))}}
+return o}
+function stop(){playing=false;v.pause();$('play').textContent='Play'}
+function jump(x){if(busy||!ready)return;stop();t=Math.max(0,Math.min(x,dur));if(!demo)v.currentTime=t;draw()}
+s.oninput=()=>jump(+s.value);tr.onclick=e=>jump(dur*e.offsetX/tr.clientWidth);
+$('play').onclick=async()=>{if(playing)return stop();if(t>=dur-.02)jump(0);playing=true;$('play').textContent='Pause';let start=performance.now()-t*1000;if(!demo)try{await v.play()}catch{return stop()}function tick(){if(!playing)return;t=demo?Math.min(dur,(performance.now()-start)/1000):v.currentTime;draw();if(t>=dur||v.ended)stop();else requestAnimationFrame(tick)}tick()};
+function msg(txt,times=[],me=false){let el=document.createElement('div');el.className=me?'msg me':'msg';if(!me){let title=document.createElement('small');title.textContent=demo?'✦  DEMO':'✦  KINESCOPE';el.append(title)}el.append(document.createTextNode(txt));if(times.length)el.append(document.createElement('br'));for(let x of times){let b=document.createElement('button');b.textContent='▶ '+stamp(x);b.onclick=()=>jump(x);el.append(b)}$('log').append(el);$('log').scrollTop=$('log').scrollHeight}
+function spans(key,n){let out=[],run=[];for(let f of [...frames,{}]){if(f[key]>n)run.push(f);else{if(run.length>=3)out.push(run);run=[]}}return out}
+function tiltReview(){let xs=frames.filter(f=>Number.isFinite(f.tilt));if(!xs.length)return msg('No clear eye line for head tilt.');let peak=xs.reduce((l,r)=>Math.abs(l.tilt)>Math.abs(r.tilt)?l:r);msg('Largest head tilt estimate: '+Math.abs(peak.tilt).toFixed(1)+'° from horizontal, measured across the eyes. Camera tilt can affect this reading.',[peak.t])}
+function body(){tiltReview();let runs=spans('wrist',.12);if(!runs.length)return msg(frames.some(f=>f.wrist!=null)?'No sustained raised wrist detected in the measurable samples.':'I couldn’t measure a wrist and shoulder together. Keep the arms in frame.');msg('A wrist is above its shoulder in '+runs.length+' interval(s). First observed from '+stamp(runs[0][0].t)+' to '+stamp(runs[0].at(-1).t)+'. The gesture alone doesn’t tell me why.',runs.slice(0,5).map(r=>r[Math.floor(r.length/2)].t))}
+function lips(){let valid=frames.filter(f=>f.gap!=null);if(!valid.length)return msg('No usable lip samples. Try a closer, front-facing view.');let best=valid.reduce((a,b)=>a.gap>b.gap?a:b);msg('Largest measured lip gap at '+stamp(best.t)+' ('+Math.round(100*best.gap)+'% of mouth width). '+(demo?'This simulated movement has no spoken words.':predict()),[best.t])}
+function quality(){msg(['Mouth','Arm'].map((k,i)=>k+' measured in '+frames.filter(f=>f[i?'wrist':'gap']!=null).length+' of '+frames.length+' samples.').join(' ')+' Coverage measures visibility, not accuracy.')}
+let dvr=null, speech=null, generation=0, ai=false, currentTopic='summary';
+const live=location.hostname==='127.0.0.1'&&location.protocol==='http:';
+$('ai').hidden=!live;
+function resetExtras(){generation++;dvr=speech=null;currentTopic='summary';$('attach').disabled=true;$('evidence').textContent='';$('markers').replaceChildren();$('q').value=''}
+function events(){
+ let mouth=[],arms=spans('wrist',.12);
+ for(let i=0;i+4<frames.length;i++){
+ let win=frames.slice(i,i+5),ys=win.map(f=>f.gap);
+ if(ys.includes(null)||Math.max(...ys)-Math.min(...ys)<.09)continue;
+ let last=mouth.at(-1);if(last&&last.at(-1).t>=win[0].t)last.push(win[4]);else mouth.push(win)}
+ return {mouth,arms}
+}
+function together(){
+ let {mouth,arms}=events(),both=[];
+ for(let m of mouth)for(let a of arms){let start=Math.max(m[0].t,a[0].t),end=Math.min(m.at(-1).t,a.at(-1).t);if(end>=start)both.push(start)}
+ msg(mouth.length+' mouth movement window(s) and '+arms.length+' raised wrist interval(s). '+(both.length?'They overlap in '+both.length+' place(s).':'No measured overlap. Missing samples may hide movement.')+' These windows do not establish speech.',both.length?both.slice(0,5):mouth.slice(0,4).map(r=>r[0].t))
+}
+function ribbon(){
+ $('attach').disabled=demo||!ready;
+ $('evidence').textContent=demo?'Simulated markers':('Clip '+hash.slice(0,10)+'…'+(dvr?' · DVR '+dvr.state+' · '+dvr.rows.length+' samples':'')+(speech?' · Speech guess attached':''));
+ let box=$('markers');box.replaceChildren();
+ function mark(txt,x){let b=document.createElement('button');b.textContent=txt+'  '+stamp(x);b.onclick=()=>{jump(x);respond('At this frame')};box.append(b)}
+ let {mouth,arms}=events();for(let r of mouth.slice(0,3))mark('Lips',r[0].t);for(let a of arms.slice(0,3))mark('Wrist',a[0].t);
+ if(dvr)for(let r of dvr.rows.filter(f=>f.count>0).slice(0,4))mark('DVR ×'+r.count,r.t)
+}
+function readDvr(x){
+ let r=x.receipt,z=x.trace;
+ if(x.schema!=='intelligent-dvr.recognition-review.v1'||r?.schema!=='intelligent-dvr.receipt.v1'||r.source_sha256!==hash||z?.source_sha256!==hash||!hash||!['partial','completed'].includes(r.state)||r.state!==z.state||!Array.isArray(z.frames)||!z.frames.length||z.frames.length>50000||r.frames_analyzed!==z.frames.length)throw Error();
+ let prev=-1,index=-1,pts=z.source_timing==='pyav-relative-pts-v1';
+ if(z.source_timing!=null&&!pts)throw Error();
+ let rows=z.frames.map(f=>{let x=pts?f.source_seconds:f.seconds;
+ if(!Number.isFinite(x)||x<0||x<prev||x>=dur||!Number.isSafeInteger(f.frame_index)||f.frame_index<=index||!Array.isArray(f.detections))throw Error();
+ prev=x;index=f.frame_index;return {t:x,count:f.detections.length}});
+ return {state:r.state,timing:pts?'source PTS':'estimated from FPS',rows}
+}
+function showDvr(){
+ if(!dvr)return msg('Open the exact analyzed clip, then attach its saved recognition results JSON.');
+ let r=dvr.rows.reduce((p,q)=>Math.abs(p.t-t)<=Math.abs(q.t-t)?p:q);
+ msg('DVR • '+dvr.state+' • '+dvr.timing+'\nNearest DVR sample at '+stamp(r.t)+' has '+r.count+' detection(s), '+stamp(Math.abs(r.t-t))+' from the playhead. These are unsigned model outputs. Counts include all classes.',[r.t])
+}
+$('attach').onclick=()=>$('side').click();
+$('side').onchange=async e=>{
+ let file=e.target.files[0],id=generation;e.target.value='';if(!file||demo||!ready)return;
+ try{if(file.size>32*1024*1024)throw Error();let x=JSON.parse(await file.text());if(id!==generation)return;
+ if(x.schema==='kinescope.vsr.v1'){
+ if(x.sha256!==hash||x.model!=='LRS3_V_WER19.1'||typeof x.text!=='string'||!x.text.trim()||x.text.length>600||typeof x.frames!=='number'||!Number.isInteger(x.frames)||Math.abs(x.frames/25-dur)>.15)throw Error();
+ speech=x.text;showSpeech()
+ }else{dvr=readDvr(x);showDvr()}ribbon()
+ }catch{if(id===generation)msg('File rejected. Check the clip hash, format, sample times and size. Existing attachments are unchanged.')}
+};
+function showSpeech(){if(speech)msg('Imported visual speech guess • whole clip • unverified\n“'+speech+'”\nNo word timing. Compare with the original before relying on it.',[0]);else lips()}
+$('ai').onclick=()=>{ai=!ai;$('ai').textContent=ai?'Ollama on':'Use Ollama';$('mode').textContent=ai?'LOCAL ROUTER':'LOCAL RULES';msg(ai?'Typed questions go to the local Ollama router. Answers use only measured fields.':'Using local rules.')}
+async function askLocal(q){
+ let id=generation;
+ if(!ai||/\d|intent|emotion|honest|danger|lying|suspicious|truth|feel/i.test(q))return respond(q);
+ msg(q,[],true);$('q').disabled=true;$('mode').textContent='ROUTING…';
+ try{let res=await fetch('/intent',{method:'POST',headers:{'Content-Type':'application/json','X-Kinescope':'v2'},body:JSON.stringify({question:q}),signal:AbortSignal.timeout(30000)});
+ let {intent}=await res.json();if(id!==generation)return;
+ if(!res.ok||!['lips','body','quality','overlap','dvr','summary','frame','unknown','repeat'].includes(intent))throw Error();
+ if(intent==='unknown')msg('I can review visible movement, coverage, attached results and sample times.');else respond(intent==='repeat'?currentTopic:intent,false)
+ }catch{if(id===generation){msg('Local AI unavailable. Using the built-in rules.');respond(q,false)}}
+ finally{if(id===generation)$('q').disabled=false;$('mode').textContent=ai?'LOCAL ROUTER':'LOCAL RULES'}
+}
+
+function respond(q,echo=true){if(echo)msg(q,[],true);if(/^(again|repeat|show me again)[?.! ]*$/i.test(q))q=currentTopic;else currentTopic=q;if(/emotion|angry|lying|truth|intent|feel|nervous|danger|suspicious/i.test(q))return msg('I can describe visible movements only. A gesture cannot establish intent, emotion or honesty.');let m=q.match(/\b(\d+(?:\.\d+)?)\s*(?:s\b|sec)/i);if(m||/frame|now|\bhere\b/i.test(q)){if(m&&+m[1]>dur)return msg('That time falls outside this clip.');let x=m?+m[1]:t,f=frames.reduce((l,r)=>Math.abs(l.t-x)<Math.abs(r.t-x)?l:r);return msg('Nearest sample • '+stamp(f.t)+'\nMouth gap: '+(f.gap==null?'unavailable':Math.round(f.gap*100)+'% of mouth width')+'\nWrist: '+(f.wrist==null?'unavailable':f.wrist>.12?'above shoulder':'no clear lift above shoulder'),[f.t])}
+if(/overlap|together|same time|simultaneous/i.test(q))return together();if(/dvr|detection/i.test(q))return showDvr();if(/quality|sample|coverage|accur/i.test(q))return quality();if(/tilt|head|lean/i.test(q))return tiltReview();if(/body|gesture|arm|hand|wrist|pose/i.test(q))return body();if(/lip|mouth|say|said|word|speech|talk|phrase|read|transcri/i.test(q))return showSpeech();if(/summary|summar|happen|see|change/i.test(q)){lips();body();return}msg('Try “Read lips”, “Body language”, “Quality” or “What happened at 2s?”')}
+$('ask').onsubmit=e=>{e.preventDefault();if(ready&&$('q').value.trim()){askLocal($('q').value);$('q').value=''}};document.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{if(ready)respond(b.textContent)});
+function review(){ribbon();$('coverage').textContent=frames.length+' samples';$('log').replaceChildren();msg(demo?'Two bursts of mouth movement surround a raised wrist. Select a time to review each moment.':'Review ready. I sampled the clip at 12 frames per second. Ask about a gesture, lip movement or a specific second.',demo?[1.8,4,6.3]:[]);if(demo)respond('What did they say?');else quality();draw()}
+function sequence(){return frames.filter(f=>f.vec).map(f=>f.vec)}
+function reason(){let X=sequence();if(demo||!ready)return 'Open a real clip to begin.';if(dur<1||dur>4)return 'Use a single phrase lasting 1–4 seconds.';if(X.length<.9*frames.length)return 'I need a clearer mouth view for at least 90% of samples.';let gaps=X.map(x=>x[0]);if(Math.max(...gaps)-Math.min(...gaps)<.075)return 'Too little lip movement to compare.';if(seen.has(hash))return 'This take is already a training example. Open a new take.';return ''}
+function score(X,Y){let row=[0,...Y.map(()=>Infinity)];for(let x of X){let prev=row;row=[Infinity];Y.forEach((y,j)=>row.push(Math.hypot(...x.map((v,i)=>v-y[i]))+Math.min(row[j]+.025,prev[j],prev[j+1]+.025)))}return row.at(-1)/Math.max(X.length,Y.length)}
+function predict(){if(reason())return reason();let X=sequence(),scores=[...bank].filter(([k,V])=>V.length>=2).map(([k,V])=>[k,V.map(y=>score(X,y)).sort((a,b)=>a-b).slice(0,2).reduce((a,b)=>a+b)/2]).sort((a,b)=>a[1]-b[1]);if(scores.length<2||scores.length!==bank.size)return 'Teach two or more phrases with two takes each to compare words.';let [[word,d],[,alt]]=scores;if(d>.145||alt-d<.035)return 'No distinct phrase match. The examples are too close or the movement differs.';return 'Possible practice phrase: “'+word+'”. Shape distance '+d.toFixed(3)+' vs '+alt.toFixed(3)+' for the next closest phrase. Lower is closer. This is an unverified guess among your labels.'}
+function popup(train){stop();$('intake').hidden=train;$('training').hidden=!train;$('why').textContent=reason();$('add').disabled=!!reason();$('bank').textContent=[...bank].map(([k,r])=>k+' × '+r.length).join(' · ');$('agree').checked=false;$('pick').disabled=true;$('popup').showModal()}
+$('learn').onclick=()=>popup(true);$('openClip').onclick=$('next').onclick=()=>popup(false);$('closePop').onclick=()=>$('popup').close();$('agree').onchange=()=>$('pick').disabled=!$('agree').checked;$('pick').onclick=()=>$('file').click();$('clear').onclick=()=>location.reload();
+$('train').onsubmit=e=>{e.preventDefault();let k=$('label').value.trim().toLowerCase();if(!k||reason())return;if(!bank.has(k))bank.set(k,[]);bank.get(k).push(sequence());seen.add(hash);if(bank.get(k).length>=2)$('label').value='';$('popup').close();popup(true)};
+function wait(ev,fn){return new Promise((ok,no)=>{let timer=setTimeout(()=>end(false),8000);function end(good){clearTimeout(timer);v['on'+ev]=v.onerror=null;good?ok():no(Error('Could not decode this video. Try a short MP4 or WebM.'))}v['on'+ev]=()=>end(true);v.onerror=()=>end(false);fn()})}
+$('file').onchange=async e=>{let file=e.target.files[0];if(!file)return;e.target.value='';$('popup').close();stop();resetExtras();busy=true;demo=ready=false;frames=[];t=0;v.hidden=false;$('log').replaceChildren();$('coverage').textContent='';$('name').textContent='Local clip';$('badge').textContent='ANALYZING';$('source').textContent='MUTED';$('status').textContent='Checking video…';draw();for(let id of ['openClip','learn','play','save','seek','q'])$(id).disabled=true;
+try{if(file.size>100*1024**2)throw Error('Choose a file under 100 MiB.');if(link)URL.revokeObjectURL(link);link=URL.createObjectURL(file);await wait('loadeddata',()=>v.src=link);if(!(v.duration>0&&v.duration<=12.01))throw Error('Choose a clip with a known duration of 12 seconds or less.');dur=v.duration;s.max=dur;hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()))).map(x=>x.toString(16).padStart(2,'0')).join('');
+if(!model){model=new Holistic({locateFile});model.setOptions({staticImageMode:true,modelComplexity:1,smoothLandmarks:false,minDetectionConfidence:.55});model.onResults(r=>result=r)}else await model.reset();
+for(let i=0;i/12<dur-.001;i++){t=i/12;$('status').textContent='Measuring locally • '+Math.round(100*t/dur)+'%';if(i)await wait('seeked',()=>v.currentTime=t);result=null;await model.send({image:v});if(!result)throw Error('No model output.');frames.push(measure(result,t));draw()}
+if(!frames.length)throw Error('Clip too short.');ready=true;busy=false;jump(0);$('badge').textContent='MEASURED • 12 HZ';$('status').textContent='Paused overlays show the nearest sample. Review the original frame before using a result.';review()
+}catch(err){console.error(err);$('badge').textContent='UNAVAILABLE';$('status').textContent=err.message+' Try desktop Chrome or Edge with WebGL enabled.';frames=[];draw();msg('Review unavailable. Open another clip or reset.')}
+finally{busy=false;$('openClip').disabled=false;for(let id of ['learn','play','save','seek','q'])$(id).disabled=!ready}};
+$('save').onclick=()=>{let data={schema:'kinescope.review.v2',source_sha256:demo?null:hash,reviewRequired:true,dvr,visualSpeechGuess:speech,windows:Object.fromEntries(Object.entries(events()).map(([key,runs])=>[key,runs.map(a=>[a[0].t,a.at(-1).t])])),source:demo?'SIMULATED':'local single clip',durationSeconds:dur,model:demo?null:'MediaPipe Holistic 0.5.1675471629',phraseReview:demo?null:predict(),units:'t seconds, tilt clockwise eye-line degrees, gap in mouth widths, wrist above shoulder in shoulder widths, null unavailable',samples:frames.map(({t,gap,wrist,tilt})=>({t,gap,wrist,tilt:tilt??null}))},a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=demo?'simulation.json':'clip-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+frames=Array.from({length:96},(_,i)=>fake(i/12));review()
+</script></html>
