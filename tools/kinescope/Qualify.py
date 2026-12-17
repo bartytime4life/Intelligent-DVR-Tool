@@ -132,7 +132,7 @@ def trial(row,f,ref,engine,work):
                 if not cap.read()[0]:raise ValueError('Incomplete conversion')
             if cap.read()[0]:raise ValueError('Extra frames')
         finally:cap.release()
-        row.update(frames=n,prep_ms=round((time.perf_counter()-start)*1000,2))
+        row.update(frames=n,timing='continuous-pts-v1',prep_ms=round((time.perf_counter()-start)*1000,2))
         text,info=engine(out)
         row.update(score(ref,text),**info)
         row['rtf']=round(info['ms']/(40*n),3)
@@ -186,6 +186,7 @@ def run(args):
             report.update(mode='BLOCKED',failure='Engine initialization • '+type(e).__name__);save(out,report);return 2
         for row,f,(_,ref) in zip(rows,files,data):
             try:trial(row,f,ref,engine,out)
+            except adapter.TimingError:row.update(result='ERROR',failure='Source timing rejected')
             except Exception as e:row['result']='ERROR';row['failure']=type(e).__name__
             print(row['id'],row['result'],flush=True);save(out,report)
     finally:os.chdir(previous)

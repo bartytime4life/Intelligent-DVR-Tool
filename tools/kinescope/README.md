@@ -37,13 +37,19 @@ The companion uses an automatically selected loopback port. Only typed questions
 
 ## Optional visual speech experiment
 
-VisualSpeech.py is an adapter for an already prepared and trusted local copy of amanvirparhar/chaplin with its Python environment, OpenCV, MediaPipe detector, PyTorch, English LRS3_V_WER19.1 model and language model. These dependencies and weights are not included. Review their licenses before use. Only load code and weights you trust. The adapter imports the pipeline directly. It does not invoke the webcam, keyboard, text-to-speech or LLM correction parts of Chaplin.
+VisualSpeech.py is an adapter for an already prepared and trusted local copy of amanvirparhar/chaplin with its Python environment, PyAV, OpenCV, MediaPipe detector, PyTorch, English LRS3_V_WER19.1 model and language model. These dependencies and weights are not included. Review their licenses before use. Only load code and weights you trust. The adapter imports the pipeline directly. It does not invoke the webcam, keyboard, text-to-speech or LLM correction parts of Chaplin.
 
 In the prepared environment use an authorized constant-frame-rate, even-sized, front-facing 1–12 second recording. Set TMPDIR or TEMP to an approved private working drive if needed. Temporary files include a copy of the original plus a muted 25 fps conversion. Normal exit removes the temporary directory. Keep the output private.
 
     python -B VisualSpeech.py "clip.mp4" --chaplin "/path/to/chaplin" --consent
 
-CPU is the default. For a configured CUDA environment append --device cuda:0. Existing output files are never overwritten. Open the original clip and Attach JSON → clip.vsr.json. Read lips displays the raw whole-clip guess. Word timestamps and calibrated probabilities are unavailable. The external model may hallucinate words even during silence. Never use guesses alone to make decisions about people.
+CPU is the default. For a configured CUDA environment append --device cuda:0. Existing output files are never overwritten. Open the original clip and Attach JSON → clip.vsr.json. Read lips displays the raw whole-clip guess only when the timing and movement checks pass. Word timestamps and calibrated probabilities are unavailable. The external model may hallucinate words even during silence. Never use guesses alone to make decisions about people.
+
+## Timing and visibility checks
+
+Rebuild the page after updating this directory. The original recording must have one video stream with a known constant rate (5–120 fps) and a checkable duration. PyAV decodes presentation timestamps. Missing, repeated or backward timestamps, nonzero origins, gaps, drift and duration mismatches beyond the 2 ms tolerance stop conversion before inference. The adapter samples the last presented frame at each 25 Hz output time. The lab records rejected timing as an unscored error, including for silence controls. It still evaluates raw model outputs on eligible recordings so silence errors remain measurable.
+
+The companion accepts only unverified candidates with a continuous-pts-v1 timing declaration, at least 90% usable mouth measurements and a five-sample movement window. The DVR also checks these conditions before reveal. These rules cannot establish speech or authenticate a file. Regenerate old candidates in a private working folder with no existing output of the same name. Timing tests use generated constant-rate and interrupted MP4 clips with the optional video dependencies installed. Run python -B TestLab.py in that environment to include the media test.
 
 ## Test record • December 17, 2026
 

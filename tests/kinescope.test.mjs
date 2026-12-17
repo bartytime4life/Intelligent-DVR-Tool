@@ -31,7 +31,7 @@ test('reject invalid ordering, missing samples and nonnumeric geometry',()=>{
  const f=fixture();f.samples.pop();assert.throws(()=>read(f));
 });
 test('speech stays separate and never appears as a timed answer',()=>{
- const x=read({...fixture(),visualSpeechGuess:'example text'});
+ const x=read({...fixture(),visualSpeechGuess:'example text',speechTiming:'continuous-pts-v1'});
  assert.equal(x.speech,'example text');assert.doesNotMatch(answer(x,'what did they say?').text,/example text/);
  for(const s of ['','a'.repeat(601),'x\u202ey',true])assert.throws(()=>read({...fixture(),visualSpeechGuess:s}));
 });
@@ -46,4 +46,26 @@ test('bound seek offsets and withhold links when timestamps conflict',()=>{
  assert.equal(nearest(frames,1),null);assert.equal(nearest([],0),null);
  assert.equal(nearest([{seconds:.5,source_seconds:.7}],.5),null);
  assert.equal(nearest([{seconds:.5,source_seconds:null}],.5),null);
+});
+test('speech is withheld on missing, sparse or still mouths even with claimed windows',()=>{
+ for (const missing of [3,24,'still']) {
+  const f=fixture();
+  f.samples.forEach((p,i)=>{if(missing==='still')p.gap=.1;else if(i<missing)p.gap=null;});
+  const x=read({...f,visualSpeechGuess:'blocked phrase',speechTiming:'continuous-pts-v1',windows:{mouth:[[0,12]]}});
+  assert.equal(x.speech,null);
+  assert.match(answer(x,'what did they say?').text,/withheld/);
+  assert.ok(!JSON.stringify(x).includes('blocked phrase'));
+  assert.equal(x.arm.length,1);
+ }
+});
+test('legacy and unknown timing retain movement but suppress text',()=>{
+ for(const speechTiming of [undefined,'unknown',true]) {
+  const x=read({...fixture(),visualSpeechGuess:'example',speechTiming});
+  assert.match(x.withheld,/timing/);assert.equal(x.speech,null);assert.equal(x.mouth.length,1);
+ }
+});
+test('22 of 24 usable samples with movement and current timing can reveal a guess',()=>{
+ const f=fixture();f.samples[0].gap=f.samples[1].gap=null;
+ const x=read({...f,visualSpeechGuess:'example',speechTiming:'continuous-pts-v1'});
+ assert.equal(x.speech,'example');assert.equal(x.withheld,null);
 });

@@ -5,6 +5,58 @@ from unittest.mock import patch
 spec=importlib.util.spec_from_file_location('lab',Path(__file__).with_name('Qualify.py'))
 lab=importlib.util.module_from_spec(spec);spec.loader.exec_module(lab)
 class Tests(unittest.TestCase):
+    def test_missing_duplicate_and_discontinuous_time(self):
+        check=lab.adapter.check_time
+        for t in [None,0,-.04,.08,1.04]:
+            with self.assertRaises(lab.adapter.TimingError):
+                check(1,t,0,25)
+        with self.assertRaises(lab.adapter.TimingError):
+            check(50,2.01,1.97,25)
+
+    def test_rounding_for_fractional_rate(self):
+        from fractions import Fraction
+        previous=None
+        for index in range(300):
+            t=Fraction(round(index*1001/30),1000)
+            lab.adapter.check_time(index,t,previous,Fraction(30000,1001))
+            previous=t
+
+    @unittest.skipUnless(all(importlib.util.find_spec(k) for k in ('av','cv2','numpy')),
+                         'Requires the optional video runtime')
+    def test_real_timeline_before_inference(self):
+        import av,numpy as np
+        from fractions import Fraction
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            for gap in (False,True):
+                path=root/('gap.mp4' if gap else 'steady.mp4')
+                with av.open(str(path),'w') as output:
+                    stream=output.add_stream('mpeg4',rate=25)
+                    stream.width,stream.height,stream.pix_fmt=160,120,'yuv420p'
+                    for i in range(50):
+                        if gap and 10<=i<35:continue
+                        image=av.VideoFrame.from_ndarray(np.full((120,160,3),i,dtype=np.uint8),format='rgb24')
+                        image.pts=i
+                        image.time_base=Fraction(1,25)
+                        for packet in stream.encode(image):output.mux(packet)
+                    for packet in stream.encode():output.mux(packet)
+                with patch.object(lab.adapter,'infer',return_value='sample') as infer:
+                    if gap:
+                        with self.assertRaises(lab.adapter.TimingError):
+                            lab.adapter.run(path,root)
+                        infer.assert_not_called()
+                        engine=unittest.mock.Mock()
+                        row={'sha256':lab.digest(path)}
+                        with self.assertRaises(lab.adapter.TimingError):
+                            lab.trial(row,path,'',engine,root)
+                        engine.assert_not_called()
+                        self.assertNotIn('errors',row)
+                    else:
+                        candidate=lab.adapter.run(path,root)
+                        self.assertEqual(candidate['frames'],50)
+                        self.assertEqual(candidate['timing'],'continuous-pts-v1')
+                        infer.assert_called_once()
+
     def test_edits(self):
         self.assertEqual(lab.edit('a b c'.split(),'a x c'.split()),(1,1,0,0))
         self.assertEqual(lab.edit(['a'],['b','a']),(1,0,0,1))

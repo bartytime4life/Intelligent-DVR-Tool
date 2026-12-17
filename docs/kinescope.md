@@ -9,6 +9,12 @@ This optional panel reads a local Kinescope 2 metadata export. Review is manual 
 5. Choose a time to pause and jump to the closest DVR sample. The displayed difference is relative to the start of the movement window. Links are withheld beyond 250 ms or when the recorded presentation timestamp differs from the player seek target by more than 50 ms. A partial DVR analysis may have no nearby frame.
 6. **Review speech** reveals the optional whole-clip guess separately. It has no word timestamps. Never attribute those words to a person as evidence. The panel does not infer intent, emotion, deception or identity. Selecting **Clear metadata**, replacing the source or leaving the active workspace removes the panel's local history. Delete sensitive files separately when no longer needed.
 
+## When speech is withheld
+
+The companion and DVR require usable mouth gaps in at least 90% of samples, at least one complete five-sample mouth movement window, and a continuous-pts-v1 declaration from the speech adapter. This conservative review rule is experimental. It cannot distinguish speaking from silent facial movements. The declaration is unsigned and the browser cannot independently verify the original frame timestamps.
+
+Old metadata remains usable for movement review. To see a speech candidate, run the [updated adapter](../tools/kinescope/README.md) on the original recording and export again with the rebuilt companion. Keep prior outputs separately. A rejected recording should be reviewed manually. Re-encoding a broken timeline cannot establish missing evidence.
+
 ## Format and limits
 
 Only kinescope.review.v2 local single clip exports up to 256 KiB are accepted. Practice labels, imported DVR counts and supplied windows are ignored. Demo exports, speech-only JSON and qualification receipts cannot be attached directly. Five-sample mouth windows require a change of at least 0.09 mouth widths. A wrist lift requires three consecutive samples more than 0.12 shoulder widths above the shoulder. Their intersection indicates timing only. Rule-based responses retain the latest eight exchanges while active. No data is sent to a chat provider.
