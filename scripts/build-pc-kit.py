@@ -7,13 +7,21 @@ import re
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+# These are the reviewed public templates. Check the exact bytes about to be
+# archived, even when building outside a Git checkout. Review edits before
+# updating a digest. Local settings must never replace an example in a kit.
+PUBLIC_EXAMPLES = {
+    'edge/local-feeds.example.json': 'b1d6cf1c7e5320e16e999d228745f85aaa4d7c0ef1b63ea7a7f408b3b311fe8e',
+    'edge/public-webcams.example.json': 'ab837c2e6b58bafd9c4b8e09a2da2d127b9114b11dd48bfe42ae340ce5f68082',
+    'edge/local-analysis.example.json': '43cc9e8dc7aad85520a8f0eab21bda3e851590c9bc07a0d0ba9c29cd782065a1',
+    'edge/rules.example.json': '1bcb777f5d4a6c0b888bcfc1aa413993576dd353359096c7a31d3da20300515a',
+    'edge/lan-recorder.example.json': '5a276e5a25ab32aa435b66b0bd611e7ecb0bc1b73396ca7efcc9f7ac1aab8aff',
+}
 FIXED = (
     'docs/oem-backup.md', 'docs/oem-field-acceptance.md',
     'edge/requirements-live-cuda.txt', 'docs/live-gpu.md',
-    'edge/requirements-qualification.txt', 'edge/local-feeds.example.json', 'edge/public-webcams.example.json',
-    'edge/local-analysis.example.json', 'edge/rules.example.json',
-    'edge/lan-recorder.example.json',
-    'edge/candidates/opencv-zoo-yolox-s-2022nov.json',
+    'edge/requirements-qualification.txt', *PUBLIC_EXAMPLES,
+    'edge/candidates/opencv-zoo-yolox-s-2022nov.json', 'edge/labels/coco80.json',
     'scripts/run-linux.sh', 'scripts/Start-IntelligentDvr.ps1',
     'Install-Windows.cmd', 'Check-Windows.cmd', 'Start-Windows.cmd',
     'Start-Training-Linux.sh', 'Start-Training-Windows.cmd',
@@ -21,11 +29,21 @@ FIXED = (
 )
 
 
+def public_client_file(name):
+    return (name in {'index.html', 'ollama-lab/offline.html'} or
+            re.fullmatch(r'licenses/[\w-]+-LICENSE\.txt', name) or
+            re.fullmatch(r'assets/[\w.-]+\.(?:js|css|woff2)', name))
+
+
 def collect(root=ROOT):
     files = {name: root / name for name in FIXED}
-    for pattern in ('edge/*.py', 'edge/labels/*.json', 'dist/client/**/*'):
+    for pattern in ('edge/*.py', 'dist/client/**/*'):
         for file in root.glob(pattern):
             if file.is_file():
+                if file.is_relative_to(root / 'dist/client'):
+                    name = file.relative_to(root / 'dist/client').as_posix()
+                    if not public_client_file(name):
+                        raise ValueError('Unexpected client file. Review public/ and rebuild from a clean checkout.')
                 files[file.relative_to(root).as_posix()] = file
     files['START-HERE.md'] = root / 'docs/pc-testing.md'
     if 'dist/client/index.html' not in files or not any(n.startswith('dist/client/assets/') and n.endswith('.js') for n in files):
@@ -34,7 +52,11 @@ def collect(root=ROOT):
         if (file.is_symlink() or not file.is_file() or
                 not file.resolve().is_relative_to(root.resolve())):
             raise ValueError('Unsafe or missing package input: ' + name)
-    return {name: file.read_bytes() for name, file in sorted(files.items())}
+    contents = {name: file.read_bytes() for name, file in sorted(files.items())}
+    for name, expected in PUBLIC_EXAMPLES.items():
+        if hashlib.sha256(contents[name]).hexdigest() != expected:
+            raise ValueError('Refusing to package a changed settings example: ' + name)
+    return contents
 
 
 def build(output, revision, root=ROOT):

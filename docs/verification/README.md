@@ -1,5 +1,9 @@
 # Verification index
 
+[Privacy edits, December 17](privacy-2026-12-17.md) records the original and
+redacted checksums for three files. Historical run hashes describe the
+original copies.
+
 [Live AI capture recovery and freshness, December 4](live-capture-recovery-2026-12-04/README.md)
 records missing/stalled capture states, capture-start timestamps, preserved
 review/restart behavior and focused generated-camera browser verification.

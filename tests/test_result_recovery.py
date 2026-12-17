@@ -82,7 +82,9 @@ class RecoveryTest(unittest.TestCase):
         with self.assertRaises(ValueError): persistence_check(self.root/'state')
         self.assertEqual(state.read_text(), '{broken')
         for mode in (0o755, 0o500):
-            folder = self.root/str(mode); folder.mkdir(mode=mode)
+            folder = self.root/str(mode)
+            folder.mkdir(mode=0o700)
+            folder.chmod(mode)  # mkdir alone lets a private umask erase the invalid permissions.
             with self.assertRaises(ValueError): persistence_check(folder)
             folder.chmod(0o700)
         with self.assertRaises(ValueError): persistence_check(self.root/'missing/child')
@@ -127,7 +129,9 @@ class RecoveryTest(unittest.TestCase):
             artifact.write_bytes(original)
 
     def test_private_paths_symlinks_corrupt_state_and_foreign_contents_refused(self):
-        path = self.root/'unsafe'; path.mkdir(mode=0o755)
+        path = self.root/'unsafe'
+        path.mkdir(mode=0o700)
+        path.chmod(0o755)
         with self.assertRaises(ValueError):ResultStore(path)
         path.chmod(0o700); (path/'foreign.txt').write_text('owner data')
         with self.assertRaises(ValueError):ResultStore(path)

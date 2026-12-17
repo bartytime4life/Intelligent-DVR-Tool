@@ -426,13 +426,41 @@ class PcSetupTest(unittest.TestCase):
         self.assertIn('--only-binary=:all:', calls[0]); self.assertIn('--require-hashes', calls[0])
         self.assertEqual((self.root/'local-feeds.json').read_bytes(), b'owner settings')
         self.assertFalse(any('local_service' in str(c) for c in calls))
-    def test_package_allowlist_excludes_private_data_and_is_reproducible(self):
+    def package_inputs(self):
         for name in builder.FIXED:
+            self.write(name, (builder.ROOT / name).read_bytes())
+        for name in ('edge/pc_setup.py', 'dist/client/index.html', 'dist/client/assets/app.js',
+                     'dist/client/assets/main.css', 'dist/client/assets/font.woff2',
+                     'dist/client/licenses/inter-LICENSE.txt', 'dist/client/ollama-lab/offline.html',
+                     'docs/pc-testing.md'):
             self.write(name)
-        for name in ('edge/pc_setup.py', 'edge/labels/coco80.json', 'dist/client/index.html',
-                     'dist/client/assets/app.js', 'docs/pc-testing.md'):
-            self.write(name)
-        for name in ('local-feeds.json', '.env', 'edge/models/private.onnx', 'recordings/private.mp4', 'edge/private.json'):
+
+    def test_packaging_rejects_changed_settings_and_private_build_output(self):
+        self.package_inputs()
+        archive = self.root / 'test.zip'
+        for name in builder.PUBLIC_EXAMPLES:
+            with self.subTest(name=name):
+                original = (self.root / name).read_bytes()
+                self.write(name, b'{"sources":[{"name":"private-fixture"}]}')
+                with self.assertRaisesRegex(ValueError, 'changed settings') as caught:
+                    builder.build(archive, 'a'*40, self.root)
+                self.assertNotIn('private-fixture', str(caught.exception))
+                self.assertFalse(archive.exists())
+                self.write(name, original)
+        for name in ('local-feeds.json', 'assets/private.mp4', 'licenses/.env', 'people/name.json',
+                     'assets/session.js.map', 'exports/report.html', 'assets/subfolder/secret.js'):
+            with self.subTest(name=name):
+                file = self.write('dist/client/' + name)
+                with self.assertRaisesRegex(ValueError, 'Unexpected client file') as caught:
+                    builder.build(archive, 'a'*40, self.root)
+                self.assertNotIn(name, str(caught.exception))
+                self.assertFalse(archive.exists())
+                file.unlink()
+
+    def test_package_allowlist_excludes_private_data_and_is_reproducible(self):
+        self.package_inputs()
+        for name in ('local-feeds.json', '.env', 'edge/models/private.onnx', 'recordings/private.mp4',
+                     'edge/private.json', 'edge/labels/private.json'):
             self.write(name, b'private')
         first = builder.build(self.root/'first.zip', 'b'*40, self.root)
         second = builder.build(self.root/'second.zip', 'b'*40, self.root)

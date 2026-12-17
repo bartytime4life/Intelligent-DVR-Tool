@@ -3,9 +3,6 @@ dist/
 .venv/
 __pycache__/
 *.pyc
-.env
-.env.*
-!.env.example
 recordings/
 models/
 receipts/
@@ -16,20 +13,114 @@ qualification-preflight*.json
 # Transient documentation capture inputs
 /docs/media/captures/
 
-# Local DVR endpoints and credentials (never commit these)
-local-feeds*.json
-local-recorder*.json
+# Local credentials and private keys
+.env
+.env.*
+!.env.example
+.envrc
+.envrc.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.kdbx
+*.har
+*.pcap
+*.pcapng
+id_rsa
+id_ed25519
+id_ecdsa
+.netrc
+.npmrc.local
+.aws/
+.ssh/
+credentials.json
+secrets.json
+
+# Camera settings, interrupted writes and editor backups
+local-feeds*.json*
+!/edge/local-feeds.example.json
+.local-feeds*.sw?
+local-recorder*.json*
+lan-recorder.json*
+guided-recorder.json*
+xprotect-inventory*.json*
+.dvr-write-*.tmp
+.dvr-import.lock
+.dvr-import-*.part
 .lan-recorder/
 
 # PC test packages and private readiness output
 kit/
 evidence/
-readiness-*.json
-local-analysis/
-.analysis-setup-*/
+readiness*.json
+host-snapshot*.json
+host-with-gpu*.json
 test-results/
+
+# Analysis, enrollment and training can live beside a custom catalog
+local-analysis/
+local-analysis.json
+.analysis-setup-*/
+people/
+trained/
+DVR-analysis-state/
+private-analysis-state/
+job-????????????????????????????????/
+**/diagnostics/service.log*
+*.sqlite3
+*.sqlite3-*
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.onnx
 
 # Private OEM companion settings, manifests and backup recordings
 .backup-library/
 Intelligent-DVR-Backup/
-guided-recorder.json
+
+# Footage copied outside the recording folder
+*.[mM][pP]4
+*.[mM]4[vV]
+*.[mM][oO][vV]
+*.[aA][vV][iI]
+*.[mM][kK][vV]
+*.[wW][eE][bB][mM]
+*.[bB][vV][rR]
+*.[dD][aA][vV]
+*.264
+*.265
+*.[hH]264
+*.[hH]265
+*.[mM][pP][gG]
+*.[mM][pP][eE][gG]
+*.[wW][mM][vV]
+*.[aA][sS][fF]
+
+# Browser downloads, including site plans, review notes and frozen frames
+dvr-*.json
+dvr-*.csv
+dvr-*.html
+dvr-*.pdf
+facility-frame-*.png
+facility-image-diagnostics*.json
+facility-planar-calibration*.json
+training-calibration-*.json
+training-check-*.json
+*-timing.json
+
+# Private copies of the field worksheets. Keep the blank templates visible.
+Cameras*.csv
+Measurements*.csv
+Opportunity-ledger*.csv
+Faults*.csv
+Field-checks*.csv
+Intelligent-DVR-PR138-Recovery-Worksheet*.xlsx
+!/docs/verification/five-camera-pilot/capture-recovery/Intelligent-DVR-PR138-Recovery-Worksheet.xlsx
+!/docs/verification/five-camera-pilot/Cameras.csv
+!/docs/verification/five-camera-pilot/Measurements.csv
+!/docs/verification/five-camera-pilot/Opportunity-ledger.csv
+!/docs/verification/five-camera-pilot/Faults.csv
+!/docs/verification/xprotect/Field-checks.csv

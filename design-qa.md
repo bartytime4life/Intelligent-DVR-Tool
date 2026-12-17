@@ -20,9 +20,8 @@ photorealistic scene and should not be described as one.
 
 ## Evidence and normalization
 
-- Original source visual truth:
-  `/home/bartytime/Documents/ChatGPT/Intelligent-DVR-Tool/generated_images/exec-6c8e031b-a41a-4e7c-b3c3-c9ce973b986b.png`.
-  A same-dimension JPEG copy is [facility-concept.jpg](docs/qa/facility-concept.jpg).
+- The original concept is preserved here as a same-dimension JPEG,
+  [facility-concept.jpg](docs/qa/facility-concept.jpg).
 - Browser implementation: `http://127.0.0.1:4176/#facility`.
 - Final screenshot: [facility-desktop.jpg](docs/qa/facility-desktop.jpg).
 - Full-view joint comparison: [facility-comparison.jpg](docs/qa/facility-comparison.jpg).
