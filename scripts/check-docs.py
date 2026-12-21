@@ -199,18 +199,19 @@ def check():
     try:
         refreshed['check']()
         refresh_root = ROOT / 'docs/media/engineering-visuals-2026-12-21'
-        concept = json.loads((refresh_root / 'concept-manifest.json').read_text(encoding='utf-8'))
-        art = (refresh_root / 'overview.png').read_bytes()
-        if (concept.get('path') != 'docs/media/engineering-visuals-2026-12-21/overview.png'
-                or concept.get('kind') != 'ai-concept-illustration'
-                or concept.get('actualApplicationScreenshot') is not False
-                or concept.get('realCameraFootage') is not False
-                or concept.get('bytes') != len(art) or len(art) > 2_000_000
-                or concept.get('sha256') != hashlib.sha256(art).hexdigest()
-                or not art.startswith(b'\x89PNG\r\n\x1a\n')
-                or concept.get('width') != int.from_bytes(art[16:20], 'big')
-                or concept.get('height') != int.from_bytes(art[20:24], 'big')):
-            errors.append('Current conceptual artwork provenance/budget mismatch')
+        for image_name, manifest_name, budget in [('overview.png', 'concept-manifest.json', 2_000_000), ('key-art.png', 'key-art-manifest.json', 4_000_000)]:
+            concept = json.loads((refresh_root / manifest_name).read_text(encoding='utf-8'))
+            art = (refresh_root / image_name).read_bytes()
+            if (concept.get('path') != 'docs/media/engineering-visuals-2026-12-21/' + image_name
+                    or concept.get('kind') != 'ai-concept-illustration'
+                    or concept.get('actualApplicationScreenshot') is not False
+                    or concept.get('realCameraFootage') is not False
+                    or concept.get('bytes') != len(art) or len(art) > budget
+                    or concept.get('sha256') != hashlib.sha256(art).hexdigest()
+                    or not art.startswith(b'\x89PNG\r\n\x1a\n')
+                    or concept.get('width') != int.from_bytes(art[16:20], 'big')
+                    or concept.get('height') != int.from_bytes(art[20:24], 'big')):
+                errors.append('Current conceptual artwork provenance/budget mismatch')
         preserved = json.loads((refresh_root / 'preserved-assets.json').read_text(encoding='utf-8'))
         seen = set()
         for entry in preserved['assets']:

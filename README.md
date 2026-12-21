@@ -2,7 +2,7 @@
 
 **[Engineering manual](docs/engineering-manual.md)** — architecture, contracts, measurement, operations and verification.
 
-![Intelligent DVR: see the moment, understand the movement. Conceptual signal artwork, not live telemetry.](docs/media/visual-experience-2026-12-21/hero.svg)
+![Cinematic concept art: a synthetic moving figure, layered video frames, architectural cutaway and exploded camera optics.](docs/media/engineering-visuals-2026-12-21/key-art.png)
 
 # Your local vision workspace
 
@@ -25,7 +25,7 @@ Kinescope brings twelve joint paths, side-specific wrist intervals, frame timing
 
 > **You stay in control.** Camera connections, recording and inference require explicit actions. Image movement is not identity, intent or emotion. Physical-device accuracy and 100-camera capacity remain unqualified; field acceptance stays **HOLD**.
 
-The cover is lightweight vector artwork with a four-second introduction and a reduced-motion fallback. It is not an application screenshot or live activity display. The workspace gallery below retains its capture dates. [Visual design and provenance](docs/visual-experience.md).
+The cover is conceptual artwork with a synthetic figure and illustrative motion trails—not real footage, measured tracks or a demonstration of 3D reconstruction. [Artwork and provenance](docs/media-refresh.md). The [animated signal illustration](docs/media/visual-experience-2026-12-21/hero.svg) remains available separately.
 
 **Dated acceptance checkpoint — December 1, 2026:** [PR #130](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/130)
 is merged at [`f5eea9bb`](https://github.com/bartytime4life/Intelligent-DVR-Tool/commit/f5eea9bbb3a4a887dea3fe049b69afdd94e22a31),

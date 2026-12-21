@@ -1,0 +1,15 @@
+{
+  "schema": "intelligent-dvr.concept-art.v1",
+  "date": "2026-12-21",
+  "path": "docs/media/engineering-visuals-2026-12-21/key-art.png",
+  "kind": "ai-concept-illustration",
+  "realCameraFootage": false,
+  "actualApplicationScreenshot": false,
+  "width": 1774,
+  "height": 887,
+  "bytes": 2100023,
+  "sha256": "9e6734b2c275d869feb8343201925a6ee3e68019204e9f6d2350217b5a99322b",
+  "generator": "ImageGen",
+  "subject": "Synthetic mannequin, illustrative motion trails, architectural cutaway, film frames and exploded optics",
+  "limitations": "Conceptual artwork, not real footage, measured tracks, actual camera design or demonstrated 3D reconstruction."
+}
