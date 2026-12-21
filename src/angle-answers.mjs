@@ -1,4 +1,4 @@
-import { answer, restrictedQuestion, timedAnswer } from './kinescope.mjs';
+import { answer, restrictedQuestion, timedAnswer, wristSide } from './kinescope.mjs';
 import { coverage, target } from './angle-review.mjs';
 
 const sec = t => t.toFixed(2) + 's';
@@ -14,6 +14,8 @@ export function compareAngles(views, question, now) {
   if (times.length > 1 || /\d/.test(times.length ? q.replace(times[0][0],'') : q))
     return result('Ask about one time on A, for example “What happened at 4.5s?”');
   const master = views[0];
+  const side=wristSide(q);
+  const wrist=side ? side+' wrist' : 'wrist';
   const point = times.length ? Number(times[0][1]) : /\b(now|here|current|moment|frame|this time)\b/.test(q) ? now : null;
   const spans = /coverage|available|angles?|cameras?|footage/.test(q);
   const movement = /mouth|lip|wrist|arm|hand|overlap|posture|reach|travel|walk|direction|transition|gesture|mov|happen|summary|stand|sit/.test(q);
@@ -31,12 +33,12 @@ export function compareAngles(views, question, now) {
     if (point !== null) {
       const local = target(point,v.duration,v.offset,v.ranges);
       if (local === null) return row('No seekable footage at this time.');
-      const measurement = v.data && timedAnswer(v.data,'at '+local.toFixed(7)+'s');
+      const measurement = v.data && timedAnswer(v.data,wrist+' at '+local.toFixed(7)+'s');
       return row(measurement?.text || 'Footage available. No movement metadata.',[link(point,local)]);
     }
     if (spans && !movement) return row(sec(span.start)+' – '+sec(span.end)+' on A. Estimated span only.');
     if (!v.data) return row('No movement metadata attached.');
-    const topic = /overlap|together/.test(q) ? 'overlap' : /hand|wrist/.test(q) ? 'wrist'
+    const topic = /overlap|together/.test(q) ? 'overlap' : /hand|wrist/.test(q) ? wrist
       : /mouth|lip/.test(q) ? 'mouth' : /reach|travel|walk|direction|transition|posture|sit|stand|arm|gesture/.test(q) ? q : 'summary';
     const response = answer(v.data,topic);
     const windows = topic === 'summary' ? [...v.data.mouth,...v.data.arm].sort((a,b)=>a[0]-b[0]) : response.ranges;

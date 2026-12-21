@@ -69,3 +69,8 @@ test('first common sample inside a partially covered movement is playable',()=>{
   const partial = [views[0],{...views[1],offset:.75}];
   assert.deepEqual(compareAngles(partial,'Wrist').rows[1].links,[{time:0,local:.75}]);
 });
+test('linked wrist replay respects the requested side',()=>{
+  const linked=[views[0],{...views[1],data:{...data,sides:{left:data.arm,right:[]}}}];
+  assert.deepEqual(compareAngles(linked,'Left wrist').rows[1].links,[{time:1.5,local:.5}]);
+  assert.deepEqual(compareAngles(linked,'Right wrist').rows[1].links,[]);
+});

@@ -1,0 +1,12 @@
+.ks-review .motion-lab{background:#0b1924;border:1px solid #315365;border-radius:12px;padding:14px;margin:12px 0}
+.motion-lab summary{cursor:pointer;color:#70edd5;font-weight:650}
+.motion-lab summary span{display:inline-block;font-size:13px;color:#b6cbd9;margin-left:8px}
+.motion-lab .ml-controls,.motion-lab .ml-stats{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.motion-lab select{background:#152d3e;color:#e7f7ff;border:1px solid #43647a;border-radius:8px;padding:10px;font:inherit;max-width:100%}
+.ks-review .motion-lab button[aria-pressed=true]{background:#11473f;border-color:#63e2c7;color:#9cffea}
+.ks-review .motion-lab button:disabled{opacity:.5;cursor:default}
+.ks-review .motion-lab .ml-field{height:clamp(180px,32vh,360px);max-height:none;background-color:#061019;background-image:linear-gradient(#17304470 1px,transparent 1px),linear-gradient(90deg,#17304470 1px,transparent 1px);background-size:24px 24px}
+.ks-review .motion-lab input[type=range]{padding:0;flex:1 1 90px;accent-color:#63e2c7}
+.motion-lab output,.motion-lab .ml-stats{font-variant-numeric:tabular-nums}
+.motion-lab .ml-stats span{flex:1 1 90px;color:#abc2d3;font-size:13px}
+.ks-review .motion-lab .ml-stats b{display:block;font-size:17px}

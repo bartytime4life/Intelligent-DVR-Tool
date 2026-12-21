@@ -19,7 +19,13 @@ Open the local DVR on localhost or 127.0.0.1. Use a continuous clip of a single 
 
 The local installation includes MediaPipe Holistic 0.5.1675471629 (Apache-2.0). Refresh dependencies with `npm ci` after updating a source checkout. The build includes roughly 37 MB of additional model and runtime files. The browser loads the selected runtime from the local app on demand. WebGL and WebAssembly are required. Each dimension must be between 64 and 4096 pixels. Review stays in memory. The browser decodes a separate muted copy from the same local file URL. This workflow starts no camera and uploads no video.
 
-The processor requests 12 samples per second on the browser media clock. Repeated frames and inaccurate seeks can affect measurements. The processor requires three consecutive usable mouth estimates or three consecutive shoulder pairs more than 50 pixels apart. It filters each channel separately. The count shows retained samples. False detections remain possible, including in empty scenes. Check the source video before interpreting results. Compare the displayed fingerprint prefix with the original file. Missing landmarks stay unknown. The processor makes no speech guesses and withholds travel and posture changes because camera stability is unknown.
+The processor requests 12 samples per second on the browser media clock. Local measurement checks browser presentation timestamps. Missing, non-increasing or displaced timestamps (over one sample from the requested time) stop the job. Replay uses the 12 Hz grid, so it can differ from presentation time by up to one sample. Distinct timestamps can still contain identical imagery. Keep this tab visible. Older imports lack this local check.
+
+New wrist intervals require three consecutive above-threshold samples on the same side. Overlapping qualifying intervals count once in the combined timeline. Legacy files retain their combined signal. Side labels follow model anatomy and can be reversed by mirrors or pose errors.
+
+Brightness and detail show the fraction of frames with at least 60% of thumbnail luminance values between 15 and 240 exclusive and mean horizontal difference of at least 3. Sparse block matches on the outer quarters flag possible camera motion when over 20% move. Fewer than six matches gives unknown. Foreground movement, low texture and compression affect these heuristics. They never qualify a fixed camera or measure model accuracy.
+
+The processor requires three consecutive usable mouth estimates or three consecutive shoulder pairs more than 50 pixels apart. It filters each channel separately. The count shows retained samples. False detections remain possible, including in empty scenes. Check the source video before interpreting results. Compare the displayed fingerprint prefix with the original file. Missing landmarks stay unknown. The processor makes no speech guesses and withholds travel and posture changes because camera stability is unknown.
 
 ### Use an existing export
 
@@ -36,3 +42,13 @@ The comparison uses local rules. It does not send questions to Ollama or combine
 ## Camera-free check
 
 Use staggered renders of a generated scene with a common visible cue. Verify the example above before, inside and after the overlap. Try adding A twice, jumping to a sample, removing a playing angle and clearing permission. Confirm that the main video remains usable and no extra angles return on re-entry. Repeat at a narrow viewport. This checks the workflow only. Field acceptance remains on hold.
+
+## Motion Lab
+
+Open **Motion Lab** in the reference clip's Kinescope review after measuring movement or attaching a matching pose export. Choose a side and joint. Drag the slider or use the sample buttons. The gray skeleton shows current estimates. The mint trail ends at the selected joint and stops at missing measurements. Choose **Show DVR sample** to review the nearest matched frame. The diagram is a schematic, not enhanced footage.
+
+- Visibility counts usable joint samples across the clip. Path sums adjacent visible steps only. Speed divides the latest step by elapsed presentation time. Image pixels include camera motion, perspective and pose noise. Missing data is unknown. No physical speed, identity or intent is inferred.
+- Local measurements show sparse optical flow from the preceding sample. The grid uses 7 × 7 luminance blocks every 12 pixels on a thumbnail with a 160-pixel long edge. Search extends four pixels in each direction. Ambiguous and poorly matched blocks drop out. Amber dots mark moving vector ends. A lack of vectors can mean low texture or excessive displacement. The field describes image motion independently of joint estimates.
+- Select a wrist interval to inspect its start or ask “When did the left wrist lift?” in the reference or linked review. Intervals use the nominal grid. Earlier combined-only exports cannot attribute a lift to a side. Presentation times and optical flow stay in local review memory and are unavailable on import.
+
+For a manual check use a permitted short single-person recording with one wrist lifted and then the other. Compare both sides, scrub across an occlusion, hide flow and replay a linked sample. Clear metadata to discard results. Test again with camera movement and low light. Verify against the original clip before relying on a reading.

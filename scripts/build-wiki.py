@@ -29,6 +29,8 @@ PAGES = {
     'docs/live-detection.md': 'Live-AI-and-tracking',
     'docs/live-gpu.md': 'Live-GPU',
     'docs/recording-workflow.md': 'Recording-workflow',
+    'docs/kinescope.md': 'Kinescope',
+    'docs/multi-angle-review.md': 'Multi-angle-review',
     'docs/local-analysis-service.md': 'Local-analysis-service',
     'docs/recording-recognition.md': 'Recognition-details',
     'docs/recording-coverage.md': 'Recording-coverage',
@@ -85,7 +87,7 @@ PAGES = {
 GROUPS = {
     'Start here': ['Home', 'Visual-handbook', 'Guide-index', 'Getting-started', 'Visual-atlas', 'Product-status'],
     'Install and recover': ['Mac-setup', 'PC-testing', 'Linux-setup', 'Windows-setup', 'Troubleshooting'],
-    'Connect, analyze, review': ['Camera-sources', 'Public-webcams', 'Live-AI-and-tracking', 'Live-GPU', 'Recording-workflow', 'Local-analysis-service', 'Recognition-details', 'Recording-coverage', 'LAN-recording', 'OEM-backup', 'Milestone-XProtect', 'OEM-field-acceptance', 'Review-and-events', 'Zones'],
+    'Connect, analyze, review': ['Camera-sources', 'Public-webcams', 'Live-AI-and-tracking', 'Live-GPU', 'Recording-workflow', 'Kinescope', 'Multi-angle-review', 'Local-analysis-service', 'Recognition-details', 'Recording-coverage', 'LAN-recording', 'OEM-backup', 'Milestone-XProtect', 'OEM-field-acceptance', 'Review-and-events', 'Zones'],
     'Train': ['Guided-training', 'Person-enrollment', 'Enhancement-comparison'],
     'Plan the facility': ['Facility-planning', 'Saved-facilities', 'Maps-and-shapes', 'Facility-setup-reliability', 'Local-map-services', 'Facility-study-kit', 'Image-diagnostics', 'Planar-calibration'],
     'Plan and qualify the machine': ['Resource-controls', 'Hardware-guide', 'GPU-planning', '100-camera-plan', 'Field-acceptance', 'Offline-evaluation', 'Tracking-evaluation', 'Offline-qualification', 'Pilot-scope'],

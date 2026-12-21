@@ -17,7 +17,7 @@ export function measure(result, width, height, index) {
   const distance = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
   const body = joints.map(i=>point(result.poseLandmarks?.[i]));
   const face = result.faceLandmarks?.map(point);
-  const sample = { t:index/12, gap:null, tilt:null, wrist:null };
+  const sample = { t:index/12, gap:null, tilt:null, wrist:null, left:null, right:null };
   if ([61,291,13,14,78,308,33,263,82,87,312,317].every(i=>face?.[i])) {
     const mouth = distance(face[61],face[291]), eyes = distance(face[33],face[263]);
     const gap = distance(face[13],face[14])/mouth;
@@ -30,9 +30,12 @@ export function measure(result, width, height, index) {
   if (span > 50) for (const side of [0,1]) {
     if (!body[side+2] || !body[side+4]) continue;
     const wrist = (body[side][1]-body[side+4][1])/span;
-    if (Math.abs(wrist)<=15) sample.wrist = Math.max(sample.wrist ?? -Infinity,wrist);
+    if (Math.abs(wrist)<=15) {
+      sample[side?'right':'left'] = wrist;
+      sample.wrist = Math.max(sample.wrist ?? -Infinity,wrist);
+    }
   }
-  return { sample, points:body.map(p=>p && p.map(Math.round)) };
+  return { sample, points:body.map(p=>p && p.map((v,i)=>Math.min(Math.round(v),(i?height:width)-1))) };
 }
 
 export function finishMeasurements({hash,duration,width,height,rows}) {
@@ -53,7 +56,8 @@ export function finishMeasurements({hash,duration,width,height,rows}) {
     reviewRequired:true, model:modelName, durationSeconds:duration, visualSpeechGuess:null,
     samples:rows.map(({sample},i)=>({
       t:sample.t, gap:face[i]?sample.gap:null, tilt:face[i]?sample.tilt:null,
-      wrist:body[i]?sample.wrist:null
+      wrist:body[i]?sample.wrist:null,
+      left:body[i]?sample.left:null, right:body[i]?sample.right:null
     })),
     pose:{schema:'kinescope.pose.v1', fixedCamera:false, width,height,points:rows.map((r,i)=>body[i]?r.points:Array(12).fill(null))}
   };

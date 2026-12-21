@@ -1,3 +1,4 @@
+import { checkFrame, presented, inspector, quality } from './frame-quality.mjs';
 import { measure, sampleCount, finishMeasurements } from './measurements.mjs';
 import { target } from './angle-review.mjs';
 import { onLocalDvr } from './ollama.mjs';
@@ -59,12 +60,15 @@ export async function analyze({url,hash,duration,signal,progress}) {
   frame.title = 'Local movement processor';
   document.body.append(frame);
   const doc = frame.contentDocument;
-  const video = doc.createElement('video');
+  const video = document.createElement('video');
   video.muted = true;
   video.playsInline = true;
   video.preload = 'auto';
   try {
-    await waitFor(signal,video,'loadeddata',()=>{video.src=url;});
+    const [first] = await Promise.all([
+      presented(video,signal,()=>{}),
+      waitFor(signal,video,'loadeddata',()=>{video.src=url;})
+    ]);
     const {videoWidth:width, videoHeight:height} = video;
     if (video.duration !== duration || Math.min(width,height)<64 || Math.max(width,height)>4096)
       throw new Error('Use the original video with dimensions between 64 and 4096 pixels.');
@@ -75,20 +79,37 @@ export async function analyze({url,hash,duration,signal,progress}) {
     model.setOptions({staticImageMode:true, modelComplexity:1, smoothLandmarks:false, minDetectionConfidence:.55});
     let output;
     model.onResults(result=>{output=result;});
-    const rows = [];
+    // Keep the MediaPipe image in its own realm so it recognizes the canvas dimensions.
+    const image=doc.createElement("canvas");
+    image.width=width;
+    image.height=height;
+    const context=image.getContext("2d");
+    const inspect=inspector(width,height);
+    const rows = [], frames=[];
+    let previous=-Infinity;
     for (let i=0;i<count;i++) {
       const t=i/12;
       if (target(t,duration,0,video.seekable)===null) throw new Error('This recording has a gap. Choose a continuous clip.');
-      if (i) await waitFor(signal,video,'seeked',()=>{video.currentTime=t;});
+      // Presentation and seek completion may arrive in either order.
+      const pts=i ? (await Promise.all([
+        presented(video,signal,()=>{}),
+        waitFor(signal,video,'seeked',()=>{video.currentTime=t;})
+      ]))[0] : first;
+      previous=checkFrame(pts,t,previous);
+      context.drawImage(video,0,0);
+      frames.push({pts,...inspect(image)});
       if (video.readyState<2 || Math.abs(video.currentTime-t)>.01) throw new Error('Frame unavailable.');
       output = null;
-      await bounded(signal,()=>model.send({image:video}));
+      await bounded(signal,()=>model.send({image}));
       if (!output) throw new Error('No model output.');
       rows.push(measure(output,width,height,i));
       progress(i+1,count);
     }
     signal.throwIfAborted();
-    return finishMeasurements({hash,duration,width,height,rows});
+    const data=finishMeasurements({hash,duration,width,height,rows});
+    data.generated.frames=frames;
+    data.generated.quality=quality(frames);
+    return data;
   } finally {
     video.onerror = null;
     video.removeAttribute('src');

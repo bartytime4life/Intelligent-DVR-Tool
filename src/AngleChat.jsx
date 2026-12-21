@@ -1,4 +1,4 @@
-import MeasureClip from './MeasureClip.jsx';
+import MeasureClip, {QualityReadout} from './MeasureClip.jsx';
 import React, { useRef, useState } from 'react';
 import { maxBytes, readKinescope } from './kinescope.mjs';
 import { compareAngles } from './angle-answers.mjs';
@@ -18,8 +18,8 @@ export function AngleAttachment({ clip, update }) {
       const data = readKinescope(await file.text(),clip.hash,clip.duration);
       if (id !== ticket.current) return;
       // No secondary speech guesses in the wall or its chat.
-      const { samples, mouth, arm, overlap, motion, duration } = data;
-      update({ data:{ samples, mouth, arm, overlap, motion, duration } });
+      const { samples, mouth, arm, overlap, sides, motion, duration } = data;
+      update({ data:{ samples, mouth, arm, overlap, sides, motion, duration } });
       setNotice('');
     } catch (err) {
       if (id === ticket.current) setNotice(err instanceof DOMException ? 'Cannot read file.' : err.message);
@@ -29,6 +29,7 @@ export function AngleAttachment({ clip, update }) {
     {!clip.data && <MeasureClip id={clip.id} player={clip.video} hash={clip.hash} duration={clip.duration}
       onResult={data=>{ticket.current++;setNotice('');update({data});}}/>}
     {clip.data?.generated && <p>Measured locally · {clip.data.generated.usable}/{clip.data.samples.length} samples with landmarks · SHA-256 {clip.hash.slice(0,12)}…</p>}
+    {clip.data && <QualityReadout data={clip.data}/>}
     {clip.data ? <button type="button" onClick={()=>update({data:null})}>Clear {clip.id} measurements</button> :
       <label>Optional · {clip.id} movement export
         <input type="file" accept=".json" aria-label={'Attach movement metadata for '+clip.id} onChange={attach}/>
