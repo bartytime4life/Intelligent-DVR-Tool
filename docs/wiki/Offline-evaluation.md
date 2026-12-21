@@ -79,6 +79,10 @@ Regenerate identical fixture inputs in a new directory with:
 PYTHONPATH=. python3 tests/evaluation_fixtures.py /tmp/new-dvr-fixture
 ```
 
+## Import existing annotations
+
+The [COCO-format frame importer](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/COCO-annotation-import) converts reviewed, exhaustive frame labels into a new source-bound manifest. It rejects unsupported crowd/ignore annotations and retains input hashes and rights references. It does not implement official COCO AP or infer image-to-recording correspondence.
+
 ## Prepare approved local recordings
 
 1. Obtain permission to process the recordings and document source rights,
