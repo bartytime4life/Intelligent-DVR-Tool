@@ -17,6 +17,15 @@ PUBLIC_EXAMPLES = {
     'edge/rules.example.json': '1bcb777f5d4a6c0b888bcfc1aa413993576dd353359096c7a31d3da20300515a',
     'edge/lan-recorder.example.json': '5a276e5a25ab32aa435b66b0bd611e7ecb0bc1b73396ca7efcc9f7ac1aab8aff',
 }
+# Vite output from the pinned @mediapipe/holistic 0.5.1675471629.
+# Recheck bytes against the dependency when updating the model or build tool.
+MODEL_ASSETS = {
+    'assets/holistic-D0wKlRRG.binarypb': '734d540f71eba9cb9cc6989a61219c2449cd3af0c2c857956db94281a5dcfe08',
+    'assets/holistic_solution_packed_assets-55xj5o7O.data': '743ef881d77fb8fb8e831bd49e72e97c2ad5560803c76617157ccfcfebc5ca9d',
+    'assets/holistic_solution_simd_wasm_bin-B_L-Kc7R.wasm': '8c38692bf8150f7e6c109214454b14c4edcb3601086b9ee05c72e75f31c9c358',
+    'assets/holistic_solution_wasm_bin-Dg2FaDUX.wasm': '699c24ebf82290397373bd4bc150913edc91e2fccbf2b88a6f4cc5a6eef75b02',
+    'assets/pose_landmark_full-Di2o0fF3.tflite': 'e9a5c5cb17f736fafd4c2ec1da3b3d331d6edbe8a0d32395855aeb2cdfd64b9f',
+}
 FIXED = (
     'docs/oem-backup.md', 'docs/oem-field-acceptance.md',
     'edge/requirements-live-cuda.txt', 'docs/live-gpu.md',
@@ -30,7 +39,7 @@ FIXED = (
 
 
 def public_client_file(name):
-    return (name in {'index.html', 'ollama-lab/offline.html'} or
+    return (name in MODEL_ASSETS or name in {'index.html', 'ollama-lab/offline.html'} or
             re.fullmatch(r'licenses/[\w-]+-LICENSE\.txt', name) or
             re.fullmatch(r'assets/[\w.-]+\.(?:js|css|woff2)', name))
 
@@ -56,6 +65,10 @@ def collect(root=ROOT):
     for name, expected in PUBLIC_EXAMPLES.items():
         if hashlib.sha256(contents[name]).hexdigest() != expected:
             raise ValueError('Refusing to package a changed settings example: ' + name)
+    for name, expected in MODEL_ASSETS.items():
+        payload = contents.get('dist/client/' + name)
+        if payload is not None and hashlib.sha256(payload).hexdigest() != expected:
+            raise ValueError('Unexpected movement model contents: ' + name)
     return contents
 
 
