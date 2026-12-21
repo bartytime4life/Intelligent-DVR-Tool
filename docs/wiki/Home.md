@@ -21,6 +21,10 @@ task instructions and the [repository overview](https://github.com/bartytime4lif
 
 [Research and real-data plan](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Research-and-real-data) connects each project track to primary sources, dataset access and licensing checks, independent labels, reproducible metrics and the next implementation steps.
 
+[Run the autonomous work-plan demonstration](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Autonomous-work-demo) to turn a bounded
+evaluation plan into executed tracking tests, checked metrics and an interactive
+evidence report with one command.
+
 ## Explore the system
 
 | Chapter | Engineering questions | Key references |

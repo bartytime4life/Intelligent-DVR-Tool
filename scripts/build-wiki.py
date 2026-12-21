@@ -14,6 +14,7 @@ BASE = 'https://github.com/bartytime4life/Intelligent-DVR-Tool'
 WIKI_RAW = 'https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/'
 PAGES = {
     'docs/engineering-manual.md': 'Home',
+    'docs/autonomous-demo.md': 'Autonomous-work-demo',
     'docs/research-and-real-data.md': 'Research-and-real-data',
     'README.md': 'Repository-overview',
     'docs/visual-experience.md': 'Visual-experience',
@@ -100,7 +101,7 @@ PAGES = {
 }
 GROUPS = {
     'Start here': ['Home', 'Repository-overview', 'Visual-experience', 'Current-visual-guide', 'Visual-handbook', 'Guide-index', 'Getting-started', 'Visual-atlas', 'Product-status'],
-    'Engineering manual': ['Research-and-real-data', 'Engineering-architecture', 'Engineering-contracts', 'Engineering-motion', 'Engineering-geometry', 'Engineering-operations', 'Engineering-verification'],
+    'Engineering manual': ['Research-and-real-data', 'Autonomous-work-demo', 'Engineering-architecture', 'Engineering-contracts', 'Engineering-motion', 'Engineering-geometry', 'Engineering-operations', 'Engineering-verification'],
     'Install and recover': ['Mac-setup', 'PC-testing', 'Linux-setup', 'Windows-setup', 'Troubleshooting'],
     'Connect, analyze, review': ['Camera-sources', 'Public-webcams', 'Live-AI-and-tracking', 'Live-GPU', 'Recording-workflow', 'Kinescope', 'Multi-angle-review', 'Local-analysis-service', 'Recognition-details', 'Recording-coverage', 'LAN-recording', 'OEM-backup', 'Milestone-XProtect', 'OEM-field-acceptance', 'Review-and-events', 'Zones'],
     'Train': ['Guided-training', 'Person-enrollment', 'Enhancement-comparison'],

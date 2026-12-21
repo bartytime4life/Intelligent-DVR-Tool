@@ -12,6 +12,10 @@
 
 </div>
 
+**New here? [Try the guided work demo](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Autonomous-work-demo#desktop-starter).**
+Open `DVR-Demo.py` with your project Python environment, check setup, run the
+generated examples, and explore the saved results. No camera is needed.
+
 | Watch & capture | Investigate movement | Build the space |
 | --- | --- | --- |
 | Explicit webcam and authorized DVR previews. Local detection and short-lived tracks. | Source-matched recordings, joint trails, sparse optical flow and linked-angle review. | Editable buildings, floors, rooms and camera plans, with estimated coverage. |

@@ -1,5 +1,7 @@
 # Prototype Instructions
 
+Owner accessibility direction (2026-12-21): make autonomous work understandable at every experience level. Lead with a guided first action, explain measured outcomes in plain language, disclose technical details progressively, preserve keyboard controls and visible failure recovery, and keep replay distinct from executing new work.
+
 Owner visual direction (2026-12-21): enrich the app and GitHub presentation with a cohesive cinematic navy/teal visual identity, animated signal artwork, layered panels and clear interaction feedback. Preserve explicit operational starts and the existing workflows. Decorative graphics must be identified as artwork, never activity or measurement evidence. Respect reduced motion, expose a pause control and stop decoration on hidden pages. Keep video, detections and measured values free of decorative animation.
 
 Owner selected the dark monitoring-wall concept (option 1) with additional polish on 2026-10-24. Preserve the central 2x2 camera wall, compact right review queue, bottom source strip, teal selected states and restrained amber review actions. Keep synthetic camera imagery and simulated playback explicit. Never claim live connectivity, actual recognition quality or measured latency without qualified evidence. Keep imported offline observations separate from generated sample imagery. No subscriptions or paid inference are part of this implementation.
