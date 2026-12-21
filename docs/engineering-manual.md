@@ -1,8 +1,8 @@
 # Intelligent DVR · Engineering manual
 
-![Intelligent DVR: see the moment, understand the movement. Navy and teal conceptual signal artwork.](media/visual-experience-2026-12-21/hero.svg)
+![Conceptual facility and business security premises with office, warehouse, cameras and a local review workstation.](media/business-security-2026-12-21/facility-security.png)
 
-*Original signal artwork; not live telemetry, a screenshot or measurement evidence.*
+*AI-generated fictional premises, not an installed site or application screenshot.*
 
 **ARCHITECTURE → CONTRACTS → MEASUREMENT → OPERATION → VERIFICATION**
 
@@ -16,6 +16,19 @@ task instructions and the [repository overview](../README.md) for project setup.
 > below includes the motion-range and visual-experience work. Check the source
 > revision before comparing an installed build. Camera accuracy, sustained
 > operation and the 100-camera target require separate acceptance evidence.
+
+## Facility security and observation intelligence
+
+![Concept panels for observations, body motion, experimental visual speech and item/zone review.](media/business-security-2026-12-21/observation-features.png)
+
+*Concept artwork, not live detections or measured analysis.* The product combines
+[facility planning](facility-builder.md), [source-matched observations](review-and-events.md),
+[motion review](multi-angle-review.md) and [image-zone rules](zones.md).
+[Lip movement and optional visual speech](kinescope.md) remain experimental;
+candidate words are unverified and do not establish what a person said.
+Objects in unexpected places need human interpretation: configured class-presence
+rules are not a general misplaced-item or abandoned-object detector.
+See the [actual dated interface gallery](visual-atlas.md) for product controls.
 
 ## Research with real data
 

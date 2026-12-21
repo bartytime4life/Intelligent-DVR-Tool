@@ -2,11 +2,11 @@
 
 **[Engineering manual](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Home)** — architecture, contracts, measurement, operations and verification.
 
-![Cinematic concept art: a synthetic moving figure, layered video frames, architectural cutaway and exploded camera optics.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/engineering-visuals-2026-12-21/key-art.png)
+![Concept artwork of a fictional office and warehouse, reception, loading bay, planned security cameras and local review workstation.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/business-security-2026-12-21/facility-security.png)
 
-# Your local vision workspace
+# Facility security. A closer look at every observation.
 
-**Connect deliberately. Explore movement. Review the evidence. Plan the space.**
+**Plan the premises. Watch authorized sources. Explore movement. Review what matters.**
 
 [Start on Windows or Linux](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/PC-testing) · [Start on Mac](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Mac-setup) · [Visual handbook](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-handbook) · [All guides](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Guide-index)
 
@@ -16,20 +16,46 @@
 Open `DVR-Demo.py` with your project Python environment, check setup, run the
 generated examples, and explore the saved results. No camera is needed.
 
-| Watch & capture | Investigate movement | Build the space |
+## See the premises. Understand the moment.
+
+Local video tools for businesses and facility teams: plan rooms and camera positions,
+inspect recordings, review observations and preserve the supporting evidence.
+Movement analysis and experimental visual speech live alongside that core workflow.
+
+![Four concept panels: an observation bookmarked for review, a synthetic body-motion trail, experimental visual speech, and a carton in a zone presented as a question for human review.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/business-security-2026-12-21/observation-features.png)
+
+*Both banners are AI-generated concept artwork. They illustrate intended uses,
+not actual application screens, live detections or verified business deployments.*
+
+| What you want to inspect | Product path | What it actually provides |
 | --- | --- | --- |
-| Explicit webcam and authorized DVR previews. Local detection and short-lived tracks. | Source-matched recordings, joint trails, sparse optical flow and linked-angle review. | Editable buildings, floors, rooms and camera plans, with estimated coverage. |
-| [Camera workspace →](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Camera-sources) | [Explore Kinescope →](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Multi-angle-review#motion-lab) | [Facility Studio →](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Facility-planning) |
+| **The building and camera plan** | [Facility Studio](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Facility-planning) | Editable buildings, floors, rooms, camera positions and estimated coverage. |
+| **An observation worth revisiting** | [Recognition → Events](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Review-and-events) | Source-matched observations, review notes, explicit confirm/dismiss and export. |
+| **Body motion and movement timing** | [Motion Lab and linked angles](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Multi-angle-review#motion-lab) | Joint paths, wrist intervals, sparse optical flow and opt-in projected body angles; no intent or emotion inference. |
+| **Lip movement / visual speech** | [Kinescope review](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Kinescope) · [optional adapter](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/tools/kinescope/README.md) | Mouth measurements and a separately revealed, unverified whole-clip speech candidate. Experimental; not reliable transcription or evidence of spoken words. |
+| **Items that seem out of place** | [Objects and image zones](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Zones) | Supported-class detections and configured class-presence rules help a reviewer inspect a region. General misplaced, abandoned or missing-item recognition is not implemented or qualified. |
+| **Existing DVR recordings** | [DVR Companion](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/OEM-backup) · [XProtect guide](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Milestone-XProtect) | Separate verified copies of finished files, optional local analysis and deliberate review. Specific devices still need acceptance. |
 
-### From footage to a reviewable moment
+### Inside the product
 
-**01 · Connect or import** → **02 · Analyze locally** → **03 · Explore the timeline** → **04 · Review and export**
+These are **actual, dated interface captures**, not generated mockups. Facility and
+Events are from November 1, 2026, source `2566d845`; Monitor is from November 11.
+The facility is fictional and the observation is a generated fixture. Controls may
+have changed since capture. [Capture provenance and full-size gallery](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-atlas).
 
-Kinescope brings twelve joint paths, side-specific wrist intervals, frame timing and sparse optical flow into one review workspace. Link up to four recordings around a shared visible moment, then ask about measured movement and revisit the supporting samples. [Movement and timing limits](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Multi-angle-review).
+| Plan the facility | Connect authorized sources |
+| --- | --- |
+| ![Actual November 1 Facility Studio showing a fictional warehouse, office, gate, planned cameras and a route.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guide/facility.jpg) | ![Actual November 11 Monitor interface with task shortcuts and explicit source connection controls.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guided-experience-2026-11-11/04-monitor-after.jpg) |
+| [Rooms, cameras and coverage](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Facility-planning) | [Webcam and DVR setup](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Camera-sources) |
 
-> **You stay in control.** Camera connections, recording and inference require explicit actions. Image movement is not identity, intent or emotion. Physical-device accuracy and 100-camera capacity remain unqualified; field acceptance stays **HOLD**.
+| Review observations | Record the human decision |
+| --- | --- |
+| ![Actual November 1 Events interface with filters and one synthetic observation awaiting review.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guide/events.jpg) | ![Actual November 1 observation review dialog with source context, note field and confirm or dismiss controls.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guide/review-dialog.jpg) |
+| [Event history and source context](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Review-and-events) | [Notes, decisions and exports](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-handbook#4-review-and-export) |
 
-The cover is conceptual artwork with a synthetic figure and illustrative motion trails—not real footage, measured tracks or a demonstration of 3D reconstruction. [Artwork and provenance](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Current-visual-guide). The [animated signal illustration](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/visual-experience-2026-12-21/hero.svg) remains available separately.
+> **You stay in control.** Camera connections, recording and inference require explicit actions. Observations are candidates for human review, not automatic security decisions. Planning is estimated; physical-device accuracy and 100-camera capacity remain unqualified. Field acceptance stays **HOLD**.
+
+[Full visual collection and artwork provenance](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Current-visual-guide) · [Movement and timing limits](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Multi-angle-review).
 
 **Dated acceptance checkpoint — December 1, 2026:** [PR #130](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/130)
 is merged at [`f5eea9bb`](https://github.com/bartytime4life/Intelligent-DVR-Tool/commit/f5eea9bbb3a4a887dea3fe049b69afdd94e22a31),

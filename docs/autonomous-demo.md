@@ -24,6 +24,13 @@ prevents duplicate starts, and displays the captured output when finished. A sto
 run can still expose its failure report. A missing report is never presented as success.
 Closing waits for the bounded work to finish. Nothing starts automatically after a run.
 
+If execution reaches its 15-minute limit, the starter shows **Time limit reached**,
+keeps the result-folder path and captured diagnostics visible, and offers any report
+already created. Completion is not confirmed even if a receipt says completed: the
+process did not return successfully. Keep the folder for troubleshooting; check setup
+before retrying. A retry writes to a new folder and leaves partial evidence intact.
+An interrupted receipt may still say `RUNNING`; do not edit it to mark success.
+
 The setup check does not install packages or activate cameras. If Tkinter or a desktop
 display is unavailable, the terminal prints the guided command below. For a read-only
 setup check without a window, use `python3 DVR-Demo.py --check`.
