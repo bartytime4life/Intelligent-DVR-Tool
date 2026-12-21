@@ -7,6 +7,17 @@
 *AI-generated concept artwork. The blank viewport and generic timeline do not
 represent the real application. The building model makes no coverage claim.*
 
+## Motion in context · cinematic cover
+
+![Architectural cutaway with synthetic motion, layered illustrative frames and exploded camera optics.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/engineering-visuals-2026-12-21/key-art.png)
+
+This cover expresses source video, movement review and planning as one layered
+scene. Its mannequin, motion trails, film frames, optics and building are
+AI-generated artistic elements. They are not actual recordings, measured joint
+trajectories, a real camera design or evidence of 3D reconstruction. No person
+is identified. The [cover manifest](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/docs/media/engineering-visuals-2026-12-21/key-art-manifest.json)
+records the asset independently from the quieter overview above.
+
 ## What changed
 
 Fourteen authored SVG illustrations now share a navy/teal/amber visual system,

@@ -36,7 +36,7 @@ class WikiPublicationTests(unittest.TestCase):
         pages, assets = wiki.generated(sha)
         home = pages['Repository-overview.md']
         self.assertIn(wiki.BASE + '/wiki/Visual-handbook', home)
-        self.assertIn(wiki.WIKI_RAW + 'docs/media/visual-experience-2026-12-21/hero.svg', home)
+        self.assertIn(wiki.WIKI_RAW + 'docs/media/engineering-visuals-2026-12-21/key-art.png', home)
         self.assertIn(wiki.BASE + '/blob/' + sha + '/README.md', home)
         self.assertIn(wiki.BASE + '/wiki/Engineering-motion', pages['Home.md'])
         self.assertIn(wiki.BASE + '/blob/' + sha + '/docs/engineering-manual.md', pages['Home.md'])
