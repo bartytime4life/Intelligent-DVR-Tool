@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for setup windows.](media/guide/start.svg)
+![Workflow diagram for setup windows.](media/engineering-visuals-2026-12-21/start.svg)
 
 **Quick path:** Install the isolated PC runtime → run Check → Start the
 foreground loopback service. Prepare a model only for analysis/training; a

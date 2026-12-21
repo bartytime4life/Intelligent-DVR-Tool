@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for setup macos.](media/guide/start.svg)
+![Workflow diagram for setup macos.](media/engineering-visuals-2026-12-21/start.svg)
 
 **Quick path:** Install → prepare models once → Check → Start on the usual port. Back up private folders and browser exports before updating.
 

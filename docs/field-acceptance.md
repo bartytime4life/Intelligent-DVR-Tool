@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for field acceptance.](media/guide/recording.svg)
+![Workflow diagram for field acceptance.](media/engineering-visuals-2026-12-21/recording.svg)
 
 **Quick path:** Check the installation → authorize one source → capture and analyze → review → exercise stop, restart and recovery with recorded evidence.
 

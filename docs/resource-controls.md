@@ -2,11 +2,13 @@
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for resource controls.](media/guide/system.svg)
+![Workflow diagram for resource controls.](media/engineering-visuals-2026-12-21/system.svg)
 
 **Quick path:** Enter workload assumptions → Apply workspace limits for browser behavior → Export analyzer policy for supported offline limits → measure actual use.
 
 ![November 11 System workspace with basic recording and browser settings first. Values are editable assumptions, not detected hardware or benchmarks.](media/guided-experience-2026-11-11/06-system-after.jpg)
+
+*Dated interface/reference capture; not recaptured for the December 21 visual refresh. See the [image refresh record](media-refresh.md) for provenance and current workflow illustrations.*
 
 *PR #110 source `13355e18`, merged as `cb91fa40`; [capture provenance](media/guided-experience-2026-11-11/README.md).*
 

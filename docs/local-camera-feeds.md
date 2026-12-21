@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [Milestone XProtect](xprotect.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for local camera feeds.](media/guide/sources.svg)
+![Workflow diagram for local camera feeds.](media/engineering-visuals-2026-12-21/sources.svg)
 
 **Quick path:** Choose one source in Monitor → complete its permission/configuration step → connect explicitly → inspect status → disconnect when finished.
 

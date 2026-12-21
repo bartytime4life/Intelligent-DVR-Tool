@@ -59,33 +59,24 @@ On a PC the native app opens at [DVR Monitor](http://127.0.0.1:4298/#monitor).
 For guided training on Linux, run `bash Start-Training-Linux.sh`.
 See [local addresses and earlier installations](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/PC-testing#local-addresses) for the standalone Lab and previously saved browser work.
 
-![Install, check readiness, then start the local app before deliberately connecting a camera.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guide/start.svg)
+![Install, check readiness, then start the local app before deliberately connecting a camera.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/engineering-visuals-2026-12-21/start.svg)
 
-## See the current workspaces
+## Explore the workflows
 
-Monitor's **What’s next?** guide offers **Watch cameras**, **Analyze saved video**,
-**Keep DVR copies** and **Plan coverage**. These open existing controls; they do
-not start a camera, backup, recording or analysis. **Find a task** (**Ctrl+K** /
-**Cmd+K**) reaches the other workflows. [Task map](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-handbook#find-the-next-task).
+These are explanatory illustrations of implemented workflows, not screenshots.
+Each guide retains explicit starts, local review and its measurement limits.
 
-| Monitor — choose your goal | Train — one guided task at a time |
+| Monitor · choose a source | Train · check an improvement |
 | --- | --- |
-| ![November 11 Monitor with four task shortcuts above the explicit source chooser; no camera connected.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guided-experience-2026-11-11/04-monitor-after.jpg) | ![November 1 Train screen with readiness, detection tuning and consent-based enrollment choices.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guide/train.jpg) |
-| [Connect a source](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Camera-sources) | [Tune detection](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Guided-training) · [Enroll with consent](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Person-enrollment) |
+| ![Three explicit source choices: webcam, configured LAN camera and approved public webcam.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/engineering-visuals-2026-12-21/sources.svg) | ![Calibrate compatible sessions, validate on fresh footage, then explicitly apply a checked threshold improvement.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/engineering-visuals-2026-12-21/training.svg) |
+| [Open the source guide](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Camera-sources) | [Open the training guide](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Guided-training) |
 
-| Facility — build an editable plan | System — budget the workload |
+| Facility · plan the space | System · qualify the workload |
 | --- | --- |
-| ![November 1 Facility Studio with an explicitly fictional example plan for the guide.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guide/facility.jpg) | ![November 11 System workspace with recording and camera-wall controls first; figures are planning assumptions.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guided-experience-2026-11-11/06-system-after.jpg) |
-| [Buildings, rooms, doors, windows and stairs](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Facility-planning) | [Resources and supported controls](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Resource-controls) |
+| ![Build an editable site, interior and camera plan with estimated coverage.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/engineering-visuals-2026-12-21/facility.svg) | ![Budget resources, apply supported limits and qualify sources in stages.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/engineering-visuals-2026-12-21/system.svg) |
+| [Open the facility guide](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Facility-planning) | [Open the resource guide](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Resource-controls) |
 
-*Monitor and System: controlled November 11 guided-experience captures. Train and
-Facility: dated November 1 captures from merged PR #71 source; the facility is a
-fictional built-in example. No private footage, enrolled people or surveyed site
-is pictured. [Full gallery and capture details](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-atlas).*
-
-System keeps storage and camera-wall controls visible. Expand **Advanced planning
-details** for processing, GPU, memory, power and host comparison. Collapsing it
-keeps the draft; **Unapplied advanced changes**, errors and warnings remain visible.
+[Full-size current illustrations](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Current-visual-guide) · [Dated actual screenshots](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-atlas)
 
 ## Use your existing DVR
 
@@ -110,7 +101,7 @@ has controlled software checks; particular OEMs and physical devices still need 
 
 ## From one clip to a useful review
 
-![Capture or import a selected clip, analyze it locally, then review and export the matched results.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guide/recording.svg)
+![Capture or import a selected clip, analyze it locally, then review and export the matched results.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/engineering-visuals-2026-12-21/recording.svg)
 
 1. **Monitor:** choose a source and explicitly connect. For a webcam clip, deliberately record and stop it.
 2. **Recognition:** import/select an approved recording, choose the local model and rules, then **Analyze recording**.
@@ -138,7 +129,7 @@ Detection scores are model outputs. Track numbers follow one box across frames; 
 
 ## Keep your work
 
-![Export browser work, back up the private analysis folder, and verify a copy outside the checkout before updating.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guide/preserve.svg)
+![Export browser work, back up the private analysis folder, and verify a copy outside the checkout before updating.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/engineering-visuals-2026-12-21/preserve.svg)
 
 Browser reviews, rules, plans, combined training evidence and session choices belong to the exact browser and origin. Models, recordings, tuned rule files and enrolled-person templates live in the private local service folders. Export temporary results before stopping the service; back up both storage areas separately. Keep the same browser and port for everyday work. Training JSON receipts preserve counts and provenance; they cannot restore the browser's scored evidence library.
 

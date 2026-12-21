@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="760" viewBox="0 0 1280 760" role="img" aria-labelledby="title desc"><title id="title">A local baseline, then human review</title><desc id="desc">A possible match is a suggestion; it is not proof of identity. Get agreement first: Enter the person’s name; Confirm the person agrees; No capture before consent. Capture and check: Follow the guided face views; Run an optional baseline check; Template stays on this computer. Review a suggestion: Analyze a local recording; Check for enrolled people; Confirm or dismiss the suggestion.</desc>
+<defs><linearGradient id="background" x2="1" y2="1"><stop stop-color="#071421"/><stop offset="1" stop-color="#102b3b"/></linearGradient><linearGradient id="card" x2="0" y2="1"><stop stop-color="#183544"/><stop offset="1" stop-color="#0c202f"/></linearGradient><radialGradient id="halo"><stop stop-color="#44d7c3" stop-opacity=".16"/><stop offset="1" stop-color="#44d7c3" stop-opacity="0"/></radialGradient></defs>
+<style>.panel{animation:arrive .6s ease-out 1}@keyframes arrive{from{opacity:.55}to{opacity:1}}@media(prefers-reduced-motion:reduce){.panel{animation:none}}</style>
+<rect width="1280" height="760" rx="28" fill="url(#background)"/><circle cx="1130" cy="40" r="300" fill="url(#halo)"/>
+<path d="M1040 0V180M1120 0V180M1200 0V180M1000 40H1280M1000 100H1280M1000 160H1280" stroke="#8cbac8" opacity=".08"/>
+<text x="48" y="55" fill="#78ead7" font-family="Arial,sans-serif" font-size="16" font-weight="700" letter-spacing="2">TRAIN / ENROLL A CONSENTING PERSON</text>
+<text x="48" y="112" fill="#f2f8fc" font-family="Arial,sans-serif" font-size="38" font-weight="700">A local baseline, then human review</text>
+<text x="48" y="155" fill="#bccedb" font-family="Arial,sans-serif" font-size="21">A possible match is a suggestion; it is not proof of identity.</text>
+<g class="panel"><rect x="48" y="204" width="384" height="445" rx="22" fill="url(#card)" stroke="#426071"/>
+<path d="M70 205H410" stroke="#78ead7" stroke-width="3"/>
+<text x="72" y="244" fill="#78ead7" font-family="Arial,sans-serif" font-size="18" font-weight="700">01</text>
+<circle cx="240" cy="340" r="82" fill="#78ead7" opacity=".04"/><circle cx="240" cy="340" r="76" fill="none" stroke="#78ead7" opacity=".14"/>
+<g transform="translate(240 330)" fill="none" stroke="#78ead7" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle r="51"/><path d="M-24 0L-5 19L29 -20"/><path d="M-66 43L-46 61M50 -58L70 -42"/></g>
+<text x="72" y="443" fill="#f2f8fc" font-family="Arial,sans-serif" font-size="25" font-weight="700">Get agreement first</text>
+<text x="72" y="492" fill="#c4d4e0" font-family="Arial,sans-serif" font-size="18">Enter the person’s name</text>
+<text x="72" y="525" fill="#c4d4e0" font-family="Arial,sans-serif" font-size="18">Confirm the person agrees</text>
+<text x="72" y="558" fill="#c4d4e0" font-family="Arial,sans-serif" font-size="18">No capture before consent</text>
+</g>
+<g class="panel"><rect x="448" y="204" width="384" height="445" rx="22" fill="url(#card)" stroke="#426071"/>
+<path d="M470 205H810" stroke="#91c9ff" stroke-width="3"/>
+<text x="472" y="244" fill="#91c9ff" font-family="Arial,sans-serif" font-size="18" font-weight="700">02</text>
+<circle cx="640" cy="340" r="82" fill="#91c9ff" opacity=".04"/><circle cx="640" cy="340" r="76" fill="none" stroke="#91c9ff" opacity=".14"/>
+<g transform="translate(640 330)" fill="none" stroke="#91c9ff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="-59" y="-29" width="88" height="58" rx="12"/><path d="M29 -18L62 -34V34L29 18"/><circle cx="-15" cy="0" r="16"/></g>
+<text x="472" y="443" fill="#f2f8fc" font-family="Arial,sans-serif" font-size="25" font-weight="700">Capture and check</text>
+<text x="472" y="492" fill="#c4d4e0" font-family="Arial,sans-serif" font-size="18">Follow the guided face views</text>
+<text x="472" y="525" fill="#c4d4e0" font-family="Arial,sans-serif" font-size="18">Run an optional baseline check</text>
+<text x="472" y="558" fill="#c4d4e0" font-family="Arial,sans-serif" font-size="18">Template stays on this computer</text>
+</g>
+<g class="panel"><rect x="848" y="204" width="384" height="445" rx="22" fill="url(#card)" stroke="#426071"/>
+<path d="M870 205H1210" stroke="#ffd07b" stroke-width="3"/>
+<text x="872" y="244" fill="#ffd07b" font-family="Arial,sans-serif" font-size="18" font-weight="700">03</text>
+<circle cx="1040" cy="340" r="82" fill="#ffd07b" opacity=".04"/><circle cx="1040" cy="340" r="76" fill="none" stroke="#ffd07b" opacity=".14"/>
+<g transform="translate(1040 330)" fill="none" stroke="#ffd07b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="-71" y="-44" width="142" height="85" rx="12"/><path d="M-22 62H22M0 41V62M-49 10L-22 -6L2 7L39 -20"/><path d="M-49 -23H-18"/></g>
+<text x="872" y="443" fill="#f2f8fc" font-family="Arial,sans-serif" font-size="25" font-weight="700">Review a suggestion</text>
+<text x="872" y="492" fill="#c4d4e0" font-family="Arial,sans-serif" font-size="18">Analyze a local recording</text>
+<text x="872" y="525" fill="#c4d4e0" font-family="Arial,sans-serif" font-size="18">Check for enrolled people</text>
+<text x="872" y="558" fill="#c4d4e0" font-family="Arial,sans-serif" font-size="18">Confirm or dismiss the suggestion</text>
+</g>
+<path d="M48 684H1232" stroke="#385769"/>
+<text x="48" y="716" fill="#a7c1d1" font-family="Arial,sans-serif" font-size="16">INTELLIGENT DVR · WORKFLOW ILLUSTRATION · NOT AN APPLICATION SCREENSHOT</text>
+<text x="48" y="741" fill="#82a4b9" font-family="Arial,sans-serif" font-size="14">Explicit actions · Local review · No real footage or measured performance depicted</text></svg>

@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for recording recognition.](media/guide/recording.svg)
+![Workflow diagram for recording recognition.](media/engineering-visuals-2026-12-21/recording.svg)
 
 **Quick path:** Load results → match the original recording → inspect sampled frames → send observations deliberately → review and export.
 

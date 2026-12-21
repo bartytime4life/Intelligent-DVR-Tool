@@ -2,7 +2,7 @@
 
 [Current visual atlas](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-atlas) · [Product status](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Product-status) · [Provenance](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/PR61-visual-provenance)
 
-![Acceptance gates toward real source ingest, recording continuity and quality.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/current/scale-gates.svg)
+![Acceptance gates toward real source ingest, recording continuity and quality.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/engineering-visuals-2026-12-21/system.svg)
 
 *The 100+ target remains unqualified; virtual decoders are not physical cameras.*
 

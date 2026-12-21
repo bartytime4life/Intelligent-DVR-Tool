@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for architecture.](media/guide/preserve.svg)
+![Workflow diagram for architecture.](media/engineering-visuals-2026-12-21/preserve.svg)
 
 **Quick path:** Browser preview → local service → human review → deliberate export. Follow the storage boundaries below before moving an installation.
 

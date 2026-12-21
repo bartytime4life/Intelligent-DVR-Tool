@@ -2,7 +2,7 @@
 
 [Visual handbook](how-to.md) · [Mac setup](setup-macos.md) · [PC setup](pc-testing.md) · [Field runbook](field-acceptance.md)
 
-![Install, check and start as three separate steps before connecting a source.](media/guide/start.svg)
+![Install, check and start as three separate steps before connecting a source.](media/engineering-visuals-2026-12-21/start.svg)
 
 Start with the readiness check for the same checkout you are launching.
 **Check-Mac.command** checks the Mac source installation; PC **Check** uses the
@@ -50,7 +50,7 @@ Linux/Windows launcher. Check does not contact a configured camera.
 
 ## Before reinstalling or moving folders
 
-![Preserve browser exports, the private analysis folder and a verified backup outside the checkout.](media/guide/preserve.svg)
+![Preserve browser exports, the private analysis folder and a verified backup outside the checkout.](media/engineering-visuals-2026-12-21/preserve.svg)
 
 Export browser reviews, rules and facility plans separately. Export temporary
 last-job results before stopping the service. Back up private recordings, models,

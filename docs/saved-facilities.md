@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for saved facilities.](media/guide/preserve.svg)
+![Workflow diagram for saved facilities.](media/engineering-visuals-2026-12-21/preserve.svg)
 
 **Quick path:** Save each site separately → Export plan for one site → Export all facilities for a collection backup → verify imports before replacing work.
 

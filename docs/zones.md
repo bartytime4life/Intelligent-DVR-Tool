@@ -2,9 +2,11 @@
 
 [Visual handbook](how-to.md#7-draw-zones) · [Recognition details](recording-recognition.md#zones-from-camera-images) · [Facility planning](facility-builder.md)
 
-![Choose the correct still, draw a region and review its class/threshold/dwell, then export analyzer rules.](media/guide/zones.svg)
+![Choose the correct still, draw a region and review its class/threshold/dwell, then export analyzer rules.](media/engineering-visuals-2026-12-21/zones.svg)
 
 ![Actual Zones editor using a generated flat-color still; the rectangle is a planning example.](media/guide/zones.jpg)
+
+*Dated interface/reference capture; not recaptured for the December 21 visual refresh. See the [image refresh record](media-refresh.md) for provenance and current workflow illustrations.*
 
 *No real camera image or successful detection is implied.*
 

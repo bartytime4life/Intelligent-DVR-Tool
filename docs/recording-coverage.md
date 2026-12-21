@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for recording coverage.](media/guide/recording.svg)
+![Workflow diagram for recording coverage.](media/engineering-visuals-2026-12-21/recording.svg)
 
 **Quick path:** Analyze the clip → read completed, partial or unverified coverage → inspect the exact source and export the matching pair.
 

@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for map measurements and shapes.](media/guide/facility.svg)
+![Workflow diagram for map measurements and shapes.](media/engineering-visuals-2026-12-21/facility.svg)
 
 **Quick path:** Set the site origin → choose a shape or review open-map drafts → verify dimensions → save the editable plan.
 

@@ -10,7 +10,7 @@ The [latest documentation check](https://github.com/bartytime4life/Intelligent-D
 records the merged source, completed CI workflows and calibration work then
 under review, since merged as PR #117. Use [product status](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Product-status) to distinguish them.
 
-![Conceptual overview of the camera, local recording, human-review computer and facility plan.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guide/overview.jpg)
+![Conceptual overview of the camera, local recording, human-review computer and facility plan.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/engineering-visuals-2026-12-21/overview.png)
 
 *Concept illustration. Use the [current screenshot atlas](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-atlas) for actual interface captures and their provenance.*
 
@@ -53,7 +53,7 @@ no camera, recording, backup or analysis. [Task map and keyboard controls](https
 
 ## Set up a facility
 
-![Site and shell, interior rooms/openings, then planned cameras and an exported backup.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guide/facility.svg)
+![Site and shell, interior rooms/openings, then planned cameras and an exported backup.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/engineering-visuals-2026-12-21/facility.svg)
 
 [Facility builder](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Facility-planning) covers shapes, placement, floors, room sketching, shared-wall edits, doorways, windows, stairs, camera aim and Undo. [Dependable setup](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Facility-setup-reliability) covers submitted search, reviewed footprints and offline recovery. [Native local map delivery](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Local-map-services) covers operator-hosted map services; [saved facilities](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Saved-facilities) covers named plans and portable backups.
 

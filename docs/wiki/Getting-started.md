@@ -2,7 +2,7 @@
 
 [Home](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Repository-overview) · [Visual handbook](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-handbook) · [Screenshot atlas](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-atlas) · [Install for PC testing](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/PC-testing) · [Field acceptance](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Field-acceptance) · [Product status](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Product-status)
 
-![Schematic of five user-controlled steps from approved source to an exported human review.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guide/recording.svg)
+![Schematic of five user-controlled steps from approved source to an exported human review.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/engineering-visuals-2026-12-21/recording.svg)
 
 **Start with one task.** Monitor's **What’s next?** guide offers **Watch cameras**,
 **Analyze saved video**, **Keep DVR copies** and **Plan coverage**. The first
@@ -10,6 +10,8 @@ focuses **Connect source**; the others open their existing task controls. No
 video connects until you explicitly choose a source and complete its permission/setup step.
 
 ![November 11 Monitor goal guide and source chooser, with no connected camera or synthetic footage.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guided-experience-2026-11-11/04-monitor-after.jpg)
+
+*Dated interface/reference capture; not recaptured for the December 21 visual refresh. See the [image refresh record](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Current-visual-guide) for provenance and current workflow illustrations.*
 
 *Controlled November 11 application capture. No camera was connected.
 [Capture provenance](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Guided-experience-visual-provenance). The older
@@ -57,7 +59,7 @@ setup service, even though the browser can show its task controls.
 on a tile. Actual device compatibility, detection and tracking quality require
 separate testing.
 
-![Schematic of data boundaries: temporary browser preview, local analysis service, human review and explicit export.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/current/data-boundary.svg)
+![Schematic of data boundaries: temporary browser preview, local analysis service, human review and explicit export.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/engineering-visuals-2026-12-21/preserve.svg)
 
 ## Preserve your work
 

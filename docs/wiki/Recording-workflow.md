@@ -4,7 +4,7 @@ For an existing OEM DVR, use the [watched-folder backup workflow](https://github
 
 [Guide index](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Guide-index) · [Visual handbook](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-handbook) · [Screenshot atlas](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-atlas) · [Troubleshooting](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Troubleshooting)
 
-![Workflow diagram for recording workflow.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guide/recording.svg)
+![Workflow diagram for recording workflow.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/engineering-visuals-2026-12-21/recording.svg)
 
 **Quick path:** Capture or import → Analyze recording → inspect the matched source → review in Events → save the report and exact result/recording pair.
 
@@ -50,6 +50,8 @@ selection without automatic fallback. See [runtime limits](https://github.com/ba
    reopening. The printable HTML works offline and can be printed to PDF.
 
 ![Actual report and export controls for the generated example clip.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guide/recognition-report.jpg)
+
+*Dated interface/reference capture; not recaptured for the December 21 visual refresh. See the [image refresh record](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Current-visual-guide) for provenance and current workflow illustrations.*
 
 *Six sampled detections above come from a constant-output test model on generated video; they are not six observed people.*
 

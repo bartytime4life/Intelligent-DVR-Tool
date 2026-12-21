@@ -1,5 +1,7 @@
 # Keep your OEM DVR and add a local backup
 
+![Finished-file backup workflow; explanatory diagram, not an application screenshot.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/engineering-visuals-2026-12-21/backup.svg)
+
 [Guide index](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Guide-index) · [Milestone XProtect](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Milestone-XProtect) · [Recording review](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Recording-workflow) · [LAN recorder](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/LAN-recording)
 
 Use **Recognition → Use my existing DVR** on the computer running Intelligent

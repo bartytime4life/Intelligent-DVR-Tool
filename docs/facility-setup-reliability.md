@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for facility setup reliability.](media/guide/facility.svg)
+![Workflow diagram for facility setup reliability.](media/engineering-visuals-2026-12-21/facility.svg)
 
 **Quick path:** Locate and save the site → review a bounded footprint draft → apply deliberately → edit and export. Keep field acceptance separate.
 

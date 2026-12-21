@@ -59,33 +59,24 @@ On a PC the native app opens at [DVR Monitor](http://127.0.0.1:4298/#monitor).
 For guided training on Linux, run `bash Start-Training-Linux.sh`.
 See [local addresses and earlier installations](docs/pc-testing.md#local-addresses) for the standalone Lab and previously saved browser work.
 
-![Install, check readiness, then start the local app before deliberately connecting a camera.](docs/media/guide/start.svg)
+![Install, check readiness, then start the local app before deliberately connecting a camera.](docs/media/engineering-visuals-2026-12-21/start.svg)
 
-## See the current workspaces
+## Explore the workflows
 
-Monitor's **What’s next?** guide offers **Watch cameras**, **Analyze saved video**,
-**Keep DVR copies** and **Plan coverage**. These open existing controls; they do
-not start a camera, backup, recording or analysis. **Find a task** (**Ctrl+K** /
-**Cmd+K**) reaches the other workflows. [Task map](docs/how-to.md#find-the-next-task).
+These are explanatory illustrations of implemented workflows, not screenshots.
+Each guide retains explicit starts, local review and its measurement limits.
 
-| Monitor — choose your goal | Train — one guided task at a time |
+| Monitor · choose a source | Train · check an improvement |
 | --- | --- |
-| ![November 11 Monitor with four task shortcuts above the explicit source chooser; no camera connected.](docs/media/guided-experience-2026-11-11/04-monitor-after.jpg) | ![November 1 Train screen with readiness, detection tuning and consent-based enrollment choices.](docs/media/guide/train.jpg) |
-| [Connect a source](docs/local-camera-feeds.md) | [Tune detection](docs/training.md) · [Enroll with consent](docs/person-enrollment.md) |
+| ![Three explicit source choices: webcam, configured LAN camera and approved public webcam.](docs/media/engineering-visuals-2026-12-21/sources.svg) | ![Calibrate compatible sessions, validate on fresh footage, then explicitly apply a checked threshold improvement.](docs/media/engineering-visuals-2026-12-21/training.svg) |
+| [Open the source guide](docs/local-camera-feeds.md) | [Open the training guide](docs/training.md) |
 
-| Facility — build an editable plan | System — budget the workload |
+| Facility · plan the space | System · qualify the workload |
 | --- | --- |
-| ![November 1 Facility Studio with an explicitly fictional example plan for the guide.](docs/media/guide/facility.jpg) | ![November 11 System workspace with recording and camera-wall controls first; figures are planning assumptions.](docs/media/guided-experience-2026-11-11/06-system-after.jpg) |
-| [Buildings, rooms, doors, windows and stairs](docs/facility-builder.md) | [Resources and supported controls](docs/resource-controls.md) |
+| ![Build an editable site, interior and camera plan with estimated coverage.](docs/media/engineering-visuals-2026-12-21/facility.svg) | ![Budget resources, apply supported limits and qualify sources in stages.](docs/media/engineering-visuals-2026-12-21/system.svg) |
+| [Open the facility guide](docs/facility-builder.md) | [Open the resource guide](docs/resource-controls.md) |
 
-*Monitor and System: controlled November 11 guided-experience captures. Train and
-Facility: dated November 1 captures from merged PR #71 source; the facility is a
-fictional built-in example. No private footage, enrolled people or surveyed site
-is pictured. [Full gallery and capture details](docs/visual-atlas.md).*
-
-System keeps storage and camera-wall controls visible. Expand **Advanced planning
-details** for processing, GPU, memory, power and host comparison. Collapsing it
-keeps the draft; **Unapplied advanced changes**, errors and warnings remain visible.
+[Full-size current illustrations](docs/media-refresh.md) · [Dated actual screenshots](docs/visual-atlas.md)
 
 ## Use your existing DVR
 
@@ -110,7 +101,7 @@ has controlled software checks; particular OEMs and physical devices still need 
 
 ## From one clip to a useful review
 
-![Capture or import a selected clip, analyze it locally, then review and export the matched results.](docs/media/guide/recording.svg)
+![Capture or import a selected clip, analyze it locally, then review and export the matched results.](docs/media/engineering-visuals-2026-12-21/recording.svg)
 
 1. **Monitor:** choose a source and explicitly connect. For a webcam clip, deliberately record and stop it.
 2. **Recognition:** import/select an approved recording, choose the local model and rules, then **Analyze recording**.
@@ -138,7 +129,7 @@ Detection scores are model outputs. Track numbers follow one box across frames; 
 
 ## Keep your work
 
-![Export browser work, back up the private analysis folder, and verify a copy outside the checkout before updating.](docs/media/guide/preserve.svg)
+![Export browser work, back up the private analysis folder, and verify a copy outside the checkout before updating.](docs/media/engineering-visuals-2026-12-21/preserve.svg)
 
 Browser reviews, rules, plans, combined training evidence and session choices belong to the exact browser and origin. Models, recordings, tuned rule files and enrolled-person templates live in the private local service folders. Export temporary results before stopping the service; back up both storage areas separately. Keep the same browser and port for everyday work. Training JSON receipts preserve counts and provenance; they cannot restore the browser's scored evidence library.
 

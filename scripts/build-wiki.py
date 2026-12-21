@@ -16,6 +16,7 @@ PAGES = {
     'docs/engineering-manual.md': 'Home',
     'README.md': 'Repository-overview',
     'docs/visual-experience.md': 'Visual-experience',
+    'docs/media-refresh.md': 'Current-visual-guide',
     'docs/engineering/architecture.md': 'Engineering-architecture',
     'docs/engineering/contracts.md': 'Engineering-contracts',
     'docs/engineering/motion.md': 'Engineering-motion',
@@ -93,7 +94,7 @@ PAGES = {
     'docs/model-qualification-20261026.md': 'Model-qualification-2026-10-26',
 }
 GROUPS = {
-    'Start here': ['Home', 'Repository-overview', 'Visual-experience', 'Visual-handbook', 'Guide-index', 'Getting-started', 'Visual-atlas', 'Product-status'],
+    'Start here': ['Home', 'Repository-overview', 'Visual-experience', 'Current-visual-guide', 'Visual-handbook', 'Guide-index', 'Getting-started', 'Visual-atlas', 'Product-status'],
     'Engineering manual': ['Engineering-architecture', 'Engineering-contracts', 'Engineering-motion', 'Engineering-geometry', 'Engineering-operations', 'Engineering-verification'],
     'Install and recover': ['Mac-setup', 'PC-testing', 'Linux-setup', 'Windows-setup', 'Troubleshooting'],
     'Connect, analyze, review': ['Camera-sources', 'Public-webcams', 'Live-AI-and-tracking', 'Live-GPU', 'Recording-workflow', 'Kinescope', 'Multi-angle-review', 'Local-analysis-service', 'Recognition-details', 'Recording-coverage', 'LAN-recording', 'OEM-backup', 'Milestone-XProtect', 'OEM-field-acceptance', 'Review-and-events', 'Zones'],

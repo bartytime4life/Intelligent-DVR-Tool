@@ -4,7 +4,7 @@
 
 [Current visual atlas](visual-atlas.md) · [Latest product status](product-status.md) · [Screenshot provenance](media/current/README.md)
 
-![The measured-reference problem is distinct from visual drawing and geometry suggestions.](media/current/facility-science.svg)
+![The measured-reference problem is distinct from visual drawing and geometry suggestions.](media/engineering-visuals-2026-12-21/science.svg)
 
 *The research below may describe earlier ideas, not implemented product features.*
 

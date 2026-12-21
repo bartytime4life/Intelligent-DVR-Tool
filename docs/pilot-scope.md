@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for pilot scope.](media/guide/recording.svg)
+![Workflow diagram for pilot scope.](media/engineering-visuals-2026-12-21/recording.svg)
 
 **Quick path:** Use the recording-to-review milestone first. Advance live ingest, representative quality and capacity only with separate acceptance evidence.
 

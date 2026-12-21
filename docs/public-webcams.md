@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for public webcams.](media/guide/sources.svg)
+![Workflow diagram for public webcams.](media/engineering-visuals-2026-12-21/sources.svg)
 
 **Quick path:** Obtain provider permission → configure an approved HTTPS source and attribution → choose it explicitly in Monitor → inspect age and source type.
 

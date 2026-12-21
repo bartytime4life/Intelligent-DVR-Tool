@@ -2,7 +2,7 @@
 
 [Current visual atlas](visual-atlas.md) · [Product status](product-status.md) · [Provenance](media/current/README.md)
 
-![Acceptance gates toward real source ingest, recording continuity and quality.](media/current/scale-gates.svg)
+![Acceptance gates toward real source ingest, recording continuity and quality.](media/engineering-visuals-2026-12-21/system.svg)
 
 *The 100+ target remains unqualified; virtual decoders are not physical cameras.*
 

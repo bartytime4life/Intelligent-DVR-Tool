@@ -7,6 +7,7 @@
 - [Home](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Home)
 - [Repository overview](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Repository-overview)
 - [Visual experience](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-experience)
+- [Current visual guide](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Current-visual-guide)
 - [Visual handbook](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-handbook)
 - [Guide index](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Guide-index)
 - [Getting started](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Getting-started)

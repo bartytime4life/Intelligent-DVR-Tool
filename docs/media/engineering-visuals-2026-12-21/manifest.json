@@ -1,0 +1,107 @@
+{
+  "schema": "intelligent-dvr.current-graphics.v1",
+  "date": "2026-12-21",
+  "kind": "original-schematic-svg",
+  "realCameraFootage": false,
+  "source": "scripts/build-current-graphics.py",
+  "assets": [
+    {
+      "path": "docs/media/engineering-visuals-2026-12-21/backup.svg",
+      "bytes": 5837,
+      "sha256": "9f49c055708842ea932227ab56495521bd0036826df13d4d80ed848101495f4e",
+      "width": 1280,
+      "height": 760
+    },
+    {
+      "path": "docs/media/engineering-visuals-2026-12-21/body.svg",
+      "bytes": 5712,
+      "sha256": "36a6accb3decc48744af53569a69598961cfc18c67de781585d53d22bca94780",
+      "width": 1280,
+      "height": 760
+    },
+    {
+      "path": "docs/media/engineering-visuals-2026-12-21/enrollment.svg",
+      "bytes": 5722,
+      "sha256": "896d4d94a8f7cd74dedc00c874bc8b860d8c07bcfdf52e6c62ea4d3abaa1d42c",
+      "width": 1280,
+      "height": 760
+    },
+    {
+      "path": "docs/media/engineering-visuals-2026-12-21/facility.svg",
+      "bytes": 5725,
+      "sha256": "6c5977828547ccf8e852265cc66bc2051d8ae51b7f00c185d07e529b000c7142",
+      "width": 1280,
+      "height": 760
+    },
+    {
+      "path": "docs/media/engineering-visuals-2026-12-21/motion.svg",
+      "bytes": 5889,
+      "sha256": "2687a8324950b5df02e8b1dbbeda53d1aa9235af58f2452788b018dca52f6b23",
+      "width": 1280,
+      "height": 760
+    },
+    {
+      "path": "docs/media/engineering-visuals-2026-12-21/preserve.svg",
+      "bytes": 5711,
+      "sha256": "ac8ce9352abf7d9dfc0aa2a72a7bad27c5c63dd749c1c701c4e46d6b09fb7e51",
+      "width": 1280,
+      "height": 760
+    },
+    {
+      "path": "docs/media/engineering-visuals-2026-12-21/recording.svg",
+      "bytes": 5731,
+      "sha256": "85c486676d8fb3f144fa2835dae1198eb5058dda28325d10c0e68f950f3abb22",
+      "width": 1280,
+      "height": 760
+    },
+    {
+      "path": "docs/media/engineering-visuals-2026-12-21/review.svg",
+      "bytes": 5737,
+      "sha256": "0c2f67cca869ee4a2853b4d3f2e46da499e88b8dbc8630b4b9e5c3bb6093d3bf",
+      "width": 1280,
+      "height": 760
+    },
+    {
+      "path": "docs/media/engineering-visuals-2026-12-21/science.svg",
+      "bytes": 5823,
+      "sha256": "fce2da5830275ac286b6b40d2eefd1d37bfe4203805266a20bcf47eaced7c7f7",
+      "width": 1280,
+      "height": 760
+    },
+    {
+      "path": "docs/media/engineering-visuals-2026-12-21/sources.svg",
+      "bytes": 5910,
+      "sha256": "d1e1721c9d450689ae07c0298b770e3d522e7e68befd686166ee27905bd29972",
+      "width": 1280,
+      "height": 760
+    },
+    {
+      "path": "docs/media/engineering-visuals-2026-12-21/start.svg",
+      "bytes": 5682,
+      "sha256": "4a993a3ee29dc426832eb03c6c64c15748261f53f97b0f8223f319c710aec956",
+      "width": 1280,
+      "height": 760
+    },
+    {
+      "path": "docs/media/engineering-visuals-2026-12-21/system.svg",
+      "bytes": 5941,
+      "sha256": "ee4dc49c5c0ffb770f6fdd9620acd30c1574090c2c45cc55bdddcaeee427b0e0",
+      "width": 1280,
+      "height": 760
+    },
+    {
+      "path": "docs/media/engineering-visuals-2026-12-21/training.svg",
+      "bytes": 5758,
+      "sha256": "1bb2724e05684b0ecce285a1152533b49d9cf480b826f60b8ef9d0447258078a",
+      "width": 1280,
+      "height": 760
+    },
+    {
+      "path": "docs/media/engineering-visuals-2026-12-21/zones.svg",
+      "bytes": 5853,
+      "sha256": "2c7d67203b25532ccc628098299f6f1967ce7261aeda8ee4ed5d43a78947e008",
+      "width": 1280,
+      "height": 760
+    }
+  ]
+}

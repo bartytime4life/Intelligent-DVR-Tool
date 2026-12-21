@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for gpu planning.](media/guide/system.svg)
+![Workflow diagram for gpu planning.](media/engineering-visuals-2026-12-21/system.svg)
 
 **Quick path:** Keep the CPU path working → choose an explicit acceleration candidate → compare outputs and resource use on approved recordings.
 
@@ -23,6 +23,8 @@ installer still prepares CPU packages only. See [current service preferences,
 runtime preparation and execution proof](live-gpu.md).
 
 ![Earlier System GPU and RAM planning layout. The values are editable planning assumptions, not measurements.](media/gpu-setup.webp)
+
+*Dated interface/reference capture; not recaptured for the December 21 visual refresh. See the [image refresh record](media-refresh.md) for provenance and current workflow illustrations.*
 
 These controls now live under **System → Advanced planning details**.
 [Current workspace images](visual-atlas.md) distinguish the revised layout from

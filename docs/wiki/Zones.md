@@ -2,9 +2,11 @@
 
 [Visual handbook](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-handbook#7-draw-zones) · [Recognition details](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Recognition-details#zones-from-camera-images) · [Facility planning](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Facility-planning)
 
-![Choose the correct still, draw a region and review its class/threshold/dwell, then export analyzer rules.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guide/zones.svg)
+![Choose the correct still, draw a region and review its class/threshold/dwell, then export analyzer rules.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/engineering-visuals-2026-12-21/zones.svg)
 
 ![Actual Zones editor using a generated flat-color still; the rectangle is a planning example.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guide/zones.jpg)
+
+*Dated interface/reference capture; not recaptured for the December 21 visual refresh. See the [image refresh record](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Current-visual-guide) for provenance and current workflow illustrations.*
 
 *No real camera image or successful detection is implied.*
 

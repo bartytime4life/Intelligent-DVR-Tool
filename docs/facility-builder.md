@@ -15,9 +15,11 @@ remain open. [Local delivery](facility-local-delivery.md) · [Study kit](facilit
 
 [Guide index](README.md) · [Visual handbook](how-to.md#8-build-a-facility) · [Saved facilities](saved-facilities.md) · [Screenshot atlas](visual-atlas.md)
 
-![Site and shell, rooms and openings, then camera planning and backup.](media/guide/facility.svg)
+![Site and shell, rooms and openings, then camera planning and backup.](media/engineering-visuals-2026-12-21/facility.svg)
 
 ![Actual Facility Studio building controls with a fictional built-in example, local grid and estimated dimensions.](media/guide/facility.jpg)
+
+*Dated interface/reference capture; not recaptured for the December 21 visual refresh. See the [image refresh record](media-refresh.md) for provenance and current workflow illustrations.*
 
 *Captured from merged source `2566d845`; the opt-in example is a fictional planning aid. Fresh installs start blank. [Capture provenance](media/guide/README.md).*
 
@@ -373,6 +375,8 @@ Select **Satellite** in the map toolbar, switch to **2D** and zoom in to inspect
 
 ![Kansas State Capitol roof and paths visible in the Facility editor with Satellite selected, 2D view and USGS/USDA aerial detail.](media/facility-capitol-roof-detail.webp)
 
+*Dated interface/reference capture; not recaptured for the December 21 visual refresh. See the [image refresh record](media-refresh.md) for provenance and current workflow illustrations.*
+
 This example shows the Kansas State Capitol at public coordinates entered by hand. The built editor received real Sentinel-2 and USGS imagery in Chromium. The location tests used controlled browser readings.
 
 Requests are made by the browser, so the provider sees the viewer's IP address and
@@ -420,7 +424,7 @@ video decoding capacity, target-host latency or live 100-camera operation.
 
 ## Inspect video pixels and the calibrated ground plane
 
-![Schematic of image reference markers mapped to a single measured ground plane, with a withheld check marker.](media/current/facility-science.svg)
+![Schematic of image reference markers mapped to a single measured ground plane, with a withheld check marker.](media/engineering-visuals-2026-12-21/science.svg)
 
 After placing cameras, **Image diagnostics** can freeze an operator-selected preview or locally opened recording frame, compare two frames and report image statistics. **Ground-plane calibration** fits user-marked correspondences and requires withheld checks and an operator-selected threshold before offering a plane-only ruler. These **experimental estimates** are not lens calibration, verified physical measurements, depth reconstruction or identity tracking. [Image science guide](facility-image-diagnostics.md) · [Ground-plane guide](facility-calibration.md).
 

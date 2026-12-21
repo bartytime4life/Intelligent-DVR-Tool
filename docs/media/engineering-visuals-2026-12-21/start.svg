@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="760" viewBox="0 0 1280 760" role="img" aria-labelledby="title desc"><title id="title">Install. Check. Start.</title><desc id="desc">Software setup comes before a camera or an analysis job. Install: Install-Mac / Install-Windows; Linux: --install; Keep existing private settings. Check: Run the readiness check; Resolve failed checks first; No device connections made. Start: Open the printed local address; Keep the terminal running; Connect a source deliberately.</desc>
+<defs><linearGradient id="background" x2="1" y2="1"><stop stop-color="#071421"/><stop offset="1" stop-color="#102b3b"/></linearGradient><linearGradient id="card" x2="0" y2="1"><stop stop-color="#183544"/><stop offset="1" stop-color="#0c202f"/></linearGradient><radialGradient id="halo"><stop stop-color="#44d7c3" stop-opacity=".16"/><stop offset="1" stop-color="#44d7c3" stop-opacity="0"/></radialGradient></defs>
+<style>.panel{animation:arrive .6s ease-out 1}@keyframes arrive{from{opacity:.55}to{opacity:1}}@media(prefers-reduced-motion:reduce){.panel{animation:none}}</style>
+<rect width="1280" height="760" rx="28" fill="url(#background)"/><circle cx="1130" cy="40" r="300" fill="url(#halo)"/>
+<path d="M1040 0V180M1120 0V180M1200 0V180M1000 40H1280M1000 100H1280M1000 160H1280" stroke="#8cbac8" opacity=".08"/>
+<text x="48" y="55" fill="#78ead7" font-family="Arial,sans-serif" font-size="16" font-weight="700" letter-spacing="2">START WITH A READY COMPUTER</text>
+<text x="48" y="112" fill="#f2f8fc" font-family="Arial,sans-serif" font-size="38" font-weight="700">Install. Check. Start.</text>
+<text x="48" y="155" fill="#bccedb" font-family="Arial,sans-serif" font-size="21">Software setup comes before a camera or an analysis job.</text>
+<g class="panel"><rect x="48" y="204" width="384" height="445" rx="22" fill="url(#card)" stroke="#426071"/>
+<path d="M70 205H410" stroke="#78ead7" stroke-width="3"/>
+<text x="72" y="244" fill="#78ead7" font-family="Arial,sans-serif" font-size="18" font-weight="700">01</text>
+<circle cx="240" cy="340" r="82" fill="#78ead7" opacity=".04"/><circle cx="240" cy="340" r="76" fill="none" stroke="#78ead7" opacity=".14"/>
+<g transform="translate(240 330)" fill="none" stroke="#78ead7" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="-63" y="-46" width="126" height="92" rx="14"/><path d="M-63 -13H63M-63 16H63"/><circle cx="-39" cy="-29" r="3"/><circle cx="-39" cy="2" r="3"/><circle cx="-39" cy="31" r="3"/><path d="M-15 -29H40M-15 2H40M-15 31H40"/></g>
+<text x="72" y="443" fill="#f2f8fc" font-family="Arial,sans-serif" font-size="25" font-weight="700">Install</text>
+<text x="72" y="492" fill="#c4d4e0" font-family="Arial,sans-serif" font-size="18">Install-Mac / Install-Windows</text>
+<text x="72" y="525" fill="#c4d4e0" font-family="Arial,sans-serif" font-size="18">Linux: --install</text>
+<text x="72" y="558" fill="#c4d4e0" font-family="Arial,sans-serif" font-size="18">Keep existing private settings</text>
+</g>
+<g class="panel"><rect x="448" y="204" width="384" height="445" rx="22" fill="url(#card)" stroke="#426071"/>
+<path d="M470 205H810" stroke="#91c9ff" stroke-width="3"/>
+<text x="472" y="244" fill="#91c9ff" font-family="Arial,sans-serif" font-size="18" font-weight="700">02</text>
+<circle cx="640" cy="340" r="82" fill="#91c9ff" opacity=".04"/><circle cx="640" cy="340" r="76" fill="none" stroke="#91c9ff" opacity=".14"/>
+<g transform="translate(640 330)" fill="none" stroke="#91c9ff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle r="51"/><path d="M-24 0L-5 19L29 -20"/><path d="M-66 43L-46 61M50 -58L70 -42"/></g>
+<text x="472" y="443" fill="#f2f8fc" font-family="Arial,sans-serif" font-size="25" font-weight="700">Check</text>
+<text x="472" y="492" fill="#c4d4e0" font-family="Arial,sans-serif" font-size="18">Run the readiness check</text>
+<text x="472" y="525" fill="#c4d4e0" font-family="Arial,sans-serif" font-size="18">Resolve failed checks first</text>
+<text x="472" y="558" fill="#c4d4e0" font-family="Arial,sans-serif" font-size="18">No device connections made</text>
+</g>
+<g class="panel"><rect x="848" y="204" width="384" height="445" rx="22" fill="url(#card)" stroke="#426071"/>
+<path d="M870 205H1210" stroke="#ffd07b" stroke-width="3"/>
+<text x="872" y="244" fill="#ffd07b" font-family="Arial,sans-serif" font-size="18" font-weight="700">03</text>
+<circle cx="1040" cy="340" r="82" fill="#ffd07b" opacity=".04"/><circle cx="1040" cy="340" r="76" fill="none" stroke="#ffd07b" opacity=".14"/>
+<g transform="translate(1040 330)" fill="none" stroke="#ffd07b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="-71" y="-44" width="142" height="85" rx="12"/><path d="M-22 62H22M0 41V62M-49 10L-22 -6L2 7L39 -20"/><path d="M-49 -23H-18"/></g>
+<text x="872" y="443" fill="#f2f8fc" font-family="Arial,sans-serif" font-size="25" font-weight="700">Start</text>
+<text x="872" y="492" fill="#c4d4e0" font-family="Arial,sans-serif" font-size="18">Open the printed local address</text>
+<text x="872" y="525" fill="#c4d4e0" font-family="Arial,sans-serif" font-size="18">Keep the terminal running</text>
+<text x="872" y="558" fill="#c4d4e0" font-family="Arial,sans-serif" font-size="18">Connect a source deliberately</text>
+</g>
+<path d="M48 684H1232" stroke="#385769"/>
+<text x="48" y="716" fill="#a7c1d1" font-family="Arial,sans-serif" font-size="16">INTELLIGENT DVR · WORKFLOW ILLUSTRATION · NOT AN APPLICATION SCREENSHOT</text>
+<text x="48" y="741" fill="#82a4b9" font-family="Arial,sans-serif" font-size="14">Explicit actions · Local review · No real footage or measured performance depicted</text></svg>

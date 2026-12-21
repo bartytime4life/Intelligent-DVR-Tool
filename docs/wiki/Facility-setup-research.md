@@ -4,7 +4,7 @@
 
 [Current visual atlas](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-atlas) · [Latest product status](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Product-status) · [Screenshot provenance](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/PR61-visual-provenance)
 
-![The measured-reference problem is distinct from visual drawing and geometry suggestions.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/current/facility-science.svg)
+![The measured-reference problem is distinct from visual drawing and geometry suggestions.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/engineering-visuals-2026-12-21/science.svg)
 
 *The research below may describe earlier ideas, not implemented product features.*
 

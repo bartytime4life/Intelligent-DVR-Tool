@@ -283,3 +283,5 @@ recognition quality, installed hardware or the 100-camera workload.
 Owner Wiki direction (2026-12-21): maintain a polished engineering manual with dedicated Wiki Home, source-linked technical chapters, architecture diagrams, equations, contract tables and operational recovery guidance. Keep operator instructions discoverable, canonical guides and generated Wiki pages synchronized, and publication/verification status explicit.
 
 Owner biometric-analysis direction (2026-12-21): expand local, explicit body measurement for authorized consenting subjects. Begin with image-plane elbow/knee angles, missing-data coverage and same-sample bilateral comparisons. Preserve source-linked exports and HOLD; do not convert projected geometry into health, emotion, intent or identity conclusions.
+
+Owner image direction (2026-12-21): improve accuracy and visual appeal across current imagery. Use the separately dated current workflow collection; preserve original screenshot/evidence bytes and clearly label dated captures. Never present generated concept art or diagrams as actual interface captures.
