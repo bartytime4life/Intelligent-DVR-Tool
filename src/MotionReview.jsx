@@ -1,3 +1,4 @@
+import BodyMeasurements from './BodyMeasurements.jsx';
 import React, {useMemo, useState} from 'react';
 import {summarizeMotion, compareMotion, motionReport, motionCsv} from './motion-summary.mjs';
 
@@ -66,5 +67,6 @@ export default function MotionReview({data,cursor,onCursor,index,onJoint}) {
       <button type="button" onClick={()=>download('csv')}>Export measurement CSV</button></div>
     <small>Unsigned review report · HOLD · no footage or speech. Downloaded files are not removed by Clear metadata.</small>
     <p role="status">{notice}</p>
+    <BodyMeasurements data={data} range={summary.range} baseline={reference?.range ?? null} />
   </section>;
 }
