@@ -121,6 +121,50 @@ class DesktopDemoTests(unittest.TestCase):
             self.assertIn('0 of 1', saved['summary'])
             self.assertEqual(saved['status'], 'FAILED')
 
+    def test_timeout_retains_report_and_receipt_without_claiming_success(self):
+        receipt_bytes = b'{"schema":"intelligent-dvr.autonomous-demo-run.v1","status":"COMPLETED"}'
+        def timeout(args, **kwargs):
+            folder = Path(args[-1])
+            folder.mkdir(parents=True)
+            (folder/'execution.json').write_bytes(receipt_bytes)
+            (folder/'Autonomous-DVR-Demo.html').write_text('<p>Partial report</p>')
+            raise subprocess.TimeoutExpired(args, 900, output=b'Last step\xff', stderr=b'Diagnostic')
+        with tempfile.TemporaryDirectory() as tmp, patch.object(desktop.subprocess, 'run', side_effect=timeout):
+            result = desktop.run_demo(tmp)
+            self.assertFalse(result['complete'])
+            self.assertTrue(result['timed_out'])
+            self.assertIsNone(result['exit_code'])
+            self.assertTrue(result['report'].is_file())
+            self.assertIn('Last step', result['log'])
+            self.assertIn('Diagnostic', result['log'])
+            self.assertIn('Completion was not confirmed', result['log'])
+            self.assertEqual((result['folder']/'execution.json').read_bytes(), receipt_bytes)
+
+    def test_timeout_without_report_returns_recovery_location_and_bounded_log(self):
+        for output in (None, 'x'*100000, b'x'*100000):
+            with self.subTest(output_type=type(output)), tempfile.TemporaryDirectory() as tmp:
+                with patch.object(desktop.subprocess, 'run', side_effect=subprocess.TimeoutExpired('demo', 900, output=output)):
+                    result = desktop.run_demo(tmp)
+                self.assertFalse(result['complete'])
+                self.assertIsNone(result['report'])
+                self.assertEqual(result['folder'].parent, Path(tmp))
+                self.assertLess(len(result['log']), 64000)
+                self.assertIn('15-minute', result['log'])
+
+    def test_retry_after_timeout_uses_new_folder_and_preserves_partial_files(self):
+        def timeout(args, **kwargs):
+            folder = Path(args[-1])
+            folder.mkdir(parents=True)
+            (folder/'partial.txt').write_text('keep this evidence')
+            raise subprocess.TimeoutExpired(args, 900)
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(desktop.subprocess, 'run', side_effect=timeout):
+                failed = desktop.run_demo(tmp)
+            recovered = desktop.run_demo(tmp, scenarios=['crossing'])
+            self.assertTrue(recovered['complete'], recovered['log'])
+            self.assertNotEqual(failed['folder'], recovered['folder'])
+            self.assertEqual((failed['folder']/'partial.txt').read_text(), 'keep this evidence')
+
     def test_unfinished_unrelated_and_malformed_receipts_are_not_loaded(self):
         base = {'schema':'intelligent-dvr.autonomous-demo-run.v1','data_kind':'synthetic',
                 'status':'COMPLETED','cases':[], 'steps':[]}

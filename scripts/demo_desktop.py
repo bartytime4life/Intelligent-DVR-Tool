@@ -61,7 +61,20 @@ def run_demo(parent, root=ROOT, scenarios=None):
         plan_path = Path(tmp)/'work-plan.json'
         plan_path.write_text(json.dumps(plan, indent=2)+'\n', encoding='utf-8')
         args = [sys.executable, str(root/'scripts/autonomous-demo.py'), '--plan', str(plan_path), '--output', str(output)]
-        result = subprocess.run(args, cwd=root, capture_output=True, text=True, timeout=900)
+        try:
+            result = subprocess.run(args, cwd=root, capture_output=True, text=True, timeout=900)
+        except subprocess.TimeoutExpired as error:
+            # TimeoutExpired may carry bytes even with text=True. Preserve the
+            # executor's files and the location; never infer success from them.
+            def captured(value):
+                return value.decode('utf-8', errors='replace') if isinstance(value, bytes) else (value or '')
+            log = (captured(error.stdout)+'\n'+captured(error.stderr))[-60000:]
+            log += ('\nThe demo exceeded its 15-minute execution limit. Completion was not confirmed.\n'
+                    'Keep this results folder for troubleshooting. Any report may be incomplete.\n'
+                    'Check setup before starting a new run; retries use a new folder.')
+            report = output/'Autonomous-DVR-Demo.html'
+            return {'complete': False, 'report': report if report.is_file() else None,
+                    'folder': output, 'log': log, 'exit_code': None, 'timed_out': True}
     log = (result.stdout+'\n'+result.stderr)[-64000:]
     report = output/'Autonomous-DVR-Demo.html'
     try:
@@ -291,7 +304,8 @@ def main(argv=None):
             show_log(text+'\n\nPython: '+sys.executable+'\nSetup guide: '+str(ROOT/'docs/tracking-evaluation.md'))
         else:
             state['report'] = result['report']
-            status.set('Finished. Select Open results to explore your report.' if result['complete'] else
+            status.set('Time limit reached. Completion was not confirmed; see the results folder below.' if result.get('timed_out') else
+                       'Finished. Select Open results to explore your report.' if result['complete'] else
                        ('Work stopped early. Open results for details.' if result['report'] else 'Work stopped before a report was created. Read the details below.'))
             show_log('Results folder: '+str(result['folder'])+'\n\n'+result['log'])
         check_button.configure(state='normal')
