@@ -10,6 +10,43 @@ from scripts import demo_desktop as desktop
 
 
 class DesktopDemoTests(unittest.TestCase):
+    def test_invalid_selections_do_not_start_processes_or_create_results(self):
+        invalid = [[], ['unknown'], ['crossing','crossing'], 'crossing', [None], [['crossing']]]
+        with tempfile.TemporaryDirectory() as tmp:
+            for names in invalid:
+                with self.subTest(names=names), patch.object(desktop.subprocess, 'run') as command:
+                    with self.assertRaisesRegex(ValueError, 'Select at least one'):
+                        desktop.run_demo(tmp, scenarios=names)
+                    command.assert_not_called()
+                    self.assertEqual(list(Path(tmp).iterdir()), [])
+
+    def test_work_order_defaults_and_selected_names_preserve_repository_plan(self):
+        path = desktop.ROOT/'docs/demo-work-plan.json'
+        before = path.read_bytes()
+        default = desktop.make_work_plan()
+        selected = desktop.make_work_plan(['confidence-changes','crossing'])
+        self.assertEqual(default, json.loads(before))
+        self.assertEqual(selected['scenarios'], ['confidence-changes','crossing'])
+        self.assertEqual(selected['score_threshold'], default['score_threshold'])
+        self.assertEqual(selected['iou_threshold'], default['iou_threshold'])
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_quick_and_custom_work_orders_execute_only_selected_scenarios(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for names in [['crossing'], ['temporary-occlusion', 'confidence-changes']]:
+                with self.subTest(names=names):
+                    result = desktop.run_demo(tmp, scenarios=names)
+                    self.assertTrue(result['complete'], result['log'])
+                    receipt = json.loads((result['folder']/'execution.json').read_text())
+                    saved = json.loads((result['folder']/'work-plan.json').read_text())
+                    self.assertEqual(saved, receipt['work_plan'])
+                    self.assertEqual(saved['scenarios'], names)
+                    self.assertEqual([case['name'] for case in receipt['cases']], names)
+                    self.assertEqual(len(receipt['steps']), 2+4*len(names))
+                    self.assertEqual(receipt['blocked_control']['status'], 'BLOCKED')
+                    for other in set(desktop.SCENARIOS)-set(names):
+                        self.assertFalse((result['folder']/other).exists())
+
     def test_setup_check_does_not_create_results(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

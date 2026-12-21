@@ -15,7 +15,8 @@ otherwise launch `python3 DVR-Demo.py` (Windows: `py -3 DVR-Demo.py`). This is a
 launcher, not a packaged installer. Python 3.11+, NumPy and Tkinter are required.
 
 1. The window checks Python, required project files and NumPy without starting the demo.
-2. Choose a results folder if desired, then select **Run demo**.
+2. Choose **Quick check**, **Select all**, or tick the examples you want. Choose a
+   results folder if desired, then select **Run demo**.
 3. When execution finishes, select **Open results** to explore the report.
 
 Each run receives a fresh subfolder. The window stays responsive while work runs,
@@ -92,6 +93,32 @@ results are never overwritten.
 | A high score | It describes this generated example only; it does not establish camera accuracy. |
 
 ## Paperwork becomes actions
+
+### Choose the work in the desktop starter
+
+| Choice | What executes | Planned steps |
+| --- | --- | --- |
+| Quick check | Objects crossing paths | 6 |
+| Select all | All four generated examples | 18 |
+| Individual checkboxes | Only the selected examples | 2 + 4 per example |
+
+The two shared steps prepare independent development data and confirm that an
+intentionally conflicting test is refused. Every selection retains that stopping
+check. Run is disabled with no selected example. Selection controls are locked
+while work runs, so the order cannot change mid-execution.
+
+The starter keeps the existing scoring thresholds and creates an isolated work
+order for the executor. The exact executed choices are saved in `work-plan.json`
+and the receipt inside the results folder. Repository defaults and earlier runs
+are unchanged. To repeat those choices from the terminal:
+
+```bash
+python3 scripts/autonomous-demo.py --plan path/to/saved-run/work-plan.json --open
+```
+
+This creates a fresh results folder. The short-lived input work order used by the
+desktop starter is cleaned up after execution; the saved copy is the durable
+reproduction input. Advanced threshold edits remain available through `--plan`.
 
 | Work order | Automatically executed work | Evidence |
 | --- | --- | --- |

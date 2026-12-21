@@ -6,6 +6,7 @@ import queue
 import subprocess
 import sys
 import threading
+import tempfile
 import uuid
 import webbrowser
 
@@ -13,6 +14,24 @@ ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = ('scripts/autonomous-demo.py', 'scripts/templates/autonomous-demo.html',
             'docs/demo-work-plan.json', 'tests/tracking_evaluation_fixtures.py',
             'edge/evaluation_run.py', 'edge/import_mot.py')
+SCENARIOS = {
+    'crossing': 'Objects crossing paths',
+    'temporary-occlusion': 'Briefly missing observations',
+    'disappearance-reappearance': 'Leaving and returning',
+    'confidence-changes': 'Changing detection confidence',
+}
+
+
+def make_work_plan(scenarios=None, root=ROOT):
+    """Translate named user choices into the existing bounded plan format."""
+    plan = json.loads((root/'docs/demo-work-plan.json').read_text(encoding='utf-8'))
+    names = plan['scenarios'] if scenarios is None else scenarios
+    if (not isinstance(names, list) or not 1 <= len(names) <= len(SCENARIOS)
+            or not all(isinstance(name, str) and name in SCENARIOS for name in names)
+            or len(set(names)) != len(names)):
+        raise ValueError('Select at least one tracking example. Use each known example only once.')
+    plan['scenarios'] = list(names)
+    return plan
 
 
 def check_setup(root=ROOT):
@@ -32,11 +51,17 @@ def check_setup(root=ROOT):
     return True, 'Ready. Python and NumPy are available. No camera or model is required.'
 
 
-def run_demo(parent, root=ROOT):
+def run_demo(parent, root=ROOT, scenarios=None):
     """Run the known work order in a unique folder and verify its saved outcome."""
+    plan = make_work_plan(scenarios, root)
     output = Path(parent).absolute()/('demo-'+datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:8])
-    args = [sys.executable, str(root/'scripts/autonomous-demo.py'), '--output', str(output)]
-    result = subprocess.run(args, cwd=root, capture_output=True, text=True, timeout=900)
+    # The executor copies this order into the output folder before executing it.
+    # The temporary input is isolated from repository defaults and prior runs.
+    with tempfile.TemporaryDirectory(prefix='dvr-work-order-') as tmp:
+        plan_path = Path(tmp)/'work-plan.json'
+        plan_path.write_text(json.dumps(plan, indent=2)+'\n', encoding='utf-8')
+        args = [sys.executable, str(root/'scripts/autonomous-demo.py'), '--plan', str(plan_path), '--output', str(output)]
+        result = subprocess.run(args, cwd=root, capture_output=True, text=True, timeout=900)
     log = (result.stdout+'\n'+result.stderr)[-64000:]
     report = output/'Autonomous-DVR-Demo.html'
     try:
@@ -110,8 +135,8 @@ def main(argv=None):
               'python3 scripts/autonomous-demo.py --guided --open', file=sys.stderr)
         return 2
     window.title('Intelligent DVR · Guided practice')
-    window.geometry('780x650')
-    window.minsize(560, 520)
+    window.geometry('820x760')
+    window.minsize(560, 650)
     window.configure(background='#071019')
     style = ttk.Style(window)
     style.theme_use('clam')
@@ -119,16 +144,42 @@ def main(argv=None):
     style.configure('TLabel', background='#071019', foreground='#e7f5fa', font=('TkDefaultFont', 11))
     style.configure('Title.TLabel', font=('TkDefaultFont', 23, 'bold'), foreground='#61efd2')
     style.configure('TButton', padding=10)
-    frame = ttk.Frame(window, padding=24)
+    style.configure('TCheckbutton', background='#071019', foreground='#e7f5fa')
+    frame = ttk.Frame(window, padding=16)
     frame.pack(fill='both', expand=True)
     ttk.Label(frame, text='From plan to results.', style='Title.TLabel').pack(anchor='w')
     ttk.Label(frame, text='1. Check setup   →   2. Run demo   →   3. Open results', wraplength=700).pack(anchor='w', pady=12)
-    ttk.Label(frame, text='Practice with four generated tracking examples. The program runs the work, checks it, '
+    ttk.Label(frame, text='Choose generated tracking examples. The program runs the work, checks it, '
               'and creates an interactive report. Your cameras, recordings and settings are not changed.', wraplength=700).pack(anchor='w')
     status = tk.StringVar(value='Checking this Python environment…')
     ttk.Label(frame, textvariable=status, wraplength=700).pack(anchor='w', pady=16)
     progress = ttk.Progressbar(frame, mode='indeterminate')
     progress.pack(fill='x')
+    choices = ttk.Frame(frame)
+    choices.pack(fill='x', pady=8)
+    selected = {name: tk.BooleanVar(value=True) for name in SCENARIOS}
+    selection_text = tk.StringVar()
+    selection_controls = []
+
+    def update_selection():
+        count = sum(value.get() for value in selected.values())
+        selection_text.set(f'Planned: {count} examples, {2+4*count} steps including the stopping check.' if count else 'Select at least one example to run.')
+        run_button.configure(state='normal' if count and state['ready'] and not state['busy'] else 'disabled')
+
+    def preset(quick):
+        for name, value in selected.items():
+            value.set(not quick or name == 'crossing')
+        update_selection()
+
+    for index, (name, label) in enumerate(SCENARIOS.items()):
+        control = ttk.Checkbutton(choices, text=label, variable=selected[name], command=update_selection)
+        control.grid(row=index//2, column=index%2, sticky='w', padx=(0, 12), pady=3)
+        selection_controls.append(control)
+    for index, (label, quick) in enumerate((('Quick check', True), ('Select all', False))):
+        control = ttk.Button(choices, text=label, command=lambda quick=quick: preset(quick))
+        control.grid(row=2, column=index, sticky='ew', padx=(0, 12), pady=3)
+        selection_controls.append(control)
+    ttk.Label(frame, textvariable=selection_text, wraplength=700).pack(anchor='w')
     parent = tk.StringVar(value=str(ROOT/'qa-local'))
     ttk.Label(frame, text='Save each run in a new folder inside:', wraplength=700).pack(anchor='w', pady=(16, 0))
     entry = ttk.Entry(frame, textvariable=parent, state='readonly')
@@ -137,7 +188,7 @@ def main(argv=None):
     buttons.pack(fill='x', pady=12)
     messages = queue.Queue()
     state = {'busy': False, 'ready': False, 'report': None}
-    log = tk.Text(frame, height=10, wrap='word', background='#101e2b', foreground='#d5e9f1',
+    log = tk.Text(frame, height=6, wrap='word', background='#101e2b', foreground='#d5e9f1',
                   insertbackground='#61efd2', relief='flat', padx=10, pady=10, state='disabled')
     log.pack(fill='both', expand=True)
     ttk.Label(frame, text='Generated observations only. This demonstrates execution, not real-camera accuracy.', wraplength=700).pack(anchor='w', pady=(10, 0))
@@ -184,15 +235,21 @@ def main(argv=None):
             return
         if kind == 'run' and not state['ready']:
             return
+        names = [name for name, value in selected.items() if value.get()]
+        if kind == 'run' and not names:
+            status.set('Select at least one example before running the work.')
+            return
         state['busy'] = True
         status.set('Checking setup…' if kind == 'check' else 'Running the work. Results will appear here when it finishes.')
         for button in (check_button, run_button, folder_button, open_button, saved_button):
             button.configure(state='disabled')
+        for control in selection_controls:
+            control.configure(state='disabled')
         progress.start(12)
         destination = parent.get()
         def worker():
             try:
-                result = check_setup() if kind == 'check' else run_demo(destination)
+                result = check_setup() if kind == 'check' else run_demo(destination, scenarios=names)
                 messages.put((kind, result, None))
             except Exception as error:
                 messages.put((kind, None, str(error)))
@@ -240,7 +297,9 @@ def main(argv=None):
         check_button.configure(state='normal')
         folder_button.configure(state='normal')
         saved_button.configure(state='normal')
-        run_button.configure(state='normal' if state['ready'] else 'disabled')
+        for control in selection_controls:
+            control.configure(state='normal')
+        update_selection()
         open_button.configure(state='normal' if state['report'] else 'disabled')
         window.after(100, poll)
 
@@ -250,6 +309,7 @@ def main(argv=None):
         else:
             window.destroy()
     window.protocol('WM_DELETE_WINDOW', close)
+    update_selection()
     window.after(100, poll)
     start('check')
     window.mainloop()
