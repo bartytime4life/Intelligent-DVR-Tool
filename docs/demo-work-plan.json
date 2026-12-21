@@ -1,0 +1,7 @@
+{
+  "schema": "intelligent-dvr.autonomous-demo-plan.v1",
+  "goal": "Turn an evaluation work plan into executed tracking tests, checked results and a visual evidence report.",
+  "scenarios": ["crossing", "temporary-occlusion", "disappearance-reappearance", "confidence-changes"],
+  "score_threshold": 0.1,
+  "iou_threshold": 0.5
+}

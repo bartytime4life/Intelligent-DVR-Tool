@@ -21,6 +21,10 @@ task instructions and the [repository overview](../README.md) for project setup.
 
 [Research and real-data plan](research-and-real-data.md) connects each project track to primary sources, dataset access and licensing checks, independent labels, reproducible metrics and the next implementation steps.
 
+[Run the autonomous work-plan demonstration](autonomous-demo.md) to turn a bounded
+evaluation plan into executed tracking tests, checked metrics and an interactive
+evidence report with one command.
+
 ## Explore the system
 
 | Chapter | Engineering questions | Key references |
