@@ -1,10 +1,26 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
+import {buildSync} from 'esbuild';
+import {fileURLToPath} from 'node:url';
+
+// Bundle the actual components into an intercepted test response. Keep the
+// production Vite filesystem allowlist closed to tests and private files.
+let harness;
+test.beforeAll(async()=>{
+  const output=buildSync({entryPoints:[fileURLToPath(new URL('./fixtures/motion-review.jsx',import.meta.url))],
+    bundle:true,write:false,outfile:'motion-review.js'}).outputFiles;
+  const js=output.find(f=>f.path.endsWith('.js')).text;
+  const css=output.find(f=>f.path.endsWith('.css')).text;
+  const html=await readFile(new URL('./fixtures/motion-review.html',import.meta.url),'utf8');
+  harness=html.replace(/<script[^>]*><\/script>/,
+    '<style>'+css+'</style><script>'+js.replaceAll('</script','<\\/script')+'</script>');
+});
 
 for (const width of [390,1280]) test('motion ranges, exports and same-source replacement at '+width+'px',async({page},testInfo)=>{
   await page.setViewportSize({width,height:900});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto('/tests/browser/fixtures/motion-review.html');
+  await page.route('**/motion-review-harness',route=>route.fulfill({contentType:'text/html',body:harness}));
+  await page.goto('/motion-review-harness');
   await page.locator('.motion-lab summary').click();
   const table=page.getByRole('table');
   await expect(table.locator('tbody tr')).toHaveCount(12);
