@@ -1,5 +1,7 @@
 # Prototype Instructions
 
+Owner visual direction (2026-12-21): enrich the app and GitHub presentation with a cohesive cinematic navy/teal visual identity, animated signal artwork, layered panels and clear interaction feedback. Preserve explicit operational starts and the existing workflows. Decorative graphics must be identified as artwork, never activity or measurement evidence. Respect reduced motion, expose a pause control and stop decoration on hidden pages. Keep video, detections and measured values free of decorative animation.
+
 Owner selected the dark monitoring-wall concept (option 1) with additional polish on 2026-10-24. Preserve the central 2x2 camera wall, compact right review queue, bottom source strip, teal selected states and restrained amber review actions. Keep synthetic camera imagery and simulated playback explicit. Never claim live connectivity, actual recognition quality or measured latency without qualified evidence. Keep imported offline observations separate from generated sample imagery. No subscriptions or paid inference are part of this implementation.
 
 Owner capacity decision (2026-10-27): the product must support at least 100 simultaneously active cameras. Prepare performance enhancements around that minimum, with bounded per-camera buffers, fair shared inference workers, visible drops/staleness, and a path to multiple local worker hosts. Five generated sample scenes are UI fixtures, not the product capacity target. Camera connection, recording, analytics cadence and visible browser tiles are separate workloads; qualify all required workloads at 100 cameras on the intended hardware before claiming support. Synthetic load simulations do not establish detection throughput. Do not activate cameras, monitoring or footage transmission as part of offline performance preparation.
@@ -277,3 +279,5 @@ advanced planning controls when needed. Keep expert controls, calculations and
 unfinished work available. Check recovery, stale responses and numerical edge
 cases alongside visual polish; never imply that easier controls qualify cameras,
 recognition quality, installed hardware or the 100-camera workload.
+
+Owner Wiki direction (2026-12-21): maintain a polished engineering manual with dedicated Wiki Home, source-linked technical chapters, architecture diagrams, equations, contract tables and operational recovery guidance. Keep operator instructions discoverable, canonical guides and generated Wiki pages synchronized, and publication/verification status explicit.

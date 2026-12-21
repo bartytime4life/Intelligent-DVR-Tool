@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="480" viewBox="0 0 1280 480" role="img" aria-labelledby="title desc">
+<title id="title">Intelligent DVR — see the moment, understand the movement</title>
+<desc id="desc">Conceptual signal artwork linking a source, local processing and human review. No live telemetry or camera footage. The introductory animation stops after four seconds.</desc>
+<defs>
+ <linearGradient id="back" x2="1" y2="1"><stop stop-color="#102f3b"/><stop offset=".6" stop-color="#0b1c30"/><stop offset="1" stop-color="#242944"/></linearGradient>
+ <linearGradient id="signal"><stop stop-color="#69efcc"/><stop offset=".5" stop-color="#79bfff"/><stop offset="1" stop-color="#c9a9ff"/></linearGradient>
+ <radialGradient id="halo"><stop stop-color="#3acba5" stop-opacity=".18"/><stop offset="1" stop-color="#3acba5" stop-opacity="0"/></radialGradient>
+ <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#96c9d4" stroke-opacity=".07"/></pattern>
+</defs>
+<style>
+text{font-family:Arial,Helvetica,sans-serif}.trace{stroke-dasharray:900;animation:draw 4s ease-out both}.ring{transform-origin:963px 224px;animation:orbit 4s ease-out}.node{animation:appear 1.2s ease-out both}@keyframes draw{from{stroke-dashoffset:900}to{stroke-dashoffset:0}}@keyframes orbit{from{transform:rotate(-35deg)}to{transform:rotate(0)}}@keyframes appear{from{opacity:0}to{opacity:1}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<rect width="1280" height="480" rx="24" fill="url(#back)"/><rect width="1280" height="480" rx="24" fill="url(#grid)"/>
+<rect x="1" y="1" width="1278" height="478" rx="23" fill="none" stroke="#40616c"/>
+<ellipse cx="970" cy="224" rx="330" ry="245" fill="url(#halo)"/>
+<path d="M56 66H86" stroke="#8bffdd" stroke-width="3"/>
+<text x="102" y="71" fill="#a2e5d8" font-size="13" letter-spacing="4">BARTA AI SOLUTIONS · LOCAL VISION</text>
+<text x="53" y="163" fill="#f0fbff" font-size="67" font-weight="700" letter-spacing="-3">Intelligent DVR</text>
+<text x="57" y="218" fill="#87ecd3" font-size="30" font-weight="600">See the moment.</text>
+<text x="57" y="259" fill="#c1d9e4" font-size="30">Understand the movement.</text>
+<text x="57" y="312" fill="#9eb9ca" font-size="16">Cameras. Recordings. Motion. Space.</text>
+<g class="node" transform="translate(57 357)">
+ <rect width="142" height="35" rx="17" fill="#193d42" stroke="#3e746d"/><text x="18" y="23" fill="#bbf4e5" font-size="12">LOCAL PROCESSING</text>
+ <rect x="153" width="133" height="35" rx="17" fill="#24364e" stroke="#4b5d7f"/><text x="171" y="23" fill="#c6d6f0" font-size="12">HUMAN REVIEW</text>
+ <rect x="297" width="141" height="35" rx="17" fill="#383445" stroke="#6d5e73"/><text x="315" y="23" fill="#e0cdec" font-size="12">EXPLICIT CONTROL</text>
+</g>
+<g fill="none" class="ring"><ellipse cx="963" cy="224" rx="147" ry="100" stroke="#6be8cd" stroke-opacity=".4" stroke-dasharray="2 11"/><ellipse cx="963" cy="224" rx="194" ry="148" stroke="#98a5f2" stroke-opacity=".28"/><circle cx="1157" cy="224" r="5" fill="#baafff"/><circle cx="816" cy="224" r="5" fill="#8bf7d8"/></g>
+<path class="trace" d="M706 256H774L815 211H856L890 170H929L963 224H1000L1038 281H1074L1114 235H1162L1211 195" stroke="url(#signal)" stroke-width="3" fill="none" stroke-linejoin="round"/>
+<g class="node"><rect x="922" y="183" width="82" height="82" rx="23" fill="#113640" stroke="#8de9d6"/><rect x="940" y="207" width="46" height="32" rx="7" fill="none" stroke="#c1fff1" stroke-width="2"/><circle cx="963" cy="223" r="9" fill="none" stroke="#c1fff1" stroke-width="2"/><path d="M949 249H977" stroke="#91ebd5" stroke-width="2"/>
+<rect x="736" y="105" width="120" height="44" rx="10" fill="#163743" stroke="#466a79"/><text x="760" y="133" fill="#badedc" font-size="13" letter-spacing="2">SOURCE</text>
+<rect x="1061" y="323" width="128" height="44" rx="10" fill="#293047" stroke="#666181"/><text x="1085" y="351" fill="#dacef4" font-size="13" letter-spacing="2">REVIEW</text></g>
+<path d="M56 429H1224" stroke="#537180" stroke-opacity=".4"/>
+<text x="57" y="455" fill="#8eaabb" font-size="11" letter-spacing="2">OPEN SOURCE · LOCAL-FIRST · BUILT FOR DELIBERATE REVIEW</text>
+<text x="914" y="455" fill="#8eaabb" font-size="10" letter-spacing="1">CONCEPT ARTWORK · NOT LIVE DATA</text>
+</svg>

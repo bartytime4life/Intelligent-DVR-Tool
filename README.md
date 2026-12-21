@@ -1,20 +1,33 @@
 <div align="center">
 
-# Intelligent DVR
+**[Engineering manual](docs/engineering-manual.md)** — architecture, contracts, measurement, operations and verification.
 
-**Connect deliberately. Review the evidence. Plan the space.**
+![Intelligent DVR: see the moment, understand the movement. Conceptual signal artwork, not live telemetry.](docs/media/visual-experience-2026-12-21/hero.svg)
 
-![Conceptual isometric overview of a camera, saved clip, local review computer and editable floor plan.](docs/media/guide/overview.jpg)
+# Your local vision workspace
 
-A local-first camera-analysis and facility-planning project from **BARTA AI Solutions**.
+**Connect deliberately. Explore movement. Review the evidence. Plan the space.**
 
-[📖 Visual handbook](docs/how-to.md) · [🚀 First session](docs/getting-started.md) · [🍎 Mac setup](docs/setup-macos.md) · [🖥️ PC setup](docs/pc-testing.md) · [🧭 All guides](docs/README.md) · [Wiki](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki)
+[Start on Windows or Linux](docs/pc-testing.md) · [Start on Mac](docs/setup-macos.md) · [Visual handbook](docs/how-to.md) · [All guides](docs/README.md)
 
 </div>
 
-*The cover is an ImageGen illustration, not an application screenshot. The screenshots below are actual software with a clean local test session. [Image provenance](docs/media/guide/README.md).*
+| Watch & capture | Investigate movement | Build the space |
+| --- | --- | --- |
+| Explicit webcam and authorized DVR previews. Local detection and short-lived tracks. | Source-matched recordings, joint trails, sparse optical flow and linked-angle review. | Editable buildings, floors, rooms and camera plans, with estimated coverage. |
+| [Camera workspace →](docs/local-camera-feeds.md) | [Explore Kinescope →](docs/multi-angle-review.md#motion-lab) | [Facility Studio →](docs/facility-builder.md) |
 
-**Current source, checked December 1, 2026:** [PR #130](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/130)
+### From footage to a reviewable moment
+
+**01 · Connect or import** → **02 · Analyze locally** → **03 · Explore the timeline** → **04 · Review and export**
+
+Kinescope brings twelve joint paths, side-specific wrist intervals, frame timing and sparse optical flow into one review workspace. Link up to four recordings around a shared visible moment, then ask about measured movement and revisit the supporting samples. [Movement and timing limits](docs/multi-angle-review.md).
+
+> **You stay in control.** Camera connections, recording and inference require explicit actions. Image movement is not identity, intent or emotion. Physical-device accuracy and 100-camera capacity remain unqualified; field acceptance stays **HOLD**.
+
+The cover is lightweight vector artwork with a four-second introduction and a reduced-motion fallback. It is not an application screenshot or live activity display. The workspace gallery below retains its capture dates. [Visual design and provenance](docs/visual-experience.md).
+
+**Dated acceptance checkpoint — December 1, 2026:** [PR #130](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/130)
 is merged at [`f5eea9bb`](https://github.com/bartytime4life/Intelligent-DVR-Tool/commit/f5eea9bbb3a4a887dea3fe049b69afdd94e22a31),
 with all four hosted workflows passing on that exact merge. The newer source
 includes [review, navigation and camera-setup recovery](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/126)

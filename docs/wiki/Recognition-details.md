@@ -29,7 +29,7 @@ Reopen a result deliberately when ready. A delayed reconnect also retains the
 request order from before its service response, so it cannot open an older job
 over a newer file choice that is still being read.
 
-[Home](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Home) · [Analyzer](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Edge-CLI) · [Deployment path](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Roadmap#recognition-deployment-path--october-29-2026)
+[Home](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Repository-overview) · [Analyzer](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Edge-CLI) · [Deployment path](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Roadmap#recognition-deployment-path--october-29-2026)
 
 The implemented local milestone is a bounded **one-recording recognition and human
 review workflow**. The analyzer runs the selected local model; the Recognition

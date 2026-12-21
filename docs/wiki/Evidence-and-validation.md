@@ -280,7 +280,7 @@ v2 courtyard/base geometry, bounded local delivery and novice-study preparation.
 Local checks and unresolved field/human acceptance are recorded separately.
 
 
-Index updated November 12, 2026; dated records retain their original scope. [Product status](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Product-status) · [Home](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Home)
+Index updated November 12, 2026; dated records retain their original scope. [Product status](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Product-status) · [Home](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Repository-overview)
 
 ## Historical audited application baseline
 
