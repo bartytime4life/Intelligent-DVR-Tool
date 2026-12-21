@@ -1,4 +1,5 @@
 import React, {useState} from 'react';
+import MotionReview from './MotionReview.jsx';
 import {bones} from './kinescope-motion.mjs';
 import {nearest} from './kinescope.mjs';
 import {joints,limbTrack,trail} from './limb-track.mjs';
@@ -21,7 +22,7 @@ export default function MotionLab({data,frames,onSeek}) {
   const pose=rows[i].joints;
   const side=index%2?'right':'left';
   const radius=Math.min(width,height)/60;
-  const moving=field?.vectors.filter(v=>v.dx||v.dy);
+  const moving=field?.vectors?.filter(v=>v.dx||v.dy) ?? [];
   const validSteps=track.samples.filter(s=>s.step!==null).length;
   return <details className="motion-lab">
     <summary>Motion Lab <span>Joint trails &amp; optical flow</span></summary>
@@ -70,5 +71,6 @@ export default function MotionLab({data,frames,onSeek}) {
     </div>}
     {link?<button type="button" onClick={()=>onSeek(link.index)}>Show DVR sample at {link.seconds.toFixed(2)}s (Δ {link.offset.toFixed(2)}s)</button>:
       <small>No matching DVR sample within 0.25 seconds.</small>}
+    <MotionReview data={data} cursor={i} onCursor={setCursor} index={index} onJoint={setIndex}/>
   </details>;
 }

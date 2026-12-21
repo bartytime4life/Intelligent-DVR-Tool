@@ -44,7 +44,7 @@ export function readKinescope(raw, hash, duration) {
     else if (x.speechTiming !== 'continuous-pts-v1' || d < 1)
       withheld = 'Source timing check missing. Regenerate the speech candidate and metadata.';
   }
-  return { samples, motion:readMotion(x.pose,samples.length), duration:d, speech:withheld ? null : speech, withheld, ...intervals };
+  return { sourceHash:hash, model:x.model, samples, motion:readMotion(x.pose,samples.length), duration:d, speech:withheld ? null : speech, withheld, ...intervals };
 }
 
 export function windows(samples) {
