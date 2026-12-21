@@ -100,6 +100,10 @@ export function restrictedQuestion(question) {
   return /intend|intent|danger|guilt|honest|lying|emotion|angry|identity|who\b|feel|threat|suspicious/i.test(question);
 }
 
+export function wristSide(q) {
+  return q.match(/\b(left|right)\s+(?:hand|wrist)\b/i)?.[1].toLowerCase();
+}
+
 export function answer(data, question, second) {
   const {samples, mouth, arm, overlap} = data;
   const q = question.toLowerCase();
@@ -109,6 +113,13 @@ export function answer(data, question, second) {
   if (/say|said|words?|transcript|speech|read lips/.test(q))
     return say(data.withheld ? 'Speech withheld. '+data.withheld : data.speech ? 'A whole-clip speech guess is available under Review speech. It has no word timestamps.' :
       'No speech candidate is attached. Mouth movement alone does not establish words.');
+  const side=wristSide(q);
+  if (side && !/both|overlap|together/.test(q)) {
+    const runs=data.sides?.[side];
+    if (!runs) return say('No independent wrist measurements attached.');
+    return say(runs.length ? 'Sustained '+side+' wrist lifts in the marked intervals.' :
+      'No sustained '+side+' lift measured. Check coverage.', runs);
+  }
   const movement=motionAnswer(data.motion,q);
   if (movement) return movement;
   if (/coverage|quality|missing/.test(q))
@@ -173,6 +184,12 @@ export function timedAnswer(data, question) {
   const i=Math.min(data.samples.length-1,Math.round(t*12));
   const sample=data.samples[i];
   if (!sample || Math.abs(sample.t-t)>.09) return {text:'No nearby measurement.',ranges:[]};
+  const side=wristSide(question);
+  if (side) {
+    const value=sample[side];
+    const state=value==null?'unknown':value>.12?'above shoulder':'no clear lift';
+    return {text:'At '+sample.t.toFixed(2)+'s · '+side+' wrist '+state+'.',ranges:[[i,i]]};
+  }
   const result=answer(data,'This sample',sample.t);
   const row=data.motion?.rows[i];
   if (row?.posture) result.text+=' '+row.posture+'-like geometry.';

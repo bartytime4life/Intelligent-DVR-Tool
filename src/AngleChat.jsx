@@ -18,8 +18,8 @@ export function AngleAttachment({ clip, update }) {
       const data = readKinescope(await file.text(),clip.hash,clip.duration);
       if (id !== ticket.current) return;
       // No secondary speech guesses in the wall or its chat.
-      const { samples, mouth, arm, overlap, motion, duration } = data;
-      update({ data:{ samples, mouth, arm, overlap, motion, duration } });
+      const { samples, mouth, arm, overlap, sides, motion, duration } = data;
+      update({ data:{ samples, mouth, arm, overlap, sides, motion, duration } });
       setNotice('');
     } catch (err) {
       if (id === ticket.current) setNotice(err instanceof DOMException ? 'Cannot read file.' : err.message);

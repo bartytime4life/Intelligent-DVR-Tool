@@ -293,3 +293,46 @@ test('rounding a visible edge joint stays in the source image',()=>{
   pose.poseLandmarks[15]={x:.9999,y:.9999};
   assert.deepEqual(measure(pose,1000,500,0).points[4],[999,499]);
 });
+
+import { limbTrack, trail } from '../src/limb-track.mjs';
+test('image paths never bridge missing joints or borrow the opposite limb',()=>{
+  const rows=[0,5,null,20,25].map(x=>({joints:[x===null?null:[x,3],[1,1]]}));
+  const times=[0,.1,.2,.3,.3].map(pts=>({pts}));
+  const left=limbTrack({rows},0,times);
+  assert.equal(left.distance,10);
+  assert.equal(left.covered,4);
+  assert.deepEqual(left.samples.map(s=>s.speed),[null,50,null,null,null]);
+  assert.deepEqual(trail(left.samples,4),[[20,3],[25,3]]);
+  assert.deepEqual(trail(left.samples,2),[]);
+  assert.equal(limbTrack({rows},1).distance,0);
+  assert.equal(limbTrack({rows},0).samples[1].speed,null);
+});
+test('flow recovers translated texture, with quiet and ambiguous controls',()=>{
+  const w=160,h=96,a=new Uint8Array(w*h);
+  let seed=42;
+  for(let i=0;i<a.length;i++) {
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    a[i]=seed>>>24;
+  }
+  assert.equal(flow(a,a,w,h).stability,'quiet');
+  for(const [dx,dy] of [[2,-1],[-4,3],[0,4]]) {
+    const b=a.map((_,i)=>a[i-dx-dy*w]??0);
+    const result=flow(a,b,w,h);
+    assert.equal(result.stability,'movement');
+    assert.ok(result.vectors.length>=50);
+    assert.ok(result.vectors.every(v=>v.dx===dx && v.dy===dy));
+  }
+});
+test('side queries never infer left or right from a combined export',()=>{
+  const f=fixture();
+  assert.deepEqual(answer(read(f),'left wrist').ranges,[]);
+  for(const p of f.samples) Object.assign(p,{left:null,right:p.wrist});
+  assert.deepEqual(answer(read(f),'Right hand').ranges,[[6,9]]);
+  assert.deepEqual(answer(read(f),'left wrist').ranges,[]);
+});
+test('a timed request never attributes a lift to an unseen wrist',()=>{
+  const f=fixture();
+  for(const p of f.samples) Object.assign(p,{left:null,right:p.wrist});
+  assert.match(timedAnswer(read(f),'Left wrist at 0.5s').text,/left wrist unknown/);
+  assert.match(timedAnswer(read(f),'Right wrist at 0.5s').text,/right wrist above shoulder/);
+});
