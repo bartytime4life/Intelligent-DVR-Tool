@@ -24,6 +24,8 @@
 - [Live AI and tracking](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Live-AI-and-tracking)
 - [Live GPU](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Live-GPU)
 - [Recording workflow](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Recording-workflow)
+- [Kinescope](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Kinescope)
+- [Multi angle review](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Multi-angle-review)
 - [Local analysis service](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Local-analysis-service)
 - [Recognition details](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Recognition-details)
 - [Recording coverage](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Recording-coverage)
