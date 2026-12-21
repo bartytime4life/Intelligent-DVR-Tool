@@ -331,7 +331,7 @@ remain distinct from representative accuracy and 100-camera acceptance.
 (the merged PR #11 revision). Later native-runtime and optional-CUDA work has
 its own dated evidence in the verification index below.
 
-[Home](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Home) · [Verification index](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Evidence-and-validation) · [Roadmap](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Roadmap)
+[Home](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Repository-overview) · [Verification index](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Evidence-and-validation) · [Roadmap](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Roadmap)
 
 Intelligent DVR is a local camera-analysis and human-review prototype with an
 editable facility planner and System resource-planning workspace. At least **100
@@ -415,7 +415,7 @@ No GitHub release was present at the October 28 audit.
 No subscription, paid inference or paid trial is required by this implementation.
 Local hardware/storage still consume resources. The repository currently assigns
 no software license; third-party licenses remain separate. See
-[project terms](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Home#checks-and-project-terms) and [security boundaries](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Security-boundary).
+[project terms](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Repository-overview#checks-and-project-terms) and [security boundaries](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Security-boundary).
 
 ---
 

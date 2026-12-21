@@ -6,7 +6,7 @@
 
 **Quick path:** Browser preview → local service → human review → deliberate export. Follow the storage boundaries below before moving an installation.
 
-[Home](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Home) · [Product status](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Product-status) · [Edge CLI](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Edge-CLI) · [Security boundary](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Security-boundary)
+[Home](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Repository-overview) · [Product status](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Product-status) · [Edge CLI](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Edge-CLI) · [Security boundary](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Security-boundary)
 
 ## The current pieces
 
@@ -36,7 +36,9 @@ tracking accuracy and 100-camera capacity are not implied. The separate
 files without automatic deletion. Monitor's explicit
 [live AI](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Live-AI-and-tracking) sends only its displayed frames to a bounded local
 worker; preview alone never starts it. Facility plans are metadata,
-not calibrated camera feeds. The browser performs no neural-network inference.
+not calibrated camera feeds. Recording detection runs in the local Python worker. The optional Motion Lab
+runs MediaPipe Holistic in the browser for explicitly selected clips; see the
+[engineering architecture](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Engineering-architecture).
 
 | Component | Source | Role |
 | --- | --- | --- |

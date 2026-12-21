@@ -1,6 +1,6 @@
 # Historical visual tour
 
-[Home](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Home) · [Current visual atlas](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-atlas) · [Media provenance](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/PR61-visual-provenance) · [Product status](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Product-status)
+[Home](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Repository-overview) · [Current visual atlas](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-atlas) · [Media provenance](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/PR61-visual-provenance) · [Product status](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Product-status)
 
 For the latest walkthrough, including Train and the new facility tools, use the [visual handbook](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-handbook) and [current atlas](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-atlas).
 

@@ -1,5 +1,7 @@
 # Your guide to Intelligent DVR
 
+**[Engineering manual](engineering-manual.md)** — architecture, contracts, measurement, operations and verification.
+
 [Use an existing OEM DVR: local backup and guided LAN setup](oem-backup.md).
 
 [Home](../README.md) · [Visual handbook](how-to.md) · [First session](getting-started.md) · [Troubleshooting](troubleshooting.md) · [Product status](product-status.md)
@@ -38,7 +40,7 @@ no camera, recording, backup or analysis. [Task map and keyboard controls](how-t
 | Connect one source | [Webcam and local DVR](local-camera-feeds.md) | [Approved public webcams](public-webcams.md) |
 | See people and objects live | [Live AI and tracking](live-detection.md) | [Optional GPU setup](live-gpu.md), [Review and Events](review-and-events.md), [zones](zones.md) |
 | Measure tracking accuracy | [Offline tracking evaluation](tracking-evaluation.md) | [Detection evaluation](offline-evaluation.md), [field acceptance](field-acceptance.md) |
-| Analyze a recording | [Clip-to-report workflow](recording-workflow.md) | [Service configuration](local-analysis-service.md), [Recognition](recording-recognition.md), [Kinescope](kinescope.md), [Multi-angle review](multi-angle-review.md), [coverage](recording-coverage.md) |
+| Analyze a recording | [Clip-to-report workflow](recording-workflow.md) | [Service configuration](local-analysis-service.md), [Recognition](recording-recognition.md), [coverage](recording-coverage.md) |
 | Make and export review decisions | [Review desk and Events](review-and-events.md) | [Recognition reports](recording-workflow.md), [optional sharpening comparison](enhancement-comparison.md) |
 | Record one LAN camera | [LAN recording](lan-recording.md) | [Field runbook](field-acceptance.md), [coverage](recording-coverage.md) |
 | Tune detection | [Guided training](training.md) | [Source/model setup](local-analysis-service.md) |

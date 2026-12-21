@@ -279,3 +279,5 @@ advanced planning controls when needed. Keep expert controls, calculations and
 unfinished work available. Check recovery, stale responses and numerical edge
 cases alongside visual polish; never imply that easier controls qualify cameras,
 recognition quality, installed hardware or the 100-camera workload.
+
+Owner Wiki direction (2026-12-21): maintain a polished engineering manual with dedicated Wiki Home, source-linked technical chapters, architecture diagrams, equations, contract tables and operational recovery guidance. Keep operator instructions discoverable, canonical guides and generated Wiki pages synchronized, and publication/verification status explicit.

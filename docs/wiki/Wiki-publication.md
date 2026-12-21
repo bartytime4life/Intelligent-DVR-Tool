@@ -18,6 +18,11 @@ python3 scripts/check-docs.py
 python3 -m unittest discover -s tests -p test_wiki_docs.py
 ```
 
+The Wiki Home is the dedicated [engineering manual](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Home),
+with six chapters under `docs/engineering/`. The repository README remains
+available as **Repository overview**. Chapter links provide previous/next
+navigation; the sidebar groups the manual alongside the existing operator guides.
+
 Every top-level guide is mapped in `scripts/build-wiki.py`, alongside the operator
 CLI, security guidance, evidence index and visual provenance. Dated research and
 reviews stay labeled. `_Sidebar.md` groups pages by the job to finish, and

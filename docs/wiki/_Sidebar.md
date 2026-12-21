@@ -1,13 +1,26 @@
 # Intelligent DVR
 
+**Engineering manual & operator handbook**
+
 ### Start here
 
 - [Home](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Home)
+- [Repository overview](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Repository-overview)
+- [Visual experience](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-experience)
 - [Visual handbook](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-handbook)
 - [Guide index](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Guide-index)
 - [Getting started](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Getting-started)
 - [Visual atlas](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-atlas)
 - [Product status](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Product-status)
+
+### Engineering manual
+
+- [Engineering architecture](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Engineering-architecture)
+- [Engineering contracts](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Engineering-contracts)
+- [Engineering motion](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Engineering-motion)
+- [Engineering geometry](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Engineering-geometry)
+- [Engineering operations](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Engineering-operations)
+- [Engineering verification](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Engineering-verification)
 
 ### Install and recover
 
