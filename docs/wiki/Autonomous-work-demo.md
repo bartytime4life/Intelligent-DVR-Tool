@@ -27,6 +27,19 @@ The setup check does not install packages or activate cameras. If Tkinter or a d
 display is unavailable, the terminal prints the guided command below. For a read-only
 setup check without a window, use `python3 DVR-Demo.py --check`.
 
+**Return to earlier work:** select **Open saved run**, choose an individual
+`demo-…` folder, and select **Open results**. Both `execution.json` and
+`Autonomous-DVR-Demo.html` must be present. The starter labels completed and stopped
+runs separately and displays a short summary before opening the report. Loading
+saved results is read-only and does not require NumPy to be available; it never
+starts a new run. A missing, unfinished or unsupported receipt gets recovery
+guidance. Cancelling the folder chooser leaves the current result selected.
+
+Keep the whole results folder when moving or backing up a run. A standalone HTML
+copy can still be opened directly in a browser, but the starter's saved-run loader
+also needs its JSON receipt. The loader checks format and presence, not an
+independent attestation of the saved results.
+
 ### Explore or use the terminal
 
 **Just exploring?** Open a generated `Autonomous-DVR-Demo.html` report. No installation

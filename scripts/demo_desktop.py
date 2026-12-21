@@ -49,6 +49,44 @@ def run_demo(parent, root=ROOT):
             'folder': output, 'log': log, 'exit_code': result.returncode}
 
 
+def load_saved_run(folder):
+    """Read a user-selected local run without executing or changing any files."""
+    folder = Path(folder).absolute()
+    receipt_path = folder/'execution.json'
+    report = folder/'Autonomous-DVR-Demo.html'
+    try:
+        with receipt_path.open('rb') as stream:
+            raw = stream.read(4*1024*1024+1)
+    except OSError as error:
+        raise ValueError('Choose the individual demo folder containing execution.json and Autonomous-DVR-Demo.html.') from error
+    if len(raw) > 4*1024*1024:
+        raise ValueError('This receipt is too large for the starter. Open its report directly for review.')
+    try:
+        receipt = json.loads(raw)
+    except (ValueError, UnicodeError) as error:
+        raise ValueError('The saved receipt cannot be read. Keep the original files and select another run.') from error
+    if (not isinstance(receipt, dict) or receipt.get('schema') != 'intelligent-dvr.autonomous-demo-run.v1'
+            or receipt.get('data_kind') != 'synthetic'):
+        raise ValueError('This folder is not a supported generated demo run.')
+    status = receipt.get('status')
+    if status not in ('COMPLETED', 'FAILED'):
+        raise ValueError('This run has no finished receipt yet. Wait for its running process to finish.')
+    cases, steps = receipt.get('cases'), receipt.get('steps')
+    if (not isinstance(cases, list) or len(cases) > 4 or not isinstance(steps, list)
+            or len(steps) > 100 or not all(isinstance(s, dict) for s in steps)):
+        raise ValueError('The saved run summary is incomplete. Inspect execution.json directly.')
+    if not report.is_file():
+        raise ValueError('The receipt exists, but the HTML report is missing. Restore it from your saved run copy.')
+    if report.resolve().parent != folder.resolve():
+        raise ValueError('Keep the report inside the selected run folder.')
+    done = sum(s.get('status') == 'DONE' for s in steps)
+    label = 'Completed run' if status == 'COMPLETED' else 'Stopped run — partial results'
+    return {'report': report, 'folder': folder, 'status': status,
+            'summary': f'{label}. {len(cases)} scored examples; {done} of {len(steps)} recorded steps completed.\n'
+                       'Loaded from saved files. No new work was executed.\n'
+                       f'Results folder: {folder}'}
+
+
 def main(argv=None):
     args = sys.argv[1:] if argv is None else argv
     if args == ['--check']:
@@ -127,6 +165,20 @@ def main(argv=None):
         if not opened:
             messagebox.showinfo('Open the saved report', 'Open this file in your browser:\n'+str(report), parent=window)
 
+    def choose_saved_run():
+        chosen = filedialog.askdirectory(parent=window, title='Choose a saved demo run folder', initialdir=parent.get())
+        if not chosen:
+            return
+        try:
+            saved = load_saved_run(chosen)
+        except (OSError, ValueError) as error:
+            messagebox.showinfo('Saved run needs attention', str(error), parent=window)
+            return
+        state['report'] = saved['report']
+        status.set('Saved '+('completed' if saved['status'] == 'COMPLETED' else 'stopped')+' run loaded. Select Open results to view it.')
+        show_log(saved['summary'])
+        open_button.configure(state='normal')
+
     def start(kind):
         if state['busy']:
             return
@@ -134,7 +186,7 @@ def main(argv=None):
             return
         state['busy'] = True
         status.set('Checking setup…' if kind == 'check' else 'Running the work. Results will appear here when it finishes.')
-        for button in (check_button, run_button, folder_button, open_button):
+        for button in (check_button, run_button, folder_button, open_button, saved_button):
             button.configure(state='disabled')
         progress.start(12)
         destination = parent.get()
@@ -150,7 +202,8 @@ def main(argv=None):
     run_button = ttk.Button(buttons, text='Run demo', command=lambda: start('run'), state='disabled')
     open_button = ttk.Button(buttons, text='Open results', command=open_results, state='disabled')
     folder_button = ttk.Button(buttons, text='Choose folder', command=choose_folder)
-    for index, button in enumerate((check_button, run_button, open_button, folder_button)):
+    saved_button = ttk.Button(buttons, text='Open saved run', command=choose_saved_run)
+    for index, button in enumerate((check_button, run_button, open_button, folder_button, saved_button)):
         button.grid(row=index//2, column=index%2, sticky='ew', padx=(0, 8), pady=4)
     buttons.columnconfigure(0, weight=1)
     buttons.columnconfigure(1, weight=1)
@@ -186,6 +239,7 @@ def main(argv=None):
             show_log('Results folder: '+str(result['folder'])+'\n\n'+result['log'])
         check_button.configure(state='normal')
         folder_button.configure(state='normal')
+        saved_button.configure(state='normal')
         run_button.configure(state='normal' if state['ready'] else 'disabled')
         open_button.configure(state='normal' if state['report'] else 'disabled')
         window.after(100, poll)
