@@ -109,3 +109,29 @@ export and interaction behavior, not pose accuracy on a real subject.
 ---
 
 [← 02 · Data contracts](contracts.md) · [04 · Facility geometry →](geometry.md)
+
+## Projected body angles
+
+[body-measurements.mjs](../../src/body-measurements.mjs) calculates the unsigned
+angle at the middle joint using vectors `u = a - b`, `v = c - b` and
+`atan2(abs(cross(u,v)), dot(u,v))`, converted to degrees in [0,180]. Segment
+lengths below five source pixels are rejected as a numerical/visibility guard,
+not a clinical threshold. The coordinate space is the original image, so aspect
+ratio is preserved. Translation and uniform scaling preserve the angle when
+both segments remain above the pixel guard; arbitrary camera perspective does not.
+
+Elbows use shoulder–elbow–wrist and knees use hip–knee–ankle on each side. The
+range summary reports min/max and unweighted mean over usable samples. Observed
+span is max minus min only with at least two usable samples; it is not continuous
+clinical range of motion. Paired comparisons compute absolute left/right angle
+differences on the same usable sample before aggregation. They do not compare
+means calculated from different missing-data subsets.
+
+The opt-in [BodyMeasurements.jsx](../../src/BodyMeasurements.jsx) shares the
+existing selected/reference ranges and resets on data replacement. Its separate
+JSON report preserves provenance and unknown values without adding identity
+matching or automatic decisions. Generated geometry tests cover exact angles,
+translation/scaling, missing/degenerate input, range edges and paired coverage.
+Browser regressions cover explicit reveal, download and replacement at 390/1280px.
+Actual model accuracy, physical measurements and rendered browser behavior require
+separate execution/evaluation; fixture tests alone do not establish them.

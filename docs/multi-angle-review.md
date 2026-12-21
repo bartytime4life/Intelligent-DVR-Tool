@@ -64,3 +64,28 @@ Comparison columns are selected minus reference: coverage in percentage points a
 **Export measurement JSON** saves selected and reference summaries with schema `kinescope.motion-report.v1`, the matched recording fingerprint, pinned model, dimensions, measurement origin, timing basis and HOLD status. **Export measurement CSV** supplies one row per joint per range; unknown values are blank. Exports contain no footage, raw joint coordinates, speech guesses or identity claims. They are unsigned review summaries, not accepted Kinescope imports or field qualification receipts. Treat movement summaries as private. Clearing metadata does not delete downloaded files.
 
 Verification: run `node --test tests/kinescope.test.mjs tests/motion-summary.test.mjs`. Generated coordinates check occlusion, range boundaries, independent joints, invalid clocks, unknown values and export provenance. For a browser check, select a range, keep a reference, change the range and export both formats; verify the twelve rows per range and source fingerprint. Replace measurements for the same recording and confirm the reference disappears. Repeat at a phone width. Physical-camera accuracy, installed hardware and field acceptance remain on HOLD.
+
+## Optional body measurements
+
+After reviewing an authorized clip of a consenting subject, choose **Show body
+measurements** in the range-review panel. It uses existing pose points locally;
+opening Motion Lab alone does not expose this panel. Select a range and optionally
+keep a reference to compare elbow/knee angles. Each row reports usable samples,
+minimum, maximum, equally weighted sample mean and observed angular span.
+
+Left/right differences use only the same samples with both sides usable. Missing
+points and segments shorter than five source pixels are withheld. A span needs
+at least two usable samples; extrema can occur across missing intervals. No gaps
+are interpolated. These are projected image angles, not clinical joint range,
+health assessments, emotion inference or identity signatures. Coverage is not
+accuracy and a larger difference is not evidence of impairment.
+
+**Export body measurement JSON** saves an unsigned `kinescope.body-measurements.v1`
+report containing source fingerprint, model, dimensions, method, current/reference
+summaries and HOLD status. It contains no raw coordinates, names, speech or video.
+It is still sensitive body-measurement data. Keep it private and delete downloaded
+copies separately. Hide body measurements closes the panel; replacing the data,
+even for the same recording, requires explicitly showing it again. No measurements
+are enrolled, added to Events, sent to Ollama or stored in a new browser database.
+
+See [measurement mathematics](engineering/motion.md#projected-body-angles).

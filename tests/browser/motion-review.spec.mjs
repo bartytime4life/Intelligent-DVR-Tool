@@ -22,7 +22,7 @@ for (const width of [390,1280]) test('motion ranges, exports and same-source rep
   await page.route('**/motion-review-harness',route=>route.fulfill({contentType:'text/html',body:harness}));
   await page.goto('/motion-review-harness');
   await page.locator('.motion-lab summary').click();
-  const table=page.getByRole('table');
+  const table=page.getByRole('table',{name:/All joints/});
   await expect(table.locator('tbody tr')).toHaveCount(12);
   await page.getByLabel('Motion sample',{exact:true}).fill('6');
   await page.getByRole('button',{name:'Start here',exact:true}).click();
@@ -48,7 +48,21 @@ for (const width of [390,1280]) test('motion ranges, exports and same-source rep
       expect(report.current.rows[4].visible).toBe(21);
     } else expect(text.trimEnd().split('\r\n')).toHaveLength(25);
   }
+  await expect(page.getByRole('region',{name:'Body angle table',exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'Show body measurements',exact:true}).click();
+  await expect(page.getByRole('region',{name:'Body angle table',exact:true})).toBeVisible();
+  await expect(page.getByRole('table',{name:/Observed angles/}).locator('tbody tr')).toHaveCount(4);
+  const bodyDownload=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Export body measurement JSON',exact:true}).click();
+  const bodyReport=JSON.parse(await readFile(await (await bodyDownload).path(),'utf8'));
+  expect(bodyReport.schema).toBe('kinescope.body-measurements.v1');
+  expect(bodyReport.current.range).toEqual([0,23]);
+  expect(bodyReport.baseline.range).toEqual([6,12]);
+  expect(bodyReport.source.sha256).toBe('a'.repeat(64));
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   await page.getByRole('button',{name:'Replace with import',exact:true}).click();
+  await expect(page.getByRole('region',{name:'Body angle table',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Show body measurements',exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:'Clear reference',exact:true})).toHaveCount(0);
   await expect(page.getByText(/nominal sample times; speed unavailable/)).toBeVisible();
   await expect(table.getByRole('row').filter({hasText:'Right Ankle'})).toContainText('Unknown');
