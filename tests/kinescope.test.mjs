@@ -330,3 +330,9 @@ test('side queries never infer left or right from a combined export',()=>{
   assert.deepEqual(answer(read(f),'Right hand').ranges,[[6,9]]);
   assert.deepEqual(answer(read(f),'left wrist').ranges,[]);
 });
+test('a timed request never attributes a lift to an unseen wrist',()=>{
+  const f=fixture();
+  for(const p of f.samples) Object.assign(p,{left:null,right:p.wrist});
+  assert.match(timedAnswer(read(f),'Left wrist at 0.5s').text,/left wrist unknown/);
+  assert.match(timedAnswer(read(f),'Right wrist at 0.5s').text,/right wrist above shoulder/);
+});
