@@ -7,6 +7,27 @@ manual handoff between steps.
 
 ## Run the demonstration
 
+**Just exploring?** Open a generated `Autonomous-DVR-Demo.html` report. No installation
+is needed to explore saved results. Follow **Watch an example → Understand the result
+→ Run your own copy**. Choose a scenario, press Play, and read **What happened**.
+Restart and Next example let you explore without editing any files. Technical scores,
+individual execution steps and file hashes expand only when you need them.
+
+**Ready to execute the work?** With the project environment ready, use the guided command:
+
+```bash
+python3 scripts/autonomous-demo.py --guided --open
+```
+
+On Windows, replace `python3` with `py -3`. Press Enter to start or q to cancel.
+The runner creates a unique directory under `qa-local` and opens the report in your
+default browser. If the browser cannot open, the terminal prints the report path.
+The HTML itself replays saved outputs; it cannot start Python or a camera.
+
+**Experienced users:** keep using explicit plan and output options below. Omitting
+`--output` selects a fresh directory automatically. Omitting `--guided` runs without
+a prompt; the browser opens only with `--open`.
+
 Use a full repository checkout, including `tests/`, with Python and the tracking
 evaluation dependencies installed (NumPy is required). See the
 [tracking evaluation guide](tracking-evaluation.md) for the evaluation environment.
@@ -23,6 +44,17 @@ you press Play. The page is self-contained and makes no network requests.
 
 The output directory must be new. Choose another directory for each run; existing
 results are never overwritten.
+
+## If something needs attention
+
+| What you see | What to do |
+| --- | --- |
+| Python command not found | Use the repository platform setup guide and its installed Python environment. |
+| Setup needed / missing NumPy | Use the evaluation environment described in the tracking guide below. The demo does not install packages. |
+| Results already exist | Run without `--output` to select a fresh folder automatically. |
+| Run stopped | Expand the executed steps, inspect the failed step, and download results for troubleshooting. Completed artifacts remain available. |
+| Stopping check passed | This is expected: the intentionally overlapping dataset was refused before scoring. |
+| A high score | It describes this generated example only; it does not establish camera accuracy. |
 
 ## Paperwork becomes actions
 

@@ -7,6 +7,8 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+import uuid
+import webbrowser
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -38,7 +40,7 @@ def execute(plan_path, output):
     output = Path(output).absolute()
     output.mkdir(parents=True, exist_ok=False)
     write(output/'work-plan.json', plan)
-    summary = {'schema': 'intelligent-dvr.autonomous-demo-run.v1', 'goal': plan['goal'],
+    summary = {'schema': 'intelligent-dvr.autonomous-demo-run.v1', 'goal': plan['goal'], 'work_plan': plan,
                'plan_sha256': plan_hash, 'saved_plan_sha256': digest(output/'work-plan.json'),
                'status': 'RUNNING', 'steps': [], 'cases': [],
                'data_kind': 'synthetic', 'qualification': 'unqualified',
@@ -165,12 +167,52 @@ def execute(plan_path, output):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--plan', type=Path, default=ROOT/'docs/demo-work-plan.json')
-    parser.add_argument('--output', type=Path, required=True, help='New output directory; existing folders refused')
+    parser.add_argument('--output', type=Path, help='New output directory; default: a unique folder in qa-local')
+    parser.add_argument('--guided', action='store_true', help='Explain the workflow and wait for Start or Cancel')
+    parser.add_argument('--open', action='store_true', dest='open_report', help='Open the finished local report in your browser')
     args = parser.parse_args(argv)
+    if args.guided:
+        print('\nIntelligent DVR — guided practice\n')
+        print('This runs generated tracking examples, checks the results, and creates a visual report.')
+        print('No camera or model is needed. Your recordings and settings are not changed.')
+        print(f'Work plan: {args.plan}')
+        try:
+            while True:
+                choice = input('Press Enter to start, or type q to cancel: ').strip().lower()
+                if choice in ('q', 'quit', 'cancel'):
+                    print('Cancelled. No demo files created.')
+                    return 0
+                if choice == '':
+                    break
+                print('Use Enter to start or q to cancel.')
+        except (EOFError, KeyboardInterrupt):
+            print('\nCancelled. No demo files created.')
+            return 0
+    output = args.output or ROOT/'qa-local'/('demo-'+datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:8])
     try:
-        result = execute(args.plan, args.output)
-    except (ValueError, OSError, ImportError) as error:
+        result = execute(args.plan, output)
+    except ImportError as error:
+        print(f'Setup needed: this Python environment cannot load {error.name or "a required module"}.', file=sys.stderr)
+        print('Use the repository evaluation environment described in docs/tracking-evaluation.md. No packages were installed.', file=sys.stderr)
+        return 2
+    except FileExistsError:
+        print(f'Results already exist at {output}. Run without --output to use a new folder.', file=sys.stderr)
+        return 2
+    except (ValueError, OSError) as error:
         parser.error(str(error))
+    report = output.absolute()/'Autonomous-DVR-Demo.html'
+    print('\nYour report: '+str(report))
+    if result['status'] == 'COMPLETED':
+        print('Ready to explore: choose a scenario, press Play, then read What happened.')
+    else:
+        print('Work stopped early. Open the report for the failed step and download its receipt for troubleshooting.')
+    if args.open_report:
+        try:
+            opened = webbrowser.open(report.as_uri())
+        except (OSError, webbrowser.Error):
+            opened = False
+        if not opened:
+            print('The browser could not open automatically. Open the report file shown above.')
     return 0 if result['status'] == 'COMPLETED' else 1
 
 

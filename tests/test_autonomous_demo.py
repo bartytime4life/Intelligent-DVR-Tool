@@ -82,6 +82,32 @@ class AutonomousDemoTest(unittest.TestCase):
         self.assertEqual(json.loads((self.output/'execution.json').read_text())['status'], 'FAILED')
         self.assertTrue((self.output/'Autonomous-DVR-Demo.html').exists())
 
+    def test_guided_cancel_and_eof_do_not_start_work(self):
+        for answer in ['q', EOFError()]:
+            with self.subTest(answer=answer), patch('builtins.input', side_effect=[answer]), patch.object(demo, 'execute') as execute, contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(demo.main(['--guided']), 0)
+                execute.assert_not_called()
+
+    def test_guided_start_uses_fresh_folder_and_browser_fallback(self):
+        capture = io.StringIO()
+        with patch('builtins.input', side_effect=['invalid', '']), patch.object(demo, 'execute', return_value={'status': 'COMPLETED'}) as execute, patch.object(demo.webbrowser, 'open', return_value=False) as browser, contextlib.redirect_stdout(capture):
+            self.assertEqual(demo.main(['--guided', '--open']), 0)
+            first = execute.call_args.args[1]
+            self.assertEqual(demo.main([]), 0)
+            second = execute.call_args.args[1]
+        self.assertNotEqual(first, second)
+        self.assertEqual(first.parent, ROOT/'qa-local')
+        browser.assert_called_once_with((first/'Autonomous-DVR-Demo.html').as_uri())
+        self.assertIn('could not open automatically', capture.getvalue())
+
+    def test_missing_dependency_has_actionable_message_and_no_browser_launch(self):
+        capture = io.StringIO()
+        with patch.object(demo, 'execute', side_effect=ModuleNotFoundError('missing', name='numpy')), patch.object(demo.webbrowser, 'open') as browser, contextlib.redirect_stderr(capture):
+            self.assertEqual(demo.main(['--open']), 2)
+        self.assertIn('numpy', capture.getvalue())
+        self.assertIn('docs/tracking-evaluation.md', capture.getvalue())
+        browser.assert_not_called()
+
 
 if __name__ == '__main__':
     unittest.main()
