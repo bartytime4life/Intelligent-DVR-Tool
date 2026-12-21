@@ -81,7 +81,7 @@ PYTHONPATH=. python3 tests/evaluation_fixtures.py /tmp/new-dvr-fixture
 
 ## Check dataset separation
 
-Run the [dataset split validator](dataset-splits.md) against the full experimental collection before scoring. It checks source hashes and declared scene/session/participant groups across partitions, with a separate hash-bound receipt. This is an explicit preflight; the evaluator does not run it automatically.
+Run the [dataset split validator](dataset-splits.md) against the full experimental collection before scoring. It checks source hashes and declared scene/session/participant groups across partitions, with a separate hash-bound receipt. The [checked evaluation runner](evaluation-run.md) combines this preflight and scoring into one bound report. The standalone evaluator does not run it automatically.
 
 ## Import existing annotations
 

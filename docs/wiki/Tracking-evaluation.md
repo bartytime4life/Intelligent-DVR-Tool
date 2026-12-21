@@ -1,6 +1,6 @@
 # Offline tracking evaluation
 
-For reviewed MOT16/17-format exports, use the [strict MOT annotation importer](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/MOT-annotation-import). It rejects unsupported ignore/distractor semantics and retains source bindings.
+For reviewed MOT16/17-format exports, use the [strict MOT annotation importer](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/MOT-annotation-import). It rejects unsupported ignore/distractor semantics and retains source bindings. Use the [checked evaluation runner](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Checked-evaluation-run) to require split validation before scoring.
 
 
 [Guide index](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Guide-index) · [Detection evaluation](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Offline-evaluation) · [Live AI and tracking](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Live-AI-and-tracking)

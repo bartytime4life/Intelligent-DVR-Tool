@@ -78,6 +78,7 @@
 - [Offline evaluation](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Offline-evaluation)
 - [COCO annotation import](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/COCO-annotation-import)
 - [Dataset splits](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Dataset-splits)
+- [Checked evaluation run](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Checked-evaluation-run)
 - [MOT annotation import](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/MOT-annotation-import)
 - [Tracking evaluation](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Tracking-evaluation)
 - [Offline qualification](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Offline-qualification)

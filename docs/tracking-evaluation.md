@@ -1,6 +1,6 @@
 # Offline tracking evaluation
 
-For reviewed MOT16/17-format exports, use the [strict MOT annotation importer](mot-annotation-import.md). It rejects unsupported ignore/distractor semantics and retains source bindings.
+For reviewed MOT16/17-format exports, use the [strict MOT annotation importer](mot-annotation-import.md). It rejects unsupported ignore/distractor semantics and retains source bindings. Use the [checked evaluation runner](evaluation-run.md) to require split validation before scoring.
 
 
 [Guide index](README.md) · [Detection evaluation](offline-evaluation.md) · [Live AI and tracking](live-detection.md)
