@@ -36,7 +36,7 @@ export function compareAngles(views, question, now) {
     }
     if (spans && !movement) return row(sec(span.start)+' – '+sec(span.end)+' on A. Estimated span only.');
     if (!v.data) return row('No movement metadata attached.');
-    const topic = /overlap|together/.test(q) ? 'overlap' : /hand|wrist/.test(q) ? 'wrist'
+    const topic = /overlap|together/.test(q) ? 'overlap' : /hand|wrist/.test(q) ? (q.match(/\b(left|right)\s+(hand|wrist)\b/)?.[0] ?? 'wrist')
       : /mouth|lip/.test(q) ? 'mouth' : /reach|travel|walk|direction|transition|posture|sit|stand|arm|gesture/.test(q) ? q : 'summary';
     const response = answer(v.data,topic);
     const windows = topic === 'summary' ? [...v.data.mouth,...v.data.arm].sort((a,b)=>a[0]-b[0]) : response.ranges;

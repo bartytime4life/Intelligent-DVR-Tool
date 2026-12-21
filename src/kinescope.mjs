@@ -109,6 +109,13 @@ export function answer(data, question, second) {
   if (/say|said|words?|transcript|speech|read lips/.test(q))
     return say(data.withheld ? 'Speech withheld. '+data.withheld : data.speech ? 'A whole-clip speech guess is available under Review speech. It has no word timestamps.' :
       'No speech candidate is attached. Mouth movement alone does not establish words.');
+  const side=q.match(/\b(left|right)\s+(?:hand|wrist)\b/)?.[1];
+  if (side && !/both|overlap|together/.test(q)) {
+    const runs=data.sides?.[side];
+    if (!runs) return say('No independent wrist measurements attached.');
+    return say(runs.length ? 'Sustained '+side+' wrist lifts in the marked intervals.' :
+      'No sustained '+side+' lift measured. Check coverage.', runs);
+  }
   const movement=motionAnswer(data.motion,q);
   if (movement) return movement;
   if (/coverage|quality|missing/.test(q))

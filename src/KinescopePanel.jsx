@@ -1,3 +1,4 @@
+import MotionLab from "./MotionLab.jsx";
 import MeasureClip, {QualityReadout} from './MeasureClip.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import {classifyReviewQuestion, discover, onLocalDvr} from './ollama.mjs';
@@ -113,7 +114,7 @@ export default function KinescopePanel({onMeasurements, player, scene, hash, dur
     let response=follow || timed || local(), via='Built-in';
     if (typed) setQuestion('');
     if (follow?.seekIndex!==undefined) onSeek(follow.seekIndex);
-    if (typed && model && !follow && !timed && !restrictedQuestion(q) && !/say|said|words?|transcript|speech|read lips/i.test(q)) {
+    if (typed && model && !/\b(left|right)\s+(hand|wrist)\b/i.test(q) && !follow && !timed && !restrictedQuestion(q) && !/say|said|words?|transcript|speech|read lips/i.test(q)) {
       const control=new AbortController();
       task.current=control;setPending('Classifying locally…');
       try {
@@ -146,6 +147,7 @@ export default function KinescopePanel({onMeasurements, player, scene, hash, dur
       <p>{example?'Fictional practice scene.':'Recording hash matches. Measurements are unverified.'} Selected DVR sample {frames[index].seconds.toFixed(2)}s · {data.samples.length} visual samples</p>
       {data.generated && <small>Measured locally · {data.generated.model} · {data.generated.usable}/{data.samples.length} samples with landmarks · SHA-256 {hash.slice(0,12)}…</small>}
       <QualityReadout data={data}/>
+      {data.motion && <MotionLab key={hash} data={data} frames={frames} onSeek={onSeek}/>}
       {data.motion && <BodyDiagram motion={data.motion} player={player} previewTime={example?frames[index].seconds:null}/>}
       <svg role="img" aria-label="Mouth gap in mint, wrist height in violet, selected DVR sample in white" viewBox="0 0 720 92" width="100%">
         {data.samples.map((p,i)=>{

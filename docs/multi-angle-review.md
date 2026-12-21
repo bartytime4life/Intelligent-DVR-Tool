@@ -42,3 +42,13 @@ The comparison uses local rules. It does not send questions to Ollama or combine
 ## Camera-free check
 
 Use staggered renders of a generated scene with a common visible cue. Verify the example above before, inside and after the overlap. Try adding A twice, jumping to a sample, removing a playing angle and clearing permission. Confirm that the main video remains usable and no extra angles return on re-entry. Repeat at a narrow viewport. This checks the workflow only. Field acceptance remains on hold.
+
+## Motion Lab
+
+Open **Motion Lab** in the reference clip's Kinescope review after measuring movement or attaching a matching pose export. Choose a side and joint. Drag the slider or use the sample buttons. The gray skeleton shows current estimates. The mint trail ends at the selected joint and stops at missing measurements. Choose **Show DVR sample** to review the nearest matched frame. The diagram is a schematic, not enhanced footage.
+
+- Visibility counts usable joint samples across the clip. Path sums adjacent visible steps only. Speed divides the latest step by elapsed presentation time. Image pixels include camera motion, perspective and pose noise. Missing data is unknown. No physical speed, identity or intent is inferred.
+- Local measurements show sparse optical flow from the preceding sample. The grid uses 7 × 7 luminance blocks every 12 pixels on a thumbnail with a 160-pixel long edge. Search extends four pixels in each direction. Ambiguous and poorly matched blocks drop out. Amber dots mark moving vector ends. A lack of vectors can mean low texture or excessive displacement. The field describes image motion independently of joint estimates.
+- Select a wrist interval to inspect its start or ask “When did the left wrist lift?” in the reference or linked review. Intervals use the nominal grid. Earlier combined-only exports cannot attribute a lift to a side. Presentation times and optical flow stay in local review memory and are unavailable on import.
+
+For a manual check use a permitted short single-person recording with one wrist lifted and then the other. Compare both sides, scrub across an occlusion, hide flow and replay a linked sample. Clear metadata to discard results. Test again with camera movement and low light. Verify against the original clip before relying on a reading.
