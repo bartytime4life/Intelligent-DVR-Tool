@@ -36,7 +36,9 @@ tracking accuracy and 100-camera capacity are not implied. The separate
 files without automatic deletion. Monitor's explicit
 [live AI](live-detection.md) sends only its displayed frames to a bounded local
 worker; preview alone never starts it. Facility plans are metadata,
-not calibrated camera feeds. The browser performs no neural-network inference.
+not calibrated camera feeds. Recording detection runs in the local Python worker. The optional Motion Lab
+runs MediaPipe Holistic in the browser for explicitly selected clips; see the
+[engineering architecture](engineering/architecture.md).
 
 | Component | Source | Role |
 | --- | --- | --- |

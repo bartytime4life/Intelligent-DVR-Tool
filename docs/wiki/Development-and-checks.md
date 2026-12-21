@@ -1,5 +1,7 @@
 # Develop and verify Intelligent DVR
 
+**[Engineering manual](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Home)** — architecture, contracts, measurement, operations and verification.
+
 [Guide index](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Guide-index) · [Architecture](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Architecture-and-data) · [Science and algorithms](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Science-and-algorithms) · [Security boundary](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Security-boundary)
 
 Use an isolated checkout for changes. Keep recordings, credentials, model weights,
@@ -12,7 +14,7 @@ physical-device acceptance have different checks.
 
 Use Node.js 22 and `npm ci` for the application. The
 [lockfile](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/package-lock.json) pins its JavaScript dependencies. The
-[source-only preview](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Home#run-the-source-only-ui-preview) provides the
+[source-only preview](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Repository-overview#run-the-source-only-ui-preview) provides the
 interface; use a [platform launcher](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/PC-testing) for local service features.
 
 Python 3.12 is used in CI. Use an isolated environment prepared for the intended

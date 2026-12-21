@@ -1,6 +1,6 @@
 # Third-party components
 
-[Guide index](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Guide-index) · [Visual asset provenance](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-provenance) · [Project terms](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Home#checks-and-project-terms)
+[Guide index](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Guide-index) · [Visual asset provenance](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-provenance) · [Project terms](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Repository-overview#checks-and-project-terms)
 
 - Phosphor React icons: https://github.com/phosphor-icons/react — MIT.
 - Inter font: https://github.com/rsms/inter — SIL Open Font License 1.1. The Latin

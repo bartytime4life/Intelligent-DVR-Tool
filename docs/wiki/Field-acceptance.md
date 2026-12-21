@@ -6,7 +6,7 @@
 
 **Quick path:** Check the installation → authorize one source → capture and analyze → review → exercise stop, restart and recovery with recorded evidence.
 
-[Home](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Home) · [PC installation](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/PC-testing) · [Product status](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Product-status) · [Verification evidence](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Evidence-and-validation)
+[Home](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Repository-overview) · [PC installation](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/PC-testing) · [Product status](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Product-status) · [Verification evidence](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Evidence-and-validation)
 
 This guide turns the local prototype into a **reproducible, operator-approved PC test**. It is not production certification. Keep the exact revision, physical devices, observed behavior and limits with each result. Passing CI or running generated footage does not establish detection accuracy or 100-camera operation.
 

@@ -28,15 +28,20 @@ class WikiPublicationTests(unittest.TestCase):
 
     def test_every_top_level_guide_has_a_wiki_page(self):
         self.assertTrue({p.relative_to(ROOT).as_posix() for p in (ROOT / 'docs').glob('*.md')} <= wiki.PAGES.keys())
+        self.assertTrue({p.relative_to(ROOT).as_posix() for p in (ROOT / 'docs/engineering').glob('*.md')} <= wiki.PAGES.keys())
         self.assertEqual(len(wiki.PAGES), len(set(wiki.PAGES.values())))
 
     def test_links_pin_code_but_keep_guides_and_media_inside_wiki(self):
         sha = '2' * 40
         pages, assets = wiki.generated(sha)
-        home = pages['Home.md']
+        home = pages['Repository-overview.md']
         self.assertIn(wiki.BASE + '/wiki/Visual-handbook', home)
-        self.assertIn(wiki.WIKI_RAW + 'docs/media/guide/overview.jpg', home)
+        self.assertIn(wiki.WIKI_RAW + 'docs/media/visual-experience-2026-12-21/hero.svg', home)
         self.assertIn(wiki.BASE + '/blob/' + sha + '/README.md', home)
+        self.assertIn(wiki.BASE + '/wiki/Engineering-motion', pages['Home.md'])
+        self.assertIn(wiki.BASE + '/blob/' + sha + '/docs/engineering-manual.md', pages['Home.md'])
+        self.assertIn(wiki.WIKI_RAW + 'docs/media/visual-experience-2026-12-21/hero.svg', pages['Home.md'])
+        self.assertIn(wiki.BASE + '/blob/' + sha + '/src/motion-summary.mjs', pages['Engineering-motion.md'])
         self.assertIn('/wiki/Mac-setup#preserve-data-when-updating', pages['Security-boundary.md'])
         self.assertGreater(len(assets), 23)
         for asset in assets:

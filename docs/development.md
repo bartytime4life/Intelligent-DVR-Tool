@@ -1,5 +1,7 @@
 # Develop and verify Intelligent DVR
 
+**[Engineering manual](engineering-manual.md)** — architecture, contracts, measurement, operations and verification.
+
 [Guide index](README.md) · [Architecture](architecture.md) · [Science and algorithms](science-and-algorithms.md) · [Security boundary](../SECURITY.md)
 
 Use an isolated checkout for changes. Keep recordings, credentials, model weights,

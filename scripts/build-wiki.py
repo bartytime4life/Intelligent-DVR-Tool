@@ -13,7 +13,15 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = 'https://github.com/bartytime4life/Intelligent-DVR-Tool'
 WIKI_RAW = 'https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/'
 PAGES = {
-    'README.md': 'Home',
+    'docs/engineering-manual.md': 'Home',
+    'README.md': 'Repository-overview',
+    'docs/visual-experience.md': 'Visual-experience',
+    'docs/engineering/architecture.md': 'Engineering-architecture',
+    'docs/engineering/contracts.md': 'Engineering-contracts',
+    'docs/engineering/motion.md': 'Engineering-motion',
+    'docs/engineering/geometry.md': 'Engineering-geometry',
+    'docs/engineering/operations.md': 'Engineering-operations',
+    'docs/engineering/verification.md': 'Engineering-verification',
     'docs/README.md': 'Guide-index',
     'docs/how-to.md': 'Visual-handbook',
     'docs/getting-started.md': 'Getting-started',
@@ -85,7 +93,8 @@ PAGES = {
     'docs/model-qualification-20261026.md': 'Model-qualification-2026-10-26',
 }
 GROUPS = {
-    'Start here': ['Home', 'Visual-handbook', 'Guide-index', 'Getting-started', 'Visual-atlas', 'Product-status'],
+    'Start here': ['Home', 'Repository-overview', 'Visual-experience', 'Visual-handbook', 'Guide-index', 'Getting-started', 'Visual-atlas', 'Product-status'],
+    'Engineering manual': ['Engineering-architecture', 'Engineering-contracts', 'Engineering-motion', 'Engineering-geometry', 'Engineering-operations', 'Engineering-verification'],
     'Install and recover': ['Mac-setup', 'PC-testing', 'Linux-setup', 'Windows-setup', 'Troubleshooting'],
     'Connect, analyze, review': ['Camera-sources', 'Public-webcams', 'Live-AI-and-tracking', 'Live-GPU', 'Recording-workflow', 'Kinescope', 'Multi-angle-review', 'Local-analysis-service', 'Recognition-details', 'Recording-coverage', 'LAN-recording', 'OEM-backup', 'Milestone-XProtect', 'OEM-field-acceptance', 'Review-and-events', 'Zones'],
     'Train': ['Guided-training', 'Person-enrollment', 'Enhancement-comparison'],
@@ -141,14 +150,14 @@ def generated(source_ref='main'):
     ordered = [title for group in GROUPS.values() for title in group]
     if len(ordered) != len(set(ordered)) or set(ordered) != set(PAGES.values()):
         raise ValueError('Every Wiki page must appear once in task navigation')
-    output['_Sidebar.md'] = '# Intelligent DVR\n\n' + '\n\n'.join(
+    output['_Sidebar.md'] = '# Intelligent DVR\n\n**Engineering manual & operator handbook**\n\n' + '\n\n'.join(
         '### ' + group + '\n\n' + '\n'.join(
             f'- [{title.replace("-", " ")}]({BASE}/wiki/{title})' for title in titles)
         for group, titles in GROUPS.items()) + f'\n\n[Repository]({BASE})\n'
     output['_Footer.md'] = (
         '**Local pilot:** previews, bounded recording analysis, guided tuning and consent-based possible matches require explicit actions. '
         'Physical-device accuracy, sustained operation and 100-camera capacity remain unqualified.\n\n'
-        f'[Handbook]({BASE}/wiki/Visual-handbook) · [Troubleshooting]({BASE}/wiki/Troubleshooting) · '
+        f'[Engineering manual]({BASE}/wiki/Home) · [Handbook]({BASE}/wiki/Visual-handbook) · [Troubleshooting]({BASE}/wiki/Troubleshooting) · '
         f'[Evidence]({BASE}/wiki/Evidence-and-validation) · [Security]({BASE}/wiki/Security-boundary)\n')
     return output, assets
 

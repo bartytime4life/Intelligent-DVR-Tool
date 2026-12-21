@@ -46,7 +46,7 @@ the tested revision, actual pass/skip counts and remaining limits in the review.
 Public source, a passing test and an installed deployment are separate states.
 
 Report security issues through [SECURITY.md](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Security-boundary). The repository has no
-assigned software license; see [project terms](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Home#checks-and-project-terms)
+assigned software license; see [project terms](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Repository-overview#checks-and-project-terms)
 and [third-party notices](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Third-party-notices) before reuse.
 
 ---

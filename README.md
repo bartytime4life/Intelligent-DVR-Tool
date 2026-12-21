@@ -1,5 +1,7 @@
 <div align="center">
 
+**[Engineering manual](docs/engineering-manual.md)** — architecture, contracts, measurement, operations and verification.
+
 ![Intelligent DVR: see the moment, understand the movement. Conceptual signal artwork, not live telemetry.](docs/media/visual-experience-2026-12-21/hero.svg)
 
 # Your local vision workspace
