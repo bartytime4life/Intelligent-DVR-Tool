@@ -17,6 +17,10 @@ task instructions and the [repository overview](../README.md) for project setup.
 > revision before comparing an installed build. Camera accuracy, sustained
 > operation and the 100-camera target require separate acceptance evidence.
 
+## Research with real data
+
+[Research and real-data plan](research-and-real-data.md) connects each project track to primary sources, dataset access and licensing checks, independent labels, reproducible metrics and the next implementation steps.
+
 ## Explore the system
 
 | Chapter | Engineering questions | Key references |
