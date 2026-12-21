@@ -41,6 +41,30 @@ copy can still be opened directly in a browser, but the starter's saved-run load
 also needs its JSON receipt. The loader checks format and presence, not an
 independent attestation of the saved results.
 
+### Verify a complete run
+
+For maintainers, `python3 scripts/qualify_demo.py --output qa-local/demo-qualification`
+executes all four examples through the desktop backend, checks all 18 steps and
+the intentional stopping check, then reopens the saved result and compares every
+file before and after. Use a new output directory each time; existing evidence is
+never overwritten. The folder retains `qualification.json`, the execution log and
+the complete generated run. A failed check exits unsuccessfully and preserves its
+failure details; it does not become a pass because a report exists.
+
+The **Guided demo qualification** GitHub Actions workflow runs the backend checks
+on Linux, Windows and macOS. Its separate browser job generates a fresh report and
+opens that actual file in Chromium, Firefox and WebKit at 390px and 1280px widths.
+It checks keyboard interaction, JSON download contents against the receipt, visible
+results and absence of HTTP requests. Evidence artifacts are named by runner and
+commit. Locally, after generating the folder above and installing the repository's
+Playwright test tools, use `npx playwright test --config=playwright.demo.config.mjs`.
+No web server is needed for this report test.
+
+These are automated synthetic workflow checks. They do not establish native Tk
+window usability, physical mobile-device behavior, screen-reader acceptance,
+novice task success or real-camera accuracy. Issue #174 remains open until its
+human and device checks are recorded and the exact revision's CI has passed.
+
 ### Explore or use the terminal
 
 **Just exploring?** Open a generated `Autonomous-DVR-Demo.html` report. No installation
