@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-21",
+  "generator": "OpenAI ImageGen",
+  "assets": [
+    {
+      "path": "facility-security.png",
+      "bytes": 2456891,
+      "sha256": "87fc96cc29fcf04166286a5c80e68b5a461ce1b60a04c71d9b48c2b605c41c23",
+      "width": 1672,
+      "height": 941,
+      "kind": "AI-generated concept artwork, not a product screenshot or measured result"
+    },
+    {
+      "path": "observation-features.png",
+      "bytes": 1809308,
+      "sha256": "9942417f2b32218c8228175118098d7f40950273ec070606461412156cbc5e91",
+      "width": 1672,
+      "height": 941,
+      "kind": "AI-generated concept artwork, not a product screenshot or measured result"
+    }
+  ],
+  "limits": [
+    "Fictional premises and illustrative analysis overlays.",
+    "Visual speech remains experimental; no attributed transcript.",
+    "Item placement is a review question, not verified anomaly detection.",
+    "Existing screenshot and historical evidence bytes were not changed."
+  ]
+}

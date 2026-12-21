@@ -212,6 +212,22 @@ def check():
                     or concept.get('width') != int.from_bytes(art[16:20], 'big')
                     or concept.get('height') != int.from_bytes(art[20:24], 'big')):
                 errors.append('Current conceptual artwork provenance/budget mismatch')
+        business_root = ROOT / 'docs/media/business-security-2026-12-21'
+        business = json.loads((business_root / 'manifest.json').read_text(encoding='utf-8'))
+        business_names = {'facility-security.png', 'observation-features.png'}
+        if (len(business['assets']) != 2
+                or {entry['path'] for entry in business['assets']} != business_names):
+            raise ValueError('Business-security manifest must cover exactly two concept images')
+        business_paths = {(business_root / name).resolve() for name in business_names}
+        for entry in business['assets']:
+            art = (business_root / entry['path']).read_bytes()
+            if (entry.get('kind') != 'AI-generated concept artwork, not a product screenshot or measured result'
+                    or entry.get('bytes') != len(art) or len(art) > 3_000_000
+                    or entry.get('sha256') != hashlib.sha256(art).hexdigest()
+                    or not art.startswith(b'\x89PNG\r\n\x1a\n')
+                    or entry.get('width') != int.from_bytes(art[16:20], 'big')
+                    or entry.get('height') != int.from_bytes(art[20:24], 'big')):
+                errors.append('Business-security artwork provenance/budget mismatch')
         preserved = json.loads((refresh_root / 'preserved-assets.json').read_text(encoding='utf-8'))
         seen = set()
         for entry in preserved['assets']:
@@ -225,7 +241,7 @@ def check():
                 errors.append('Dated visual changed: ' + entry['path'])
         expected_preserved = {p.resolve() for p in (ROOT / 'docs/media').rglob('*')
                               if p.is_file() and p.suffix.lower() in ('.jpg','.jpeg','.png','.gif','.webp','.svg')
-                              and refresh_root not in p.parents}
+                              and refresh_root not in p.parents and p.resolve() not in business_paths}
         if seen != expected_preserved:
             errors.append('Preserved visual inventory is incomplete')
     except (OSError, ValueError, KeyError) as exc:
