@@ -65,7 +65,10 @@ export async function analyze({url,hash,duration,signal,progress}) {
   video.playsInline = true;
   video.preload = 'auto';
   try {
-    const first = await presented(video,signal,()=>{video.src=url;});
+    const [first] = await Promise.all([
+      presented(video,signal,()=>{}),
+      waitFor(signal,video,'loadeddata',()=>{video.src=url;})
+    ]);
     const {videoWidth:width, videoHeight:height} = video;
     if (video.duration !== duration || Math.min(width,height)<64 || Math.max(width,height)>4096)
       throw new Error('Use the original video with dimensions between 64 and 4096 pixels.');
@@ -87,7 +90,11 @@ export async function analyze({url,hash,duration,signal,progress}) {
     for (let i=0;i<count;i++) {
       const t=i/12;
       if (target(t,duration,0,video.seekable)===null) throw new Error('This recording has a gap. Choose a continuous clip.');
-      const pts=i ? await presented(video,signal,()=>{video.currentTime=t;}) : first;
+      // Presentation and seek completion may arrive in either order.
+      const pts=i ? (await Promise.all([
+        presented(video,signal,()=>{}),
+        waitFor(signal,video,'seeked',()=>{video.currentTime=t;})
+      ]))[0] : first;
       previous=checkFrame(pts,t,previous);
       context.drawImage(video,0,0);
       frames.push({pts,...inspect(image)});

@@ -288,3 +288,8 @@ test('untextured borders are unknown and cannot establish stability',()=>{
   assert.deepEqual(quality([{exposure:.8,detail:4},{exposure:0,detail:0,stability:'unknown'}]),
     {score:50,quiet:0,moving:0,unknown:1});
 });
+test('rounding a visible edge joint stays in the source image',()=>{
+  const pose=bodyFixture();
+  pose.poseLandmarks[15]={x:.9999,y:.9999};
+  assert.deepEqual(measure(pose,1000,500,0).points[4],[999,499]);
+});

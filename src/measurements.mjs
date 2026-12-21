@@ -35,7 +35,7 @@ export function measure(result, width, height, index) {
       sample.wrist = Math.max(sample.wrist ?? -Infinity,wrist);
     }
   }
-  return { sample, points:body.map(p=>p && p.map(Math.round)) };
+  return { sample, points:body.map(p=>p && p.map((v,i)=>Math.min(Math.round(v),(i?height:width)-1))) };
 }
 
 export function finishMeasurements({hash,duration,width,height,rows}) {
