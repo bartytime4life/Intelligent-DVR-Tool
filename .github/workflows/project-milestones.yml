@@ -56,8 +56,8 @@ jobs:
                   selected[title] = matches[0] if matches else None
                   for number in numbers:
                       issue = api('GET', f'/issues/{number}')
-                      if 'pull_request' in issue or issue['state'] != 'open':
-                          raise RuntimeError(f'Issue #{number} is not an open issue')
+                      if 'pull_request' in issue or issue['state'] not in ('open', 'closed'):
+                          raise RuntimeError(f'Issue #{number} is not a supported issue')
                       assigned = issue.get('milestone')
                       if assigned and assigned['title'].casefold() != title.casefold():
                           raise RuntimeError(f'Issue #{number} already belongs to another milestone')
