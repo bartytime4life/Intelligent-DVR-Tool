@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for facility calibration.](media/guide/science.svg)
+![Workflow diagram for facility calibration.](media/engineering-visuals-2026-12-21/science.svg)
 
 **Quick path:** Freeze a frame → enter measured ground references → withhold independent check markers → inspect error before using the plane ruler.
 

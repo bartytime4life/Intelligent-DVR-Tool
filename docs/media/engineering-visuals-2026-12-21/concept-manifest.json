@@ -1,0 +1,14 @@
+{
+  "schema": "intelligent-dvr.concept-art.v1",
+  "date": "2026-12-21",
+  "path": "docs/media/engineering-visuals-2026-12-21/overview.png",
+  "kind": "ai-concept-illustration",
+  "realCameraFootage": false,
+  "actualApplicationScreenshot": false,
+  "width": 1774,
+  "height": 887,
+  "bytes": 1786772,
+  "sha256": "591494d1234aac1f3991e717671046332aad2c36b79c22544612195b5a7e954f",
+  "purpose": "Conceptual local camera, saved clip, review computer and editable plan; no claimed live telemetry or measurement.",
+  "generator": "ImageGen; original retained outside the published asset directory"
+}

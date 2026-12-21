@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for lan recording.](media/guide/recording.svg)
+![Workflow diagram for lan recording.](media/engineering-visuals-2026-12-21/recording.svg)
 
 **Quick path:** Configure one authorized private RTSP channel → connect the recorder → explicitly start → inspect finalized segments → stop and review gaps.
 

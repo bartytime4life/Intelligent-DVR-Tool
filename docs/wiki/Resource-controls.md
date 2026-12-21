@@ -2,11 +2,13 @@
 
 [Guide index](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Guide-index) · [Visual handbook](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-handbook) · [Screenshot atlas](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-atlas) · [Troubleshooting](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Troubleshooting)
 
-![Workflow diagram for resource controls.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guide/system.svg)
+![Workflow diagram for resource controls.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/engineering-visuals-2026-12-21/system.svg)
 
 **Quick path:** Enter workload assumptions → Apply workspace limits for browser behavior → Export analyzer policy for supported offline limits → measure actual use.
 
 ![November 11 System workspace with basic recording and browser settings first. Values are editable assumptions, not detected hardware or benchmarks.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guided-experience-2026-11-11/06-system-after.jpg)
+
+*Dated interface/reference capture; not recaptured for the December 21 visual refresh. See the [image refresh record](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Current-visual-guide) for provenance and current workflow illustrations.*
 
 *PR #110 source `13355e18`, merged as `cb91fa40`; [capture provenance](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Guided-experience-visual-provenance).*
 

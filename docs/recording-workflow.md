@@ -4,7 +4,7 @@ For an existing OEM DVR, use the [watched-folder backup workflow](oem-backup.md)
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for recording workflow.](media/guide/recording.svg)
+![Workflow diagram for recording workflow.](media/engineering-visuals-2026-12-21/recording.svg)
 
 **Quick path:** Capture or import → Analyze recording → inspect the matched source → review in Events → save the report and exact result/recording pair.
 
@@ -50,6 +50,8 @@ selection without automatic fallback. See [runtime limits](live-gpu.md).
    reopening. The printable HTML works offline and can be printed to PDF.
 
 ![Actual report and export controls for the generated example clip.](media/guide/recognition-report.jpg)
+
+*Dated interface/reference capture; not recaptured for the December 21 visual refresh. See the [image refresh record](media-refresh.md) for provenance and current workflow illustrations.*
 
 *Six sampled detections above come from a constant-output test model on generated video; they are not six observed people.*
 

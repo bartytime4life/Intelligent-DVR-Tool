@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for local analysis service.](media/guide/start.svg)
+![Workflow diagram for local analysis service.](media/engineering-visuals-2026-12-21/start.svg)
 
 **Quick path:** Prepare a compatible model/catalog → start the local service → Connect local analysis → select a recording, model and rules → Analyze recording.
 

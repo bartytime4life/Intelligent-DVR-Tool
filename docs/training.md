@@ -1,5 +1,7 @@
 # Guided training
 
+![Calibration and fresh validation; explanatory diagram, not an application screenshot.](media/engineering-visuals-2026-12-21/training.svg)
+
 Use **Train → Start session** to check how often the detector spots a person in your camera’s view. You can try a different detection threshold, then compare the two settings on a second recording before choosing which to use in Recognition. A lower threshold accepts weaker detections. A higher threshold requires stronger evidence of a person.
 
 ## Start
@@ -67,6 +69,8 @@ Read the two rows together. More in-view finds are better. Fewer empty-room flag
 
 ![Training scorecard on synthetic inputs. At thresholds 0.70 and 0.40 the test model reports 0 of 32 and 32 of 32 during the in-view prompt. Both settings flag 0 of 25 empty-prompt frames.](media/training-2026-11-02/scorecard.png)
 
+*Dated interface/reference capture; not recaptured for the December 21 visual refresh. See the [image refresh record](media-refresh.md) for provenance and current workflow illustrations.*
+
 **Synthetic browser example.** A test model responds to changes in the brightness of generated pixels. On the same fresh recording, lowering the threshold from 0.70 to 0.40 changed its in-view count from 0/32 to 32/32. Both settings flagged 0/25 empty-prompt frames. This exercises the comparison, confirmation and save workflow. [Download the example JSON receipt](verification/training-studio-2026-11-02/synthetic-comparison.json)
 
 A separate run exercised the pinned YOLOX-S detector and recording timestamps on generated video. Physical-camera accuracy needs independently labeled, representative recordings. [Pinned detector runtime record](verification/training-studio-2026-11-02/pinned-detector-smoke.json) · [Offline evaluation](offline-evaluation.md)
@@ -92,6 +96,8 @@ Choose Keep current setting or Use checked setting to save that session's eviden
 Incomplete sessions and unconfirmed prompt conditions do not join the collection.
 
 ![Actual browser test showing two confirmed sessions retained after a reload. All inputs and displayed sessions are synthetic test data.](media/training-2026-11-02/cumulative-sessions.png)
+
+*Dated interface/reference capture; not recaptured for the December 21 visual refresh. See the [image refresh record](media-refresh.md) for provenance and current workflow illustrations.*
 
 **Generated test example:** two sessions remain saved for one named camera view
 after reopening Train. The constant-output fixture detector is a workflow test,

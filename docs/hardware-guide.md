@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for hardware guide.](media/guide/system.svg)
+![Workflow diagram for hardware guide.](media/engineering-visuals-2026-12-21/system.svg)
 
 **Quick path:** Enter the actual recording workload → budget storage and power → measure the intended host. Hardware presets are planning candidates.
 
@@ -11,6 +11,8 @@
 This is an engineering sizing proposal, checked against manufacturer documentation on **October 27, 2026**. It is not a benchmark, purchase order or 100-camera qualification. The app's **System** workspace makes the assumptions editable and exports local limits; it does not provision hardware or storage.
 
 ![Earlier System workspace layout; all capacity and power figures are entered assumptions and calculations.](media/system-setup.webp)
+
+*Dated interface/reference capture; not recaptured for the December 21 visual refresh. See the [image refresh record](media-refresh.md) for provenance and current workflow illustrations.*
 
 The current System view leads with recording storage and browser controls;
 processing, GPU, memory and power controls are under **Advanced planning

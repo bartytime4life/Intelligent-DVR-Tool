@@ -2,7 +2,7 @@
 
 [Guide index](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Guide-index) · [Visual handbook](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-handbook) · [Screenshot atlas](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-atlas) · [Troubleshooting](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Troubleshooting)
 
-![Workflow diagram for gpu planning.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guide/system.svg)
+![Workflow diagram for gpu planning.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/engineering-visuals-2026-12-21/system.svg)
 
 **Quick path:** Keep the CPU path working → choose an explicit acceleration candidate → compare outputs and resource use on approved recordings.
 
@@ -23,6 +23,8 @@ installer still prepares CPU packages only. See [current service preferences,
 runtime preparation and execution proof](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Live-GPU).
 
 ![Earlier System GPU and RAM planning layout. The values are editable planning assumptions, not measurements.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/gpu-setup.webp)
+
+*Dated interface/reference capture; not recaptured for the December 21 visual refresh. See the [image refresh record](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Current-visual-guide) for provenance and current workflow illustrations.*
 
 These controls now live under **System → Advanced planning details**.
 [Current workspace images](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-atlas) distinguish the revised layout from

@@ -112,6 +112,8 @@ export and interaction behavior, not pose accuracy on a real subject.
 
 ## Projected body angles
 
+![Body measurement workflow; no clinical or identity conclusions.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/engineering-visuals-2026-12-21/body.svg)
+
 [body-measurements.mjs](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/src/body-measurements.mjs) calculates the unsigned
 angle at the middle joint using vectors `u = a - b`, `v = c - b` and
 `atan2(abs(cross(u,v)), dot(u,v))`, converted to degrees in [0,180]. Segment

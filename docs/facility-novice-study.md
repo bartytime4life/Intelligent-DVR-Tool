@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for facility novice study.](media/guide/facility.svg)
+![Workflow diagram for facility novice study.](media/engineering-visuals-2026-12-21/facility.svg)
 
 **Quick path:** Prepare an approved reference site → record the exact revision → observe unaided tasks. This is a study kit; no participants or success rate are claimed.
 

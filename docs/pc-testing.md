@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for pc testing.](media/guide/start.svg)
+![Workflow diagram for pc testing.](media/engineering-visuals-2026-12-21/start.svg)
 
 **Quick path:** Extract the PC kit → Install → Check → Start. Prepare verified
 local models when using analysis or training; preview and copy-only DVR Companion

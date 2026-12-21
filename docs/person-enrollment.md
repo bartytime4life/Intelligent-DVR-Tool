@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for person enrollment.](media/guide/enrollment.svg)
+![Workflow diagram for person enrollment.](media/engineering-visuals-2026-12-21/enrollment.svg)
 
 **Quick path:** Train → Enroll a person → record explicit consent → capture a baseline → optionally check it → review possible matches by hand.
 

@@ -195,6 +195,41 @@ def check():
     if {p.name for p in followup_root.glob('*.jpg')} != set(expected_views) or followup_total > 350_000:
         errors.append('Unexpected guided-experience images or media budget exceeded')
 
+    refreshed = runpy.run_path(str(ROOT / 'scripts/build-current-graphics.py'))
+    try:
+        refreshed['check']()
+        refresh_root = ROOT / 'docs/media/engineering-visuals-2026-12-21'
+        concept = json.loads((refresh_root / 'concept-manifest.json').read_text(encoding='utf-8'))
+        art = (refresh_root / 'overview.png').read_bytes()
+        if (concept.get('path') != 'docs/media/engineering-visuals-2026-12-21/overview.png'
+                or concept.get('kind') != 'ai-concept-illustration'
+                or concept.get('actualApplicationScreenshot') is not False
+                or concept.get('realCameraFootage') is not False
+                or concept.get('bytes') != len(art) or len(art) > 2_000_000
+                or concept.get('sha256') != hashlib.sha256(art).hexdigest()
+                or not art.startswith(b'\x89PNG\r\n\x1a\n')
+                or concept.get('width') != int.from_bytes(art[16:20], 'big')
+                or concept.get('height') != int.from_bytes(art[20:24], 'big')):
+            errors.append('Current conceptual artwork provenance/budget mismatch')
+        preserved = json.loads((refresh_root / 'preserved-assets.json').read_text(encoding='utf-8'))
+        seen = set()
+        for entry in preserved['assets']:
+            path = (ROOT / entry['path']).resolve()
+            if (not path.is_relative_to(ROOT / 'docs/media') or path in seen
+                    or not path.is_file()):
+                raise ValueError('Invalid preserved visual path')
+            seen.add(path)
+            raw = path.read_bytes()
+            if len(raw) != entry['bytes'] or hashlib.sha256(raw).hexdigest() != entry['sha256']:
+                errors.append('Dated visual changed: ' + entry['path'])
+        expected_preserved = {p.resolve() for p in (ROOT / 'docs/media').rglob('*')
+                              if p.is_file() and p.suffix.lower() in ('.jpg','.jpeg','.png','.gif','.webp','.svg')
+                              and refresh_root not in p.parents}
+        if seen != expected_preserved:
+            errors.append('Preserved visual inventory is incomplete')
+    except (OSError, ValueError, KeyError) as exc:
+        errors.append('Current graphic verification failed: ' + str(exc))
+
     graphics = runpy.run_path(str(ROOT / 'scripts/build-guide-graphics.py'))
     # New artwork has its own budget; historical capture receipts stay unchanged.
     visual_root = ROOT / 'docs/media/visual-experience-2026-12-21'

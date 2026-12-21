@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [First five minutes](getting-started.md) · [Screenshot atlas](visual-atlas.md) · [Product status](product-status.md)
 
-![Conceptual isometric illustration of a camera, a saved clip, a local review computer and a floor plan.](media/guide/overview.jpg)
+![Conceptual isometric illustration of a camera, a saved clip, a local review computer and a floor plan.](media/engineering-visuals-2026-12-21/overview.png)
 
 *Illustrated overview, created with ImageGen. The instruction screenshots below
 show the actual application in a clean local test session; no private recordings,
@@ -63,7 +63,7 @@ that service. Copy-only companion setup needs no detector model.
 
 ## 1. Get ready
 
-![Three illustrated steps: Install dependencies, Check software readiness, then Start the local app.](media/guide/start.svg)
+![Three illustrated steps: Install dependencies, Check software readiness, then Start the local app.](media/engineering-visuals-2026-12-21/start.svg)
 
 Use [Mac Install / Check / Start](setup-macos.md), or the
 [Linux/Windows PC kit](pc-testing.md). Run **Install**, then **Check**, then **Start**.
@@ -77,9 +77,11 @@ tell the difference. A fresh install connects no source automatically.
 
 ## 2. Connect one source
 
-![Three source choices: computer webcam, a configured private LAN DVR, or a permitted public HTTPS webcam.](media/guide/sources.svg)
+![Three source choices: computer webcam, a configured private LAN DVR, or a permitted public HTTPS webcam.](media/engineering-visuals-2026-12-21/sources.svg)
 
 ![November 11 Monitor with task shortcuts, three source choices and no receiving camera.](media/guided-experience-2026-11-11/04-monitor-after.jpg)
+
+*Dated interface/reference capture; not recaptured for the December 21 visual refresh. See the [image refresh record](media-refresh.md) for provenance and current workflow illustrations.*
 
 1. Open **Monitor** and choose **Computer webcam**, **Local DVR / IP camera** or
    **Approved public webcam**. **Connect source** opens the same choices.
@@ -106,7 +108,7 @@ If a service restart expires the live AI session, use **Check again**, then choo
 
 ## 3. Analyze a clip
 
-![Capture or import a clip, choose Analyze recording, then inspect and export the matched review.](media/guide/recording.svg)
+![Capture or import a clip, choose Analyze recording, then inspect and export the matched review.](media/engineering-visuals-2026-12-21/recording.svg)
 
 1. In Monitor, explicitly **Record webcam clip**, then **Stop recording** and
    **Open clip in Recognition**. Or begin with an approved recording already on
@@ -119,6 +121,8 @@ If a service restart expires the live AI session, use **Check again**, then choo
    model, source or coverage error needs resolution before a usable result exists.
 
 ![Actual Recognition configuration with a deliberately generated example recording and a synthetic test model selected.](media/guide/recognition-setup.jpg)
+
+*Dated interface/reference capture; not recaptured for the December 21 visual refresh. See the [image refresh record](media-refresh.md) for provenance and current workflow illustrations.*
 
 *The example above uses generated media and a constant-output test model to show
 the controls. It demonstrates the workflow, not detector accuracy.*
@@ -140,6 +144,8 @@ and backup folders, save them, then deliberately **Start backup**.
 
 ![Actual Recognition results for a generated, flat-color test clip, showing the matched-source status, synthetic boxes and display filter.](media/guide/recognition-review.jpg)
 
+*Dated interface/reference capture; not recaptured for the December 21 visual refresh. See the [image refresh record](media-refresh.md) for provenance and current workflow illustrations.*
+
 *Controlled example: the boxes come from a synthetic constant-output model, not
 recognition of a person in this image.*
 
@@ -156,6 +162,8 @@ you move around this tab; save or download them before closing it. Removed or
 changed evidence leaves a read-only draft for recovery.
 
 ![Actual sampled-count report with explicit download and save controls for the generated example.](media/guide/recognition-report.jpg)
+
+*Dated interface/reference capture; not recaptured for the December 21 visual refresh. See the [image refresh record](media-refresh.md) for provenance and current workflow illustrations.*
 
 *The six detections are repeated constant-output fixture samples, not a count of real people.*
 
@@ -191,9 +199,11 @@ See the [dated camera-check and enrollment screenshots](visual-atlas.md) for the
 
 ## 6. Enroll with consent
 
-![Consent before capture, an optional baseline check, and human review of possible-match suggestions.](media/guide/enrollment.svg)
+![Consent before capture, an optional baseline check, and human review of possible-match suggestions.](media/engineering-visuals-2026-12-21/enrollment.svg)
 
 ![Actual enrollment consent page, with a blank name, unchecked agreement and disabled capture continuation.](media/guide/enrollment-consent.jpg)
+
+*Dated interface/reference capture; not recaptured for the December 21 visual refresh. See the [image refresh record](media-refresh.md) for provenance and current workflow illustrations.*
 
 In **Train → Enroll a person**, enter the consenting person's name and confirm
 their agreement before capture. Follow the short guided face views. An optional
@@ -207,7 +217,7 @@ delete its retained clips separately. See [enrollment, consent and deletion](per
 
 ## 7. Draw zones
 
-![Choose a source still, draw and name a region, then export analyzer-ready rules.](media/guide/zones.svg)
+![Choose a source still, draw and name a region, then export analyzer-ready rules.](media/engineering-visuals-2026-12-21/zones.svg)
 
 Open **Zones** with a deliberate still from Monitor or a matched Recognition
 frame, or choose an approved image file. For an incoming capture, select the target plan and **Use for Plan …**. Draw the region, choose the class and
@@ -220,9 +230,11 @@ coverage on the Facility map is a different kind of geometry.
 
 ## 8. Build a facility
 
-![Build a site shell, add interior rooms and openings, then place cameras and export the plan.](media/guide/facility.svg)
+![Build a site shell, add interior rooms and openings, then place cameras and export the plan.](media/engineering-visuals-2026-12-21/facility.svg)
 
 ![Actual Facility Studio showing a fictional built-in example for explaining editing controls.](media/guide/facility.jpg)
+
+*Dated interface/reference capture; not recaptured for the December 21 visual refresh. See the [image refresh record](media-refresh.md) for provenance and current workflow illustrations.*
 
 *This is a planning example. It is not a surveyed building or a real site's camera coverage.*
 
@@ -256,7 +268,7 @@ zero. These are [planning readouts](facility-builder.md), not measured visibilit
 
 ## 9. Inspect and calibrate
 
-![Freeze a selected image, compare explicit captures, and calibrate only a measured ground plane.](media/guide/science.svg)
+![Freeze a selected image, compare explicit captures, and calibrate only a measured ground plane.](media/engineering-visuals-2026-12-21/science.svg)
 
 Facility's image diagnostics freeze a deliberately chosen local frame. Inspect
 the histogram, exposure/detail proxies, A/B difference and sampled-pixel ruler.
@@ -272,9 +284,11 @@ quality or identity from an image. [Image diagnostics](facility-image-diagnostic
 
 ## 10. Plan resources
 
-![Budget camera and retention needs, apply supported limits, then measure on intended hardware in stages.](media/guide/system.svg)
+![Budget camera and retention needs, apply supported limits, then measure on intended hardware in stages.](media/engineering-visuals-2026-12-21/system.svg)
 
 ![November 11 System workspace showing recording/storage and camera-wall settings before optional advanced controls.](media/guided-experience-2026-11-11/06-system-after.jpg)
+
+*Dated interface/reference capture; not recaptured for the December 21 visual refresh. See the [image refresh record](media-refresh.md) for provenance and current workflow illustrations.*
 
 Use **System** to enter recording and retention needs, then choose 1/2/4 visible
 camera-wall tiles and overlay scale. Expand **Advanced planning details** for
@@ -298,7 +312,7 @@ your machine. Test one authorized source before advancing toward 5/25/50/100.
 
 ## 11. Preserve and update
 
-![Browser exports, the private local analysis folder, and a verified backup outside the checkout are three separate preservation steps.](media/guide/preserve.svg)
+![Browser exports, the private local analysis folder, and a verified backup outside the checkout are three separate preservation steps.](media/engineering-visuals-2026-12-21/preserve.svg)
 
 Export reviews, rules and facility plans from the browser. Export any temporary
 last-job result before stopping its service. Back up the complete private

@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for performance 100 cameras.](media/guide/system.svg)
+![Workflow diagram for performance 100 cameras.](media/engineering-visuals-2026-12-21/system.svg)
 
 **Quick path:** Specify recording, analysis and visible-tile workloads separately → measure one source → qualify staged loads on the intended host.
 

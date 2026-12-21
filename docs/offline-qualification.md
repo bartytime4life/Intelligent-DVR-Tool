@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for offline qualification.](media/guide/system.svg)
+![Workflow diagram for offline qualification.](media/engineering-visuals-2026-12-21/system.svg)
 
 **Quick path:** Record source identity and environment → collect bounded receipts → verify their hashes → evaluate each operational claim separately.
 

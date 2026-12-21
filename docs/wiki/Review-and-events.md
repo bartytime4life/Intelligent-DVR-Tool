@@ -1,10 +1,14 @@
 # Review observations and export decisions
 
+![Human review workflow; explanatory diagram, not an application screenshot.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/engineering-visuals-2026-12-21/review.svg)
+
 [Visual handbook](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-handbook#4-review-and-export) · [Recording workflow](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Recording-workflow) · [Recognition contracts](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Recognition-details)
 
-![A deliberately selected clip is analyzed, then a person reviews observations and exports the result.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guide/recording.svg)
+![A deliberately selected clip is analyzed, then a person reviews observations and exports the result.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/engineering-visuals-2026-12-21/recording.svg)
 
 ![Actual Events filters with one observation from the generated example recording.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guide/events.jpg)
+
+*Dated interface/reference capture; not recaptured for the December 21 visual refresh. See the [image refresh record](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Current-visual-guide) for provenance and current workflow illustrations.*
 
 *The example observation is produced by a constant-output test model; it is not a real incident.*
 
@@ -58,6 +62,8 @@ losing contact with the service. Frequently refreshed sample, storage and queue
 counts remain readable in place without being announced on every poll.
 
 ![Actual review dialog with the generated still, source fingerprints, a note field and human decision controls.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guide/review-dialog.jpg)
+
+*Dated interface/reference capture; not recaptured for the December 21 visual refresh. See the [image refresh record](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Current-visual-guide) for provenance and current workflow illustrations.*
 
 ## Keep notes without making a verdict
 

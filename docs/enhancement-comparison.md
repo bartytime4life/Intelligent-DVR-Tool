@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for enhancement comparison.](media/guide/recording.svg)
+![Workflow diagram for enhancement comparison.](media/engineering-visuals-2026-12-21/recording.svg)
 
 **Quick path:** Connect local analysis → select a recording → enable the optional comparison → inspect original and candidate results separately.
 

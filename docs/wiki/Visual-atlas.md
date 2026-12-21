@@ -1,5 +1,7 @@
 # Explore Intelligent DVR visually
 
+> **Dated screenshot archive.** These actual captures retain their original revisions. The [December 21 illustration collection](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Current-visual-guide) explains current workflows; it does not replace these with invented UI screenshots.
+
 [Guide index](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Guide-index) · [Step-by-step handbook](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-handbook) · [Product status](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Product-status) · [Image provenance](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-provenance)
 
 ![Concept illustration connecting a camera, a saved video, a local review computer and a floor plan.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guide/overview.jpg)

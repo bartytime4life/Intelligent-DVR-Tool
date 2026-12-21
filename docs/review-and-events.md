@@ -1,10 +1,14 @@
 # Review observations and export decisions
 
+![Human review workflow; explanatory diagram, not an application screenshot.](media/engineering-visuals-2026-12-21/review.svg)
+
 [Visual handbook](how-to.md#4-review-and-export) · [Recording workflow](recording-workflow.md) · [Recognition contracts](recording-recognition.md)
 
-![A deliberately selected clip is analyzed, then a person reviews observations and exports the result.](media/guide/recording.svg)
+![A deliberately selected clip is analyzed, then a person reviews observations and exports the result.](media/engineering-visuals-2026-12-21/recording.svg)
 
 ![Actual Events filters with one observation from the generated example recording.](media/guide/events.jpg)
+
+*Dated interface/reference capture; not recaptured for the December 21 visual refresh. See the [image refresh record](media-refresh.md) for provenance and current workflow illustrations.*
 
 *The example observation is produced by a constant-output test model; it is not a real incident.*
 
@@ -58,6 +62,8 @@ losing contact with the service. Frequently refreshed sample, storage and queue
 counts remain readable in place without being announced on every poll.
 
 ![Actual review dialog with the generated still, source fingerprints, a note field and human decision controls.](media/guide/review-dialog.jpg)
+
+*Dated interface/reference capture; not recaptured for the December 21 visual refresh. See the [image refresh record](media-refresh.md) for provenance and current workflow illustrations.*
 
 ## Keep notes without making a verdict
 

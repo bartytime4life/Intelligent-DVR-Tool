@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for facility image diagnostics.](media/guide/science.svg)
+![Workflow diagram for facility image diagnostics.](media/engineering-visuals-2026-12-21/science.svg)
 
 **Quick path:** Choose an explicit local frame → freeze it → inspect pixels or compare A/B. Ground-plane measurement needs a separate calibration.
 

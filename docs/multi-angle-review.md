@@ -1,5 +1,7 @@
 # Review the same moment across recordings
 
+![Motion review workflow; explanatory diagram, not an application screenshot.](media/engineering-visuals-2026-12-21/motion.svg)
+
 1. Open recognition results and match the original recording. This becomes reference A.
 2. In **Multi-angle review**, confirm permission and add a different local video. Add up to three angles, each at most 512 MiB. The browser must be able to play and seek each file.
 3. Pause A on an unmistakable event such as a door reaching its stop. Cue the same event in B and choose **Link B here**. Repeat for C and D. If you cannot establish a match, leave that view independent.
@@ -66,6 +68,8 @@ Comparison columns are selected minus reference: coverage in percentage points a
 Verification: run `node --test tests/kinescope.test.mjs tests/motion-summary.test.mjs`. Generated coordinates check occlusion, range boundaries, independent joints, invalid clocks, unknown values and export provenance. For a browser check, select a range, keep a reference, change the range and export both formats; verify the twelve rows per range and source fingerprint. Replace measurements for the same recording and confirm the reference disappears. Repeat at a phone width. Physical-camera accuracy, installed hardware and field acceptance remain on HOLD.
 
 ## Optional body measurements
+
+![Explicit opt-in body measurements, same-sample angle comparison and a private provenance-bearing export.](media/engineering-visuals-2026-12-21/body.svg)
 
 After reviewing an authorized clip of a consenting subject, choose **Show body
 measurements** in the range-review panel. It uses existing pose points locally;

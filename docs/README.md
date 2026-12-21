@@ -10,7 +10,7 @@ The [latest documentation check](verification/documentation-status-2026-11-12/RE
 records the merged source, completed CI workflows and calibration work then
 under review, since merged as PR #117. Use [product status](product-status.md) to distinguish them.
 
-![Conceptual overview of the camera, local recording, human-review computer and facility plan.](media/guide/overview.jpg)
+![Conceptual overview of the camera, local recording, human-review computer and facility plan.](media/engineering-visuals-2026-12-21/overview.png)
 
 *Concept illustration. Use the [current screenshot atlas](visual-atlas.md) for actual interface captures and their provenance.*
 
@@ -53,7 +53,7 @@ no camera, recording, backup or analysis. [Task map and keyboard controls](how-t
 
 ## Set up a facility
 
-![Site and shell, interior rooms/openings, then planned cameras and an exported backup.](media/guide/facility.svg)
+![Site and shell, interior rooms/openings, then planned cameras and an exported backup.](media/engineering-visuals-2026-12-21/facility.svg)
 
 [Facility builder](facility-builder.md) covers shapes, placement, floors, room sketching, shared-wall edits, doorways, windows, stairs, camera aim and Undo. [Dependable setup](facility-setup-reliability.md) covers submitted search, reviewed footprints and offline recovery. [Native local map delivery](facility-local-delivery.md) covers operator-hosted map services; [saved facilities](saved-facilities.md) covers named plans and portable backups.
 

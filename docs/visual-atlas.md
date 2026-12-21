@@ -1,5 +1,7 @@
 # Explore Intelligent DVR visually
 
+> **Dated screenshot archive.** These actual captures retain their original revisions. The [December 21 illustration collection](media-refresh.md) explains current workflows; it does not replace these with invented UI screenshots.
+
 [Guide index](README.md) · [Step-by-step handbook](how-to.md) · [Product status](product-status.md) · [Image provenance](media/guide/README.md)
 
 ![Concept illustration connecting a camera, a saved video, a local review computer and a floor plan.](media/guide/overview.jpg)

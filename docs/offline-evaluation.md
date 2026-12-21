@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for offline evaluation.](media/guide/recording.svg)
+![Workflow diagram for offline evaluation.](media/engineering-visuals-2026-12-21/recording.svg)
 
 **Quick path:** Keep independent labels separate from tuning → analyze approved recordings → evaluate detections and observations → inspect misses and false alerts.
 

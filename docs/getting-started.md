@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Install for PC testing](pc-testing.md) · [Field acceptance](field-acceptance.md) · [Product status](product-status.md)
 
-![Schematic of five user-controlled steps from approved source to an exported human review.](media/guide/recording.svg)
+![Schematic of five user-controlled steps from approved source to an exported human review.](media/engineering-visuals-2026-12-21/recording.svg)
 
 **Start with one task.** Monitor's **What’s next?** guide offers **Watch cameras**,
 **Analyze saved video**, **Keep DVR copies** and **Plan coverage**. The first
@@ -10,6 +10,8 @@ focuses **Connect source**; the others open their existing task controls. No
 video connects until you explicitly choose a source and complete its permission/setup step.
 
 ![November 11 Monitor goal guide and source chooser, with no connected camera or synthetic footage.](media/guided-experience-2026-11-11/04-monitor-after.jpg)
+
+*Dated interface/reference capture; not recaptured for the December 21 visual refresh. See the [image refresh record](media-refresh.md) for provenance and current workflow illustrations.*
 
 *Controlled November 11 application capture. No camera was connected.
 [Capture provenance](media/guided-experience-2026-11-11/README.md). The older
@@ -57,7 +59,7 @@ setup service, even though the browser can show its task controls.
 on a tile. Actual device compatibility, detection and tracking quality require
 separate testing.
 
-![Schematic of data boundaries: temporary browser preview, local analysis service, human review and explicit export.](media/current/data-boundary.svg)
+![Schematic of data boundaries: temporary browser preview, local analysis service, human review and explicit export.](media/engineering-visuals-2026-12-21/preserve.svg)
 
 ## Preserve your work
 

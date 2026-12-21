@@ -2,7 +2,7 @@
 
 [Guide index](README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Troubleshooting](troubleshooting.md)
 
-![Workflow diagram for facility local delivery.](media/guide/facility.svg)
+![Workflow diagram for facility local delivery.](media/engineering-visuals-2026-12-21/facility.svg)
 
 **Quick path:** Prepare regional services separately → enable the fixed loopback route → review provider choices → test a bounded site request.
 
