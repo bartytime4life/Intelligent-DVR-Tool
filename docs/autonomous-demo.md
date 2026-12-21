@@ -7,6 +7,28 @@ manual handoff between steps.
 
 ## Run the demonstration
 
+### Desktop starter
+
+In a full checkout, open **DVR-Demo.py** with your installed project Python environment.
+If your operating system associates `.py` files with Python, double-clicking opens it;
+otherwise launch `python3 DVR-Demo.py` (Windows: `py -3 DVR-Demo.py`). This is a source
+launcher, not a packaged installer. Python 3.11+, NumPy and Tkinter are required.
+
+1. The window checks Python, required project files and NumPy without starting the demo.
+2. Choose a results folder if desired, then select **Run demo**.
+3. When execution finishes, select **Open results** to explore the report.
+
+Each run receives a fresh subfolder. The window stays responsive while work runs,
+prevents duplicate starts, and displays the captured output when finished. A stopped
+run can still expose its failure report. A missing report is never presented as success.
+Closing waits for the bounded work to finish. Nothing starts automatically after a run.
+
+The setup check does not install packages or activate cameras. If Tkinter or a desktop
+display is unavailable, the terminal prints the guided command below. For a read-only
+setup check without a window, use `python3 DVR-Demo.py --check`.
+
+### Explore or use the terminal
+
 **Just exploring?** Open a generated `Autonomous-DVR-Demo.html` report. No installation
 is needed to explore saved results. Follow **Watch an example → Understand the result
 → Run your own copy**. Choose a scenario, press Play, and read **What happened**.

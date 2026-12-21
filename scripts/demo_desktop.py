@@ -1,0 +1,202 @@
+"""Small desktop entry point; execution remains in the bounded demo runner."""
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import queue
+import subprocess
+import sys
+import threading
+import uuid
+import webbrowser
+
+ROOT = Path(__file__).resolve().parents[1]
+REQUIRED = ('scripts/autonomous-demo.py', 'scripts/templates/autonomous-demo.html',
+            'docs/demo-work-plan.json', 'tests/tracking_evaluation_fixtures.py',
+            'edge/evaluation_run.py', 'edge/import_mot.py')
+
+
+def check_setup(root=ROOT):
+    """Read-only check using the exact interpreter that will execute the work."""
+    if sys.version_info < (3, 11):
+        return False, 'Python 3.11 or newer is needed. Use the project Python environment.'
+    missing = [name for name in REQUIRED if not (root/name).is_file()]
+    if missing:
+        return False, 'Use a full project checkout. Missing: '+', '.join(missing)
+    try:
+        result = subprocess.run([sys.executable, '-c', 'import numpy; print(numpy.__version__)'],
+                                capture_output=True, text=True, timeout=15)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return False, 'The Python setup check could not finish: '+str(error)
+    if result.returncode:
+        return False, 'NumPy could not load in this Python environment. Follow docs/tracking-evaluation.md.\n'+result.stderr[-1500:]
+    return True, 'Ready. Python and NumPy are available. No camera or model is required.'
+
+
+def run_demo(parent, root=ROOT):
+    """Run the known work order in a unique folder and verify its saved outcome."""
+    output = Path(parent).absolute()/('demo-'+datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:8])
+    args = [sys.executable, str(root/'scripts/autonomous-demo.py'), '--output', str(output)]
+    result = subprocess.run(args, cwd=root, capture_output=True, text=True, timeout=900)
+    log = (result.stdout+'\n'+result.stderr)[-64000:]
+    report = output/'Autonomous-DVR-Demo.html'
+    try:
+        receipt = json.loads((output/'execution.json').read_text(encoding='utf-8'))
+        complete = (result.returncode == 0 and receipt.get('schema') == 'intelligent-dvr.autonomous-demo-run.v1'
+                    and receipt.get('status') == 'COMPLETED' and report.is_file())
+    except (OSError, ValueError, AttributeError):
+        complete = False
+    return {'complete': complete, 'report': report if report.is_file() else None,
+            'folder': output, 'log': log, 'exit_code': result.returncode}
+
+
+def main(argv=None):
+    args = sys.argv[1:] if argv is None else argv
+    if args == ['--check']:
+        ready, message = check_setup()
+        print(message)
+        return 0 if ready else 2
+    if args:
+        print('Use DVR-Demo.py to open the desktop starter, or DVR-Demo.py --check for a setup check.', file=sys.stderr)
+        return 2
+    try:
+        import tkinter as tk
+        from tkinter import filedialog, messagebox, ttk
+    except ImportError:
+        print('The desktop starter needs Tkinter. You can use the terminal guide instead:\n'
+              'python3 scripts/autonomous-demo.py --guided --open', file=sys.stderr)
+        return 2
+    try:
+        window = tk.Tk()
+    except tk.TclError as error:
+        print('A desktop window could not open: '+str(error)+'\nUse the terminal guide: '
+              'python3 scripts/autonomous-demo.py --guided --open', file=sys.stderr)
+        return 2
+    window.title('Intelligent DVR · Guided practice')
+    window.geometry('780x650')
+    window.minsize(560, 520)
+    window.configure(background='#071019')
+    style = ttk.Style(window)
+    style.theme_use('clam')
+    style.configure('TFrame', background='#071019')
+    style.configure('TLabel', background='#071019', foreground='#e7f5fa', font=('TkDefaultFont', 11))
+    style.configure('Title.TLabel', font=('TkDefaultFont', 23, 'bold'), foreground='#61efd2')
+    style.configure('TButton', padding=10)
+    frame = ttk.Frame(window, padding=24)
+    frame.pack(fill='both', expand=True)
+    ttk.Label(frame, text='From plan to results.', style='Title.TLabel').pack(anchor='w')
+    ttk.Label(frame, text='1. Check setup   →   2. Run demo   →   3. Open results', wraplength=700).pack(anchor='w', pady=12)
+    ttk.Label(frame, text='Practice with four generated tracking examples. The program runs the work, checks it, '
+              'and creates an interactive report. Your cameras, recordings and settings are not changed.', wraplength=700).pack(anchor='w')
+    status = tk.StringVar(value='Checking this Python environment…')
+    ttk.Label(frame, textvariable=status, wraplength=700).pack(anchor='w', pady=16)
+    progress = ttk.Progressbar(frame, mode='indeterminate')
+    progress.pack(fill='x')
+    parent = tk.StringVar(value=str(ROOT/'qa-local'))
+    ttk.Label(frame, text='Save each run in a new folder inside:', wraplength=700).pack(anchor='w', pady=(16, 0))
+    entry = ttk.Entry(frame, textvariable=parent, state='readonly')
+    entry.pack(fill='x', pady=6)
+    buttons = ttk.Frame(frame)
+    buttons.pack(fill='x', pady=12)
+    messages = queue.Queue()
+    state = {'busy': False, 'ready': False, 'report': None}
+    log = tk.Text(frame, height=10, wrap='word', background='#101e2b', foreground='#d5e9f1',
+                  insertbackground='#61efd2', relief='flat', padx=10, pady=10, state='disabled')
+    log.pack(fill='both', expand=True)
+    ttk.Label(frame, text='Generated observations only. This demonstrates execution, not real-camera accuracy.', wraplength=700).pack(anchor='w', pady=(10, 0))
+
+    def show_log(text):
+        log.configure(state='normal')
+        log.delete('1.0', 'end')
+        log.insert('end', text)
+        log.configure(state='disabled')
+
+    def choose_folder():
+        chosen = filedialog.askdirectory(parent=window, title='Choose where new demo folders will be saved', initialdir=parent.get())
+        if chosen:
+            parent.set(chosen)
+
+    def open_results():
+        report = state['report']
+        if report is None or not report.is_file():
+            status.set('The report is no longer at its saved path. Run the demo again to create a new result.')
+            return
+        try:
+            opened = webbrowser.open(report.as_uri())
+        except (OSError, webbrowser.Error):
+            opened = False
+        if not opened:
+            messagebox.showinfo('Open the saved report', 'Open this file in your browser:\n'+str(report), parent=window)
+
+    def start(kind):
+        if state['busy']:
+            return
+        if kind == 'run' and not state['ready']:
+            return
+        state['busy'] = True
+        status.set('Checking setup…' if kind == 'check' else 'Running the work. Results will appear here when it finishes.')
+        for button in (check_button, run_button, folder_button, open_button):
+            button.configure(state='disabled')
+        progress.start(12)
+        destination = parent.get()
+        def worker():
+            try:
+                result = check_setup() if kind == 'check' else run_demo(destination)
+                messages.put((kind, result, None))
+            except Exception as error:
+                messages.put((kind, None, str(error)))
+        threading.Thread(target=worker, daemon=True).start()
+
+    check_button = ttk.Button(buttons, text='Check setup', command=lambda: start('check'))
+    run_button = ttk.Button(buttons, text='Run demo', command=lambda: start('run'), state='disabled')
+    open_button = ttk.Button(buttons, text='Open results', command=open_results, state='disabled')
+    folder_button = ttk.Button(buttons, text='Choose folder', command=choose_folder)
+    for index, button in enumerate((check_button, run_button, open_button, folder_button)):
+        button.grid(row=index//2, column=index%2, sticky='ew', padx=(0, 8), pady=4)
+    buttons.columnconfigure(0, weight=1)
+    buttons.columnconfigure(1, weight=1)
+    def resize(event):
+        for widget in frame.winfo_children():
+            if isinstance(widget, ttk.Label):
+                widget.configure(wraplength=max(200, event.width-48))
+    frame.bind('<Configure>', resize)
+
+    def poll():
+        try:
+            kind, result, error = messages.get_nowait()
+        except queue.Empty:
+            window.after(100, poll)
+            return
+        state['busy'] = False
+        progress.stop()
+        if error:
+            if kind == 'check':
+                state['ready'] = False
+            if kind == 'run':
+                state['report'] = None
+            status.set('The operation could not finish. See the details below, then check setup again.')
+            show_log(error)
+        elif kind == 'check':
+            state['ready'], text = result
+            status.set(text.split('\n')[0])
+            show_log(text+'\n\nPython: '+sys.executable+'\nSetup guide: '+str(ROOT/'docs/tracking-evaluation.md'))
+        else:
+            state['report'] = result['report']
+            status.set('Finished. Select Open results to explore your report.' if result['complete'] else
+                       ('Work stopped early. Open results for details.' if result['report'] else 'Work stopped before a report was created. Read the details below.'))
+            show_log('Results folder: '+str(result['folder'])+'\n\n'+result['log'])
+        check_button.configure(state='normal')
+        folder_button.configure(state='normal')
+        run_button.configure(state='normal' if state['ready'] else 'disabled')
+        open_button.configure(state='normal' if state['report'] else 'disabled')
+        window.after(100, poll)
+
+    def close():
+        if state['busy']:
+            messagebox.showinfo('Work in progress', 'Wait for this bounded operation to finish before closing. No new work will start automatically.', parent=window)
+        else:
+            window.destroy()
+    window.protocol('WM_DELETE_WINDOW', close)
+    window.after(100, poll)
+    start('check')
+    window.mainloop()
+    return 0
