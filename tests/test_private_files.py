@@ -55,8 +55,8 @@ class PrivateFileTests(unittest.TestCase):
             subprocess.run(['git', 'init', '-q'], cwd=directory, check=True)
             shutil.copyfile(ROOT / '.gitignore', Path(directory) / '.gitignore')
             result = subprocess.run(
-                ['git', '-c', 'core.excludesFile=', 'check-ignore', '--stdin'],
-                cwd=directory, input='\n'.join(sorted(private | public)) + '\n',
-                text=True, capture_output=True, check=True,
+                ['git', '-c', 'core.excludesFile=', 'check-ignore', '-z', '--stdin'],
+                cwd=directory, input=('\0'.join(sorted(private | public)) + '\0').encode(),
+                capture_output=True, check=True,
             )
-            self.assertEqual(set(result.stdout.splitlines()), private)
+            self.assertEqual(set(result.stdout.decode().removesuffix('\0').split('\0')), private)
