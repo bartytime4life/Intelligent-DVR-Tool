@@ -20,10 +20,14 @@ export function readKinescope(raw, hash, duration) {
     d <= 12.01 && Math.abs(duration - d) <= 0.05, 'The recording duration could not be matched.');
   requireValue(Array.isArray(x.samples) && x.samples.length > 0 && x.samples.length <= 145 &&
     x.samples.length === Math.ceil((d - 0.001) * 12 - 1e-10));
+  const sided = x.samples.some(p=>p && (Object.hasOwn(p,"left") || Object.hasOwn(p,"right")));
   const samples = x.samples.map((p, i) => {
     requireValue(p && Number.isFinite(p.t) && Math.abs(p.t - i / 12) < 1e-7 &&
       valid(p.gap, 0, 4) && valid(p.wrist, -15, 15) && valid(p.tilt, -180, 180));
-    return { t:i / 12, gap:p.gap, wrist:p.wrist, tilt:p.tilt };
+    if (sided) requireValue(valid(p.left,-15,15) && valid(p.right,-15,15) &&
+      p.wrist === (p.left===null?p.right:p.right===null?p.left:Math.max(p.left,p.right)));
+    return { t:i / 12, gap:p.gap, wrist:p.wrist, tilt:p.tilt,
+      ...(sided ? {left:p.left,right:p.right} : {}) };
   });
   const speech = x.visualSpeechGuess;
   requireValue(speech === null || (typeof speech === 'string' && speech.trim() &&
@@ -52,18 +56,30 @@ export function windows(samples) {
     if (last && last[1] >= i) last[1] = i+4;
     else mouth.push([i,i+4]);
   }
-  let start;
-  for (let i = 0; i <= samples.length; i++) {
-    if (samples[i]?.wrist > 0.12) start ??= i;
-    else {
-      if (i - start >= 3) arm.push([start,i-1]);
-      start = undefined;
+  function lifts(key) {
+    const runs=[];
+    let start;
+    for (let i=0;i<=samples.length;i++) {
+      if (samples[i]?.[key] > .12) start ??= i;
+      else {
+        if (i-start>=3) runs.push([start,i-1]);
+        start=undefined;
+      }
     }
+    return runs;
   }
+  const sides=samples[0]?.left!==undefined ? {left:lifts('left'),right:lifts('right')} : null;
+  if (sides) {
+    for (const [a,b] of [...sides.left,...sides.right].sort((a,b)=>a[0]-b[0])) {
+      const last=arm.at(-1);
+      if (last && last[1]>=a) last[1]=Math.max(last[1],b);
+      else arm.push([a,b]);
+    }
+  } else arm.push(...lifts('wrist'));
   for (const [a,b] of mouth) for (const [c,d] of arm) {
     if (a <= d && c <= b) overlap.push([Math.max(a,c),Math.min(b,d)]);
   }
-  return { mouth, arm, overlap };
+  return { mouth, arm, overlap, sides };
 }
 
 export function nearest(frames, time) {
@@ -109,7 +125,7 @@ export function answer(data, question, second) {
     'Mouth movement and a raised wrist overlap in the marked intervals. Timing alone does not establish meaning.' :
     'No measured overlap. Missing samples may hide movement.',overlap);
   if (/wrist|arm|hand|gesture|body/.test(q)) return say(arm.length ?
-    'A wrist stayed above its shoulder for at least three samples in each interval.' : 'No sustained wrist lift measured. Check coverage.',arm);
+    'Raised wrist activity over at least three samples. Intervals can include either side.' : 'No sustained wrist lift measured. Check coverage.',arm);
   if (/mouth|lip/.test(q)) return say(mouth.length ?
     'The distance between the lips changed in these windows. This can occur without speech.' : 'No mouth movement window measured. Check coverage.',mouth);
   if (/summary|happen|review/.test(q)) return say(mouth.length+' mouth movement windows, '+arm.length+

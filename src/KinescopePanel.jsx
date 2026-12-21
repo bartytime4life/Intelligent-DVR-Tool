@@ -1,4 +1,4 @@
-import MeasureClip from './MeasureClip.jsx';
+import MeasureClip, {QualityReadout} from './MeasureClip.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import {classifyReviewQuestion, discover, onLocalDvr} from './ollama.mjs';
 import {followReview, restrictedQuestion, sceneAnswer, timedAnswer, answer, maxBytes, nearest, readKinescope} from './kinescope.mjs';
@@ -145,6 +145,7 @@ export default function KinescopePanel({onMeasurements, player, scene, hash, dur
     </> : <>
       <p>{example?'Fictional practice scene.':'Recording hash matches. Measurements are unverified.'} Selected DVR sample {frames[index].seconds.toFixed(2)}s · {data.samples.length} visual samples</p>
       {data.generated && <small>Measured locally · {data.generated.model} · {data.generated.usable}/{data.samples.length} samples with landmarks · SHA-256 {hash.slice(0,12)}…</small>}
+      <QualityReadout data={data}/>
       {data.motion && <BodyDiagram motion={data.motion} player={player} previewTime={example?frames[index].seconds:null}/>}
       <svg role="img" aria-label="Mouth gap in mint, wrist height in violet, selected DVR sample in white" viewBox="0 0 720 92" width="100%">
         {data.samples.map((p,i)=>{

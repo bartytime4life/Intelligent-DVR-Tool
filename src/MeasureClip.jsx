@@ -29,7 +29,7 @@ export default function MeasureClip({id,player,hash,duration,onResult}) {
       setStatus('');
       onResult(data);
     } catch (error) {
-      if (!signal.aborted) setStatus(error.message?.startsWith('No usable landmarks') ? error.message :
+      if (!signal.aborted) setStatus(/^(No usable landmarks|Frame timing)/.test(error.message) ? error.message :
         'Local analysis failed. Check WebGL, the installed model and clip playback, or attach an export.');
     } finally {
       running = job.current = null;
@@ -42,4 +42,12 @@ export default function MeasureClip({id,player,hash,duration,onResult}) {
         <button type="button" onClick={()=>{job.current?.abort();setDone(null);setStatus('Cancelled.');}}>Cancel {id}</button></>}
     <small role="status">{status || 'On this computer · single person · no audio'}</small>
   </div>;
+}
+
+export function QualityReadout({data}) {
+  const q=data.generated?.quality;
+  if (!q) return null;
+  return <p>Distinct frame times verified · {q.score}% passed brightness and detail checks.
+    Border motion in {q.moving} pairs · {q.quiet} quiet · {q.unknown} uncertain.
+    Camera stability remains unverified.</p>;
 }

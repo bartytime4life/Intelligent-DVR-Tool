@@ -244,3 +244,47 @@ test('isolated landmarks in an empty scene do not support a movement review',()=
   assert.equal(faceOnly.generated.usable,6);
   assert.deepEqual(faceOnly.arm,[]);
 });
+
+import { checkFrame, flow, quality, presented } from '../src/frame-quality.mjs';
+test('switching wrists cannot sustain a lift and simultaneous lifts keep both sides',()=>{
+  function run(pattern) {
+    const rows=Array.from(pattern,c=>{
+      const {poseLandmarks:p}=bodyFixture();
+      if(c!=='L') {p[14]=p[13];p[16]=p[15];}
+      if(c==='R') delete p[15];
+      return {poseLandmarks:p};
+    }).map((r,i)=>measure(r,1000,500,i));
+    return finishMeasurements({hash,duration:.5,width:1000,height:500,rows});
+  }
+  assert.deepEqual(run('LRLRLR').arm,[]);
+  assert.deepEqual(run('LLLRRR').arm,[[0,2],[3,5]]);
+  assert.deepEqual(run('LLBBRR').sides,{left:[[0,3]],right:[[2,5]]});
+  assert.deepEqual(run('LLBBRR').arm,[[0,5]]);
+});
+test('legacy imports stay unsided and mixed or contradictory sides fail',()=>{
+  const x=fixture();
+  assert.equal(read(x).sides,null);
+  x.samples[0].left=null;
+  assert.throws(()=>read(x));
+  for(const s of x.samples) Object.assign(s,{left:null,right:null});
+  assert.throws(()=>read(x));
+});
+test('frame clock rejects duplicate, reversed, missing and distant presentation times',()=>{
+  assert.equal(checkFrame(.125,2/12,.083),.125);
+  for(const t of [.083,0,NaN,undefined,.4]) assert.throws(()=>checkFrame(t,2/12,.083));
+});
+test('abort cancels pending presentation and missing callbacks fail closed',async()=>{
+  const ctrl=new AbortController();
+  let cancelled;
+  const pending=presented({requestVideoFrameCallback:()=>12,cancelVideoFrameCallback:id=>cancelled=id},ctrl.signal,()=>{});
+  ctrl.abort();
+  await assert.rejects(pending);
+  assert.equal(cancelled,12);
+  await assert.rejects(presented({},new AbortController().signal,()=>{}),/Frame timing/);
+});
+test('untextured borders are unknown and cannot establish stability',()=>{
+  const flat=new Uint8Array(160*90);
+  assert.deepEqual(flow(flat,flat,160,90),{vectors:[],stability:'unknown'});
+  assert.deepEqual(quality([{exposure:.8,detail:4},{exposure:0,detail:0,stability:'unknown'}]),
+    {score:50,quiet:0,moving:0,unknown:1});
+});
