@@ -74,7 +74,7 @@ Limits: 2–100 manifests, 1–100 clips per manifest, at most 1,000 clips total
 
 This is an explicit preflight command, not an automatic gate inside `edge.evaluate` or the COCO importer. The report does not validate traces or compute accuracy. Run the existing evaluator separately; it binds source/model/trace evidence. Store the split receipt and evaluation report together and confirm their manifest hashes match. A new receipt does not make a previously tuned test set independent again.
 
-MOT annotation conversion, perceptual duplicate detection and a unified run-manifest gate remain future work. Genuine held-out evidence still depends on independent labeling and a frozen experimental protocol.
+A [strict MOT annotation importer](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/MOT-annotation-import) is available for compatible pedestrian exports. Full benchmark ignore/distractor preprocessing, perceptual duplicate detection and a unified run-manifest gate remain future work. Genuine held-out evidence still depends on independent labeling and a frozen experimental protocol.
 
 Validation uses generated fixtures covering scene variants, participant/session leakage, identical bytes under different group names, missing bindings, changed files, malformed declarations and retained conflict reports. These tests establish the checker behavior without claiming field qualification.
 

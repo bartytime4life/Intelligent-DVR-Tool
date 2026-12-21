@@ -1,5 +1,8 @@
 # Offline tracking evaluation
 
+For reviewed MOT16/17-format exports, use the [strict MOT annotation importer](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/MOT-annotation-import). It rejects unsupported ignore/distractor semantics and retains source bindings.
+
+
 [Guide index](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Guide-index) · [Detection evaluation](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Offline-evaluation) · [Live AI and tracking](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Live-AI-and-tracking)
 
 Measure saved recording traces against independently labeled anonymous object

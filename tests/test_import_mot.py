@@ -1,0 +1,122 @@
+"""MOT adapter arithmetic and tracking-evaluator parity on generated fixtures."""
+import contextlib
+import io
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from edge.evaluation import digest
+from edge.import_mot import PLAN_SCHEMA, convert, main
+from edge.tracking_evaluation import evaluate_tracking
+from evaluation_fixtures import write_json
+from tracking_evaluation_fixtures import make_fixture, obj
+
+
+class MotImportTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.manifest, self.trace = make_fixture(self.root, [[obj('A')], [], [obj('A', .3)]])
+        self.expected = self.manifest['clips'][0]['frames']
+        self.manifest['classes'] = ['person']
+        self.manifest['clips'][0]['frames'] = []
+        self.lines = ['1,7,100,120,180,180,1,1,1', '5,7,300,120,180,180,1,1,0.5']
+        self.plan = {'schema': PLAN_SCHEMA, 'dataset': 'generated fixture', 'release': '1',
+                     'sequence': 'synthetic', 'source_reference': 'generated metadata',
+                     'rights_reference': 'no footage', 'allowed_use': 'regression',
+                     'reviewed_by': 'fixture', 'reviewed_at': '2026-12-21', 'id_policy': 'Anonymous per-sequence IDs',
+                     'independent_labels': True, 'exhaustive_sequence': True, 'frame_mapping_reviewed': True,
+                     'sequence_length': 5, 'fps': 10, 'width': 1000, 'height': 600, 'box_origin': 0}
+        self.save()
+
+    def save(self):
+        write_json(self.root/'template.json', self.manifest)
+        (self.root/'gt.txt').write_text('\n'.join(self.lines), encoding='utf-8')
+        self.plan['manifest_sha256'] = digest(self.root/'template.json')
+        self.plan['annotations_sha256'] = digest(self.root/'gt.txt')
+        write_json(self.root/'plan.json', self.plan)
+
+    def convert(self): return convert(self.root/'template.json', self.root/'gt.txt', self.root/'plan.json')
+
+    def test_real_evaluator_parity_and_anonymous_continuity(self):
+        result = self.convert()
+        frames = result['clips'][0]['frames']
+        self.assertEqual([f['frame_index'] for f in frames], [0, 2, 4])
+        self.assertEqual(frames[1]['objects'], [])
+        self.assertEqual(frames[0]['objects'][0]['track_id'], frames[2]['objects'][0]['track_id'])
+        self.assertEqual(frames[0]['objects'][0]['box'], [.1, .2, .18, .3])
+        write_json(self.root/'imported.json', result)
+        self.assertEqual(evaluate_tracking(self.root/'imported.json')['aggregate'],
+                         evaluate_tracking(self.root/'manifest.json')['aggregate'])
+        self.assertEqual(result['annotation_import']['qualification'], 'unqualified')
+
+    def test_explicit_one_based_box_origin(self):
+        self.plan['box_origin'] = 1
+        self.lines[0] = '1,7,101,121,180,180,1,1,1'
+        self.save()
+        self.assertEqual(self.convert()['clips'][0]['frames'][0]['objects'][0]['box'], [.1, .2, .18, .3])
+
+    def test_unsampled_rows_are_validated_and_counted(self):
+        self.lines.append('2,7,100,120,180,180,1,1,1')
+        self.save()
+        self.assertEqual(self.convert()['annotation_import']['unsampled_rows'], 1)
+        self.lines[-1] = '2,7,100,120,180,180,0,1,1'
+        self.save()
+        with self.assertRaisesRegex(ValueError, 'marked pedestrian'): self.convert()
+
+    def test_unsupported_or_malformed_rows_rejected(self):
+        for line in ['1,7,100,120,180,180,1,8,1', '1,7,100,120,180,180,0,1,1',
+                     '1,7,100,120,180,180,1,1', '1,7,NaN,120,180,180,1,1,1',
+                     '1.5,7,100,120,180,180,1,1,1', '0,7,100,120,180,180,1,1,1',
+                     '1,7,-1,120,180,180,1,1,1', '1,7,999,120,180,180,1,1,1',
+                     '6,7,100,120,180,180,1,1,1', '1,7,100,120,180,180,1,1,2']:
+            with self.subTest(line=line):
+                self.lines = [line]
+                self.save()
+                with self.assertRaises(ValueError): self.convert()
+
+    def test_duplicate_id_rejected(self):
+        self.lines.append(self.lines[0])
+        self.save()
+        with self.assertRaisesRegex(ValueError, 'Duplicate'): self.convert()
+
+    def test_changed_input_hash_rejected(self):
+        with (self.root/'gt.txt').open('a') as stream: stream.write('\n')
+        with self.assertRaisesRegex(ValueError, 'annotations hash'): self.convert()
+
+    def test_dimensions_and_rate_must_match(self):
+        for field in ('width', 'fps', 'sequence_length'):
+            with self.subTest(field=field):
+                original = self.plan[field]
+                self.plan[field] += 1
+                self.save()
+                with self.assertRaises(ValueError): self.convert()
+                self.plan[field] = original
+
+    def test_requires_independent_exhaustive_labels(self):
+        for key in ('independent_labels', 'exhaustive_sequence', 'frame_mapping_reviewed', 'rights_reference'):
+            original = self.plan.pop(key)
+            self.save()
+            with self.assertRaises(ValueError): self.convert()
+            self.plan[key] = original
+
+    def test_no_overwrite_or_synthetic_promotion(self):
+        args = ['--manifest', str(self.root/'template.json'), '--annotations', str(self.root/'gt.txt'),
+                '--plan', str(self.root/'plan.json'), '--output', str(self.root/'converted.json')]
+        with contextlib.redirect_stdout(io.StringIO()): self.assertEqual(main(args), 0)
+        before = digest(self.root/'converted.json')
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit): main(args)
+        self.assertEqual(before, digest(self.root/'converted.json'))
+        self.manifest['data_kind'] = 'approved-local-recordings'
+        self.save()
+        with self.assertRaisesRegex(ValueError, 'Synthetic'): self.convert()
+
+    def test_empty_sequence_remains_explicit_negatives(self):
+        self.lines = []
+        self.save()
+        self.assertTrue(all(f['objects'] == [] for f in self.convert()['clips'][0]['frames']))
+
+
+if __name__ == '__main__': unittest.main()
