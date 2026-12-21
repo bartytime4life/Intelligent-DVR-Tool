@@ -1,0 +1,105 @@
+name: Create project roadmap milestones
+on:
+  push:
+    branches: [codex/project-milestones]
+    paths: [.github/workflows/project-milestones.yml]
+permissions: {}
+concurrency:
+  group: project-milestone-administration
+  cancel-in-progress: false
+jobs:
+  milestones:
+    if: github.repository == 'bartytime4life/Intelligent-DVR-Tool'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Reconcile four milestones and verify ten issue assignments
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PYTHON'
+          import json
+          import os
+          import urllib.request
+
+          REPO = "bartytime4life/Intelligent-DVR-Tool"
+          PLAN = [
+              ("M1 — First-use experience and published engineering guide", [60, 174, 175],
+               "Close when current CI, desktop/browser and operator evidence are reviewed, the live engineering Wiki is published and verified, and user-facing defects are resolved. See #181. Code merge alone is not acceptance."),
+              ("M2 — Evidence-backed measurement", [57, 176, 177, 180],
+               "Close with independent labels/references, reproducible metrics and explicit limits for enabled calibration, tracking, motion and visual-speech features. Optional visual speech remains gated until its own criteria pass. See #181."),
+              ("M3 — Authorized five-camera field pilot", [6, 178],
+               "Qualify site/service setup and authorized physical devices: one source before five, then continuity, interruption recovery, recording/analysis/review/export and operator acceptance. Retain measured failures. See #181. Five cameras do not establish 100-camera capacity."),
+              ("M4 — Sustained GPU and 100-camera qualification", [179],
+               "Qualify staged target-host GPU workloads, endurance, recovery and complete offered/dropped/pending counters. Distinguish physical cameras, saved-stream replay, analytics, recording and displayed tiles. Close only when all required 100-camera workloads pass. See #181."),
+          ]
+
+          def reconcile(api):
+              existing = []
+              for page in range(1, 11):
+                  batch = api('GET', f'/milestones?state=all&per_page=100&page={page}')
+                  existing.extend(batch)
+                  if len(batch) < 100:
+                      break
+              else:
+                  raise RuntimeError('Milestone inventory exceeds the review bound')
+              selected = {}
+              for title, numbers, description in PLAN:
+                  matches = [m for m in existing if m['title'].casefold() == title.casefold()]
+                  if len(matches) > 1 or (matches and matches[0]['state'] != 'open'):
+                      raise RuntimeError('Conflicting or closed matching milestone: '+title)
+                  similar = [m for m in existing if m['title'].split(' ')[0] == title.split(' ')[0] and m not in matches]
+                  if similar:
+                      raise RuntimeError('Review similarly numbered milestones before creating '+title)
+                  selected[title] = matches[0] if matches else None
+                  for number in numbers:
+                      issue = api('GET', f'/issues/{number}')
+                      if 'pull_request' in issue or issue['state'] != 'open':
+                          raise RuntimeError(f'Issue #{number} is not an open issue')
+                      assigned = issue.get('milestone')
+                      if assigned and assigned['title'].casefold() != title.casefold():
+                          raise RuntimeError(f'Issue #{number} already belongs to another milestone')
+              results = []
+              for title, numbers, description in PLAN:
+                  milestone = selected[title]
+                  if milestone is None:
+                      milestone = api('POST', '/milestones', {'title':title, 'state':'open', 'description':description})
+                  elif milestone.get('description') != description:
+                      milestone = api('PATCH', f"/milestones/{milestone['number']}", {'description':description})
+                  for number in numbers:
+                      current = api('GET', f'/issues/{number}')
+                      assigned = current.get('milestone')
+                      if assigned and assigned['number'] != milestone['number']:
+                          raise RuntimeError(f'Issue #{number} changed milestone during execution')
+                      if not assigned:
+                          api('PATCH', f'/issues/{number}', {'milestone':milestone['number']})
+                      verified = api('GET', f'/issues/{number}')
+                      if not verified.get('milestone') or verified['milestone']['number'] != milestone['number']:
+                          raise RuntimeError(f'Assignment verification failed for #{number}')
+                  verified = api('GET', f"/milestones/{milestone['number']}")
+                  if verified['title'].casefold() != title.casefold() or verified['state'] != 'open' or verified.get('description') != description:
+                      raise RuntimeError('Milestone readback mismatch: '+title)
+                  row = {'title':title, 'number':verified['number'], 'url':verified['html_url'], 'issues':numbers}
+                  results.append(row)
+                  print(json.dumps(row), flush=True)
+              return results
+
+          def api(method, path, payload=None):
+              data = None if payload is None else json.dumps(payload).encode()
+              req = urllib.request.Request('https://api.github.com/repos/'+REPO+path, data=data, method=method,
+                  headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'], 'Accept':'application/vnd.github+json',
+                           'Content-Type':'application/json', 'X-GitHub-Api-Version':'2022-11-28'})
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  return json.load(response)
+
+          if __name__ == '__main__':
+              if os.environ.get('GITHUB_REPOSITORY') != REPO or os.environ.get('GITHUB_REF') != 'refs/heads/codex/project-milestones':
+                  raise RuntimeError('This administrative task is limited to its named repository and branch')
+              results = reconcile(api)
+              with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as stream:
+                  stream.write('## Milestones created or reconciled and verified\n\n')
+                  for row in results:
+                      stream.write('- ['+row['title']+']('+row['url']+'): '+', '.join('#'+str(n) for n in row['issues'])+'\n')
+          PYTHON
