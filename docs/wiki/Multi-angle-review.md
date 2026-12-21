@@ -53,6 +53,18 @@ Open **Motion Lab** in the reference clip's Kinescope review after measuring mov
 
 For a manual check use a permitted short single-person recording with one wrist lifted and then the other. Compare both sides, scrub across an occlusion, hide flow and replay a linked sample. Clear metadata to discard results. Test again with camera movement and low light. Verify against the original clip before relying on a reading.
 
+## Compare and export motion ranges
+
+In Motion Lab, scrub to a sample and choose **Start here** and **End here**. The endpoints include both selected samples. **Whole clip** restores the full range. Marking a start after the current end (or an end before the current start) creates a one-sample range. Use **Keep reference**, then select a second range. Reference and selection always belong to this same recording and measurement run. Replacing measurements resets the reference, even when the recording fingerprint is unchanged.
+
+The coverage strip selects samples for the chosen joint. Mint cells contain coordinates; striped cells are missing. The table shows all twelve joints. Click a joint name to select its trail. Runs are uninterrupted groups of visible samples. Path length sums only adjacent visible steps inside the selection. A single isolated point has no measurable path; repeated visible positions have a measured path of zero. Mean speed is total path divided by the sum of time between adjacent visible pairs. Missing intervals contribute neither distance nor time. Peak speed is the largest adjacent-pair speed; pose jitter can dominate it. Imported metadata retains image paths but has no independently checked presentation clock, so speed remains unknown.
+
+Comparison columns are selected minus reference: coverage in percentage points and mean image speed in pixels per second. These are descriptive differences, not improvement scores. Different durations and missing samples can make comparisons misleading. Camera motion, perspective, scale changes and pose errors remain in the measurements. No calibration or physical velocity is inferred.
+
+**Export measurement JSON** saves selected and reference summaries with schema `kinescope.motion-report.v1`, the matched recording fingerprint, pinned model, dimensions, measurement origin, timing basis and HOLD status. **Export measurement CSV** supplies one row per joint per range; unknown values are blank. Exports contain no footage, raw joint coordinates, speech guesses or identity claims. They are unsigned review summaries, not accepted Kinescope imports or field qualification receipts. Treat movement summaries as private. Clearing metadata does not delete downloaded files.
+
+Verification: run `node --test tests/kinescope.test.mjs tests/motion-summary.test.mjs`. Generated coordinates check occlusion, range boundaries, independent joints, invalid clocks, unknown values and export provenance. For a browser check, select a range, keep a reference, change the range and export both formats; verify the twelve rows per range and source fingerprint. Replace measurements for the same recording and confirm the reference disappears. Repeat at a phone width. Physical-camera accuracy, installed hardware and field acceptance remain on HOLD.
+
 ---
 
 [Canonical source](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/docs/multi-angle-review.md) · Generated companion; dated evidence, examples and illustrations retain their labels.

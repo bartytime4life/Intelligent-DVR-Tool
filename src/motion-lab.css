@@ -10,3 +10,19 @@
 .motion-lab output,.motion-lab .ml-stats{font-variant-numeric:tabular-nums}
 .motion-lab .ml-stats span{flex:1 1 90px;color:#abc2d3;font-size:13px}
 .ks-review .motion-lab .ml-stats b{display:block;font-size:17px}
+.ml-review{border-top:1px solid #315365;margin-top:18px;padding-top:10px;min-width:0}
+.ml-review h4{margin:8px 0;color:#e5f8ff}
+.ml-table-wrap{max-width:100%;overflow:auto;border:1px solid #315365;border-radius:8px;margin:12px 0}
+.ml-review table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.ml-review caption{text-align:left;padding:10px;color:#b6cbd9}
+.ml-review th,.ml-review td{padding:8px;text-align:right;white-space:nowrap;border-bottom:1px solid #233d4c}
+.ml-review th:first-child{text-align:left}
+.ml-review thead{color:#b6cbd9;background:#102635}
+.ml-review tbody tr:focus-within{background:#12382f}
+.ml-review .ml-coverage{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0}
+.ks-review .ml-coverage button{flex:0 0 24px;width:24px;height:24px;min-height:24px;padding:0;border-radius:4px;border:1px solid transparent;opacity:.45}
+.ks-review .ml-coverage button.visible{background:#37bfa3}
+.ks-review .ml-coverage button.missing{background:repeating-linear-gradient(135deg,#4c3944 0 3px,#152736 3px 6px)}
+.ks-review .ml-coverage button.selected{opacity:1;border-color:#b8d1dd}
+.ks-review .ml-coverage button[aria-pressed=true]{outline:2px solid #ffbc63;outline-offset:1px}
+.ml-review button:focus-visible,.ml-table-wrap:focus-visible{outline:2px solid #ffbc63;outline-offset:2px}
