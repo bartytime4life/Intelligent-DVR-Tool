@@ -79,6 +79,10 @@ Regenerate identical fixture inputs in a new directory with:
 PYTHONPATH=. python3 tests/evaluation_fixtures.py /tmp/new-dvr-fixture
 ```
 
+## Check dataset separation
+
+Run the [dataset split validator](dataset-splits.md) against the full experimental collection before scoring. It checks source hashes and declared scene/session/participant groups across partitions, with a separate hash-bound receipt. This is an explicit preflight; the evaluator does not run it automatically.
+
 ## Import existing annotations
 
 The [COCO-format frame importer](coco-annotation-import.md) converts reviewed, exhaustive frame labels into a new source-bound manifest. It rejects unsupported crowd/ignore annotations and retains input hashes and rights references. It does not implement official COCO AP or infer image-to-recording correspondence.

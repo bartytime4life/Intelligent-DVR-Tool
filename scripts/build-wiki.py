@@ -68,6 +68,7 @@ PAGES = {
     'docs/field-acceptance.md': 'Field-acceptance',
     'docs/offline-evaluation.md': 'Offline-evaluation',
     'docs/coco-annotation-import.md': 'COCO-annotation-import',
+    'docs/dataset-splits.md': 'Dataset-splits',
     'docs/tracking-evaluation.md': 'Tracking-evaluation',
     'docs/offline-qualification.md': 'Offline-qualification',
     'docs/pilot-scope.md': 'Pilot-scope',
@@ -102,7 +103,7 @@ GROUPS = {
     'Connect, analyze, review': ['Camera-sources', 'Public-webcams', 'Live-AI-and-tracking', 'Live-GPU', 'Recording-workflow', 'Kinescope', 'Multi-angle-review', 'Local-analysis-service', 'Recognition-details', 'Recording-coverage', 'LAN-recording', 'OEM-backup', 'Milestone-XProtect', 'OEM-field-acceptance', 'Review-and-events', 'Zones'],
     'Train': ['Guided-training', 'Person-enrollment', 'Enhancement-comparison'],
     'Plan the facility': ['Facility-planning', 'Saved-facilities', 'Maps-and-shapes', 'Facility-setup-reliability', 'Local-map-services', 'Facility-study-kit', 'Image-diagnostics', 'Planar-calibration'],
-    'Plan and qualify the machine': ['Resource-controls', 'Hardware-guide', 'GPU-planning', '100-camera-plan', 'Field-acceptance', 'Offline-evaluation', 'COCO-annotation-import', 'Tracking-evaluation', 'Offline-qualification', 'Pilot-scope'],
+    'Plan and qualify the machine': ['Resource-controls', 'Hardware-guide', 'GPU-planning', '100-camera-plan', 'Field-acceptance', 'Offline-evaluation', 'COCO-annotation-import', 'Dataset-splits', 'Tracking-evaluation', 'Offline-qualification', 'Pilot-scope'],
     'Engineering and evidence': ['Development-and-checks', 'Agent-harness-playbook', 'Contributing', 'Architecture-and-data', 'Science-and-algorithms', 'Edge-CLI', 'Security-boundary', 'Third-party-notices', 'Evidence-and-validation', 'Roadmap', 'Visual-provenance', 'Guided-experience-visual-provenance', 'Wiki-publication'],
     'Dated records': ['Visual-tour', 'PR61-visual-provenance', 'Historical-visual-provenance', 'Facility-setup-research', 'Facility-upgrades-2026-10-29', 'Experience-review-2026-10-29', 'Review-2026-10-30', 'Assessment-2026-10-30', 'Workspace-audit-2026-10-31', 'Model-qualification-2026-10-26'],
 }

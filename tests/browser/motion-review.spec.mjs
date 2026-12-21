@@ -12,8 +12,9 @@ test.beforeAll(async()=>{
   const js=output.find(f=>f.path.endsWith('.js')).text;
   const css=output.find(f=>f.path.endsWith('.css')).text;
   const html=await readFile(new URL('./fixtures/motion-review.html',import.meta.url),'utf8');
+  // A callback keeps bundle strings such as $& from becoming replacement tokens.
   harness=html.replace(/<script[^>]*><\/script>/,
-    '<style>'+css+'</style><script>'+js.replaceAll('</script','<\\/script')+'</script>');
+    ()=>'<style>'+css+'</style><script>'+js.replaceAll('</script','<\\/script')+'</script>');
 });
 
 for (const width of [390,1280]) test('motion ranges, exports and same-source replacement at '+width+'px',async({page},testInfo)=>{

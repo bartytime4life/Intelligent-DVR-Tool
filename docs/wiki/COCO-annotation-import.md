@@ -76,7 +76,7 @@ Bounds: annotation JSON 32 MiB; template/plan/output 8 MiB; at most 100,000 imag
 
 The output retains the evaluation-manifest schema and original data kind. `annotation_import` records the template, annotation and plan hashes, dataset/release, rights references, reviewer, mapped-frame count and exclusions. The subsequent evaluation report binds this full manifest by hash. Retain all input files privately to reproduce the chain.
 
-This adapter produces the existing fixed-threshold detection precision/recall report. It does **not** implement official COCO AP, crowd matching, segmentation, pose evaluation or MOT/TrackEval conversion. It does not enforce split isolation across different manifests; use the [research plan's](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Research-and-real-data) scene/session grouping protocol until a collection-level split validator is added. Frame correspondence, image dimensions, exhaustive labels and rights remain human-reviewed declarations.
+This adapter produces the existing fixed-threshold detection precision/recall report. It does **not** implement official COCO AP, crowd matching, segmentation, pose evaluation or MOT/TrackEval conversion. It does not enforce split isolation across different manifests; run the separate [dataset split validator](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Dataset-splits) on the final imported manifests before evaluation. Frame correspondence, image dimensions, exhaustive labels and rights remain human-reviewed declarations.
 
 ## Verification
 

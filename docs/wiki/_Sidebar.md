@@ -77,6 +77,7 @@
 - [Field acceptance](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Field-acceptance)
 - [Offline evaluation](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Offline-evaluation)
 - [COCO annotation import](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/COCO-annotation-import)
+- [Dataset splits](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Dataset-splits)
 - [Tracking evaluation](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Tracking-evaluation)
 - [Offline qualification](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Offline-qualification)
 - [Pilot scope](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Pilot-scope)
