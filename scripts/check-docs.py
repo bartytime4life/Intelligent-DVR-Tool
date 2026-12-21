@@ -196,6 +196,31 @@ def check():
         errors.append('Unexpected guided-experience images or media budget exceeded')
 
     graphics = runpy.run_path(str(ROOT / 'scripts/build-guide-graphics.py'))
+    # New artwork has its own budget; historical capture receipts stay unchanged.
+    visual_root = ROOT / 'docs/media/visual-experience-2026-12-21'
+    visual = json.loads((visual_root / 'manifest.json').read_text(encoding='utf-8'))
+    visual_raw = (visual_root / 'hero.svg').read_bytes()
+    if (visual.get('schema') != 'intelligent-dvr.visual-experience-art.v1'
+            or visual.get('path') != 'docs/media/visual-experience-2026-12-21/hero.svg'
+            or visual.get('realCameraFootage') is not False
+            or visual.get('kind') != 'original-schematic-svg'
+            or visual.get('bytes') != len(visual_raw) or len(visual_raw) > 20_000
+            or visual.get('sha256') != hashlib.sha256(visual_raw).hexdigest()):
+        errors.append('Visual experience artwork provenance or budget mismatch')
+    try:
+        artwork = ElementTree.fromstring(visual_raw)
+        if (artwork.tag != '{http://www.w3.org/2000/svg}svg'
+                or artwork.get('viewBox') != '0 0 1280 480'
+                or artwork.find('{http://www.w3.org/2000/svg}title') is None
+                or artwork.find('{http://www.w3.org/2000/svg}desc') is None
+                or any(e.tag.rsplit('}', 1)[-1] in ('script','foreignObject','image','use')
+                       or any(k.startswith('on') or k.endswith('}href') or k == 'href' for k in e.attrib)
+                       for e in artwork.iter())):
+            errors.append('Unexpected active content or missing visual artwork metadata')
+        if b'prefers-reduced-motion' not in visual_raw or b'infinite' in visual_raw:
+            errors.append('Repository artwork must settle and support reduced motion')
+    except ElementTree.ParseError:
+        errors.append('Malformed visual experience artwork')
     for name, args in graphics['GUIDES'].items():
         expected = graphics['build'](name, *args)
         path = ROOT / 'docs/media/guide' / (name + '.svg')

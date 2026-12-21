@@ -1,0 +1,13 @@
+{
+  "schema": "intelligent-dvr.visual-experience-art.v1",
+  "created_date": "2026-12-21",
+  "kind": "original-schematic-svg",
+  "realCameraFootage": false,
+  "path": "docs/media/visual-experience-2026-12-21/hero.svg",
+  "width": 1280,
+  "height": 480,
+  "bytes": 4358,
+  "sha256": "ceb8c8c61ba6b94ed628dd4908b1a0f3ec66bad2bc36cf2c353c81bc2894c856",
+  "animation": "Four-second CSS introduction, reduced-motion static fallback",
+  "source": "Authored SVG source; not a screenshot or telemetry"
+}

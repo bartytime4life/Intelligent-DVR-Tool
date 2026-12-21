@@ -1,20 +1,31 @@
 <div align="center">
 
-# Intelligent DVR
+![Intelligent DVR: see the moment, understand the movement. Conceptual signal artwork, not live telemetry.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/visual-experience-2026-12-21/hero.svg)
 
-**Connect deliberately. Review the evidence. Plan the space.**
+# Your local vision workspace
 
-![Conceptual isometric overview of a camera, saved clip, local review computer and editable floor plan.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/guide/overview.jpg)
+**Connect deliberately. Explore movement. Review the evidence. Plan the space.**
 
-A local-first camera-analysis and facility-planning project from **BARTA AI Solutions**.
-
-[📖 Visual handbook](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-handbook) · [🚀 First session](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Getting-started) · [🍎 Mac setup](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Mac-setup) · [🖥️ PC setup](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/PC-testing) · [🧭 All guides](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Guide-index) · [Wiki](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki)
+[Start on Windows or Linux](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/PC-testing) · [Start on Mac](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Mac-setup) · [Visual handbook](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-handbook) · [All guides](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Guide-index)
 
 </div>
 
-*The cover is an ImageGen illustration, not an application screenshot. The screenshots below are actual software with a clean local test session. [Image provenance](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-provenance).*
+| Watch & capture | Investigate movement | Build the space |
+| --- | --- | --- |
+| Explicit webcam and authorized DVR previews. Local detection and short-lived tracks. | Source-matched recordings, joint trails, sparse optical flow and linked-angle review. | Editable buildings, floors, rooms and camera plans, with estimated coverage. |
+| [Camera workspace →](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Camera-sources) | [Explore Kinescope →](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Multi-angle-review#motion-lab) | [Facility Studio →](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Facility-planning) |
 
-**Current source, checked December 1, 2026:** [PR #130](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/130)
+### From footage to a reviewable moment
+
+**01 · Connect or import** → **02 · Analyze locally** → **03 · Explore the timeline** → **04 · Review and export**
+
+Kinescope brings twelve joint paths, side-specific wrist intervals, frame timing and sparse optical flow into one review workspace. Link up to four recordings around a shared visible moment, then ask about measured movement and revisit the supporting samples. [Movement and timing limits](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Multi-angle-review).
+
+> **You stay in control.** Camera connections, recording and inference require explicit actions. Image movement is not identity, intent or emotion. Physical-device accuracy and 100-camera capacity remain unqualified; field acceptance stays **HOLD**.
+
+The cover is lightweight vector artwork with a four-second introduction and a reduced-motion fallback. It is not an application screenshot or live activity display. The workspace gallery below retains its capture dates. [Visual design and provenance](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/docs/visual-experience.md).
+
+**Dated acceptance checkpoint — December 1, 2026:** [PR #130](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/130)
 is merged at [`f5eea9bb`](https://github.com/bartytime4life/Intelligent-DVR-Tool/commit/f5eea9bbb3a4a887dea3fe049b69afdd94e22a31),
 with all four hosted workflows passing on that exact merge. The newer source
 includes [review, navigation and camera-setup recovery](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/126)

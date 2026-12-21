@@ -2,6 +2,8 @@ import React, { lazy, Suspense, useCallback, useEffect, useId, useRef, useState 
 import WorkspaceConflict from './WorkspaceConflict.jsx';
 import TaskFinder from './TaskFinder.jsx';
 import GoalGuide from './GoalGuide.jsx';
+import {useVisualMotion} from './use-visual-motion.mjs';
+import './visual-experience.css';
 import { workspaceGuidance } from './goal-guide.mjs';
 const FacilityBuilder = lazy(() => import("./FacilityBuilder.jsx").then(m => ({default:m.FacilityBuilder})));
 const SystemSetup = lazy(() => import("./SystemSetup.jsx"));
@@ -574,6 +576,7 @@ function WorkspaceApp({thumbnailRetention}) {
     if (clearedEvents && addObservations(clearedEvents)) setClearedEvents(null);
   }
   const [pageHidden, setPageHidden] = useState(document.hidden);
+  const visual=useVisualMotion(pageHidden);
   useEffect(() => pauseHiddenPlayback(document), []);
   useEffect(() => {
     const changed = () => {
@@ -787,7 +790,7 @@ function WorkspaceApp({thumbnailRetention}) {
   const choices = queueChoices(events), shownPending = visible.filter((e) => e.status === "pending").length;
   return (
     <StillVersion.Provider value={stillVersion}>
-    <div className="app-shell">
+    <div className="app-shell visual-experience" data-motion={visual.motion}>
       <a className="skip-link" href="#workspace" onClick={event => {
         event.preventDefault();
         workspaceElement.current?.focus();
@@ -806,6 +809,10 @@ function WorkspaceApp({thumbnailRetention}) {
           <GearSix size={14} />
         </button>
         <div className="header-right">
+          <button type="button" className="visual-motion-toggle" aria-label="Pause decorative motion" aria-pressed={visual.paused || visual.reduced}
+            disabled={visual.reduced} title={visual.reduced?'Reduced motion follows your system preference':visual.paused?'Resume decorative animation':'Pause decorative animation'} onClick={visual.toggle}>
+            <span aria-hidden="true">{visual.paused || visual.reduced?'Ⅱ':'◈'}</span><span className="visual-motion-label">{visual.paused || visual.reduced?'Quiet':'Motion'}</span>
+          </button>
           <button className="task-trigger" aria-label="Find a task" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" onClick={() => setTaskFinderOpen(true)}>
             <MagnifyingGlass size={18} aria-hidden="true" /><span className="task-trigger-label">Find a task</span><kbd aria-hidden="true">⌘ / Ctrl K</kbd>
           </button>
