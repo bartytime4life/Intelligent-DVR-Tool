@@ -2,6 +2,26 @@
 
 [Engineering manual](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Home) · [Operator handbook](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-handbook) · [Dated screenshots](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-atlas)
 
+## Facility and business security · product context
+
+![Fictional office and warehouse premises with entry cameras and a local workstation.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/business-security-2026-12-21/facility-security.png)
+
+![Conceptual observations, body-motion trails, experimental visual speech and item/zone review.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/business-security-2026-12-21/observation-features.png)
+
+These new covers put facility operations and observation review together. Both are
+AI-generated illustrations, not screenshots. The speech panel is explicitly
+experimental; the carton is a question for human review, not a verified anomaly.
+The README now pairs them with unchanged actual Facility, Monitor, Events and
+review-dialog captures, with dates and source provenance beside the gallery.
+
+[Asset manifest](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/docs/media/business-security-2026-12-21/manifest.json) records original
+image dimensions, bytes and hashes. The older artwork and screenshot collections
+remain intact. This update changes presentation, not model capabilities or field
+qualification. The generated engineering-manual source uses the same images;
+publication to the separate live Wiki still requires its own verified update.
+
+## Earlier overview artwork
+
 ![Conceptual local camera, saved clip, review computer and editable building model.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/engineering-visuals-2026-12-21/overview.png)
 
 *AI-generated concept artwork. The blank viewport and generic timeline do not
