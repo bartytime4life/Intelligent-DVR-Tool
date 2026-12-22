@@ -37,3 +37,17 @@ export function compileZoneRules(zone, cameras) {
   return labels.map((label,index) => ({name:`${zone.name.slice(0,25)} · ${label.slice(0,25)} #${index+1}`,
     label, rect:[...region.rect], dwell:zone.dwellSeconds, threshold:region.threshold, max_gap:region.maxGap}));
 }
+
+// Read-only preview uses the export compiler, so invalid or disabled drafts
+// cannot appear ready and class choices cannot drift from the exported rules.
+export function previewZoneRules(zone, cameras) {
+  try {
+    const rules = compileZoneRules(zone, cameras);
+    return {ready:true, labels:rules.map(rule=>rule.label),
+      cameraName:cameras.find(camera=>camera.id===zone.imageRegion.cameraId)?.name || zone.imageRegion.cameraId,
+      dwell:rules[0].dwell, threshold:rules[0].threshold, maxGap:rules[0].max_gap,
+      problem:''};
+  } catch (error) {
+    return {ready:false, labels:[], problem:error.message};
+  }
+}

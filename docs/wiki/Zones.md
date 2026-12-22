@@ -39,6 +39,30 @@ connection so they can finish.
    Add that file to a reviewed local catalog and restart/reconnect as required.
 5. Analyze an approved clip from the same view and inspect its observations.
 
+## Preview facility rules before export
+
+In **Facility → Zones & objects**, select a zone and configure its matching
+camera image rectangle. **What this rule will flag** previews the same rules
+that the export compiler creates, including the review-class count, camera,
+confidence, presence duration and maximum sample gap.
+
+- For an unexpected-class zone, check everything normally allowed under
+  **Expected classes**. Other classes in the bundled COCO80 model become review
+  candidates. For example, allowing person and chair still leaves backpack
+  selected for review.
+- Use **Check an item class** to see whether that class has a rule. A restricted
+  zone exports only person presence, regardless of the expected-class list.
+- Choose **Item not in this model's classes** for unsupported items. A carton,
+  for example, has no dedicated class in this profile. This is not a general
+  obstruction or abandoned-item detector.
+- Unsaved changes are previewed immediately. **Save zone** before **Export
+  recognition rules**; export uses the saved zone. Missing cameras, invalid image
+  rectangles, disabled zones or allowing every class show a not-ready message.
+
+The preview does not run inference or start a camera. A class without a rule
+is not proof of safety or absence. Presence may combine different objects of the
+same class; review the source footage before deciding what happened.
+
 ## Keep the coordinate systems straight
 
 | You are editing | Coordinates | What it means |
