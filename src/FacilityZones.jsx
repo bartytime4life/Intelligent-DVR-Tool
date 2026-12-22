@@ -4,6 +4,7 @@ import {centroid, snapToBuilding, solidSpaceProblem, SNAP_TOLERANCE} from './fac
 import {formatDistance} from './facility-measurements.mjs';
 import {FACILITY_CLASSES, createFacilityZone, compileZoneRules} from './facility-zones.mjs';
 import ShapeDimensions from './ShapeDimensions.jsx';
+import ZoneRulePreview from './ZoneRulePreview.jsx';
 import './facility-planning.css';
 
 export default function FacilityZones({plan,selectedId,onSelect,onDraw,commit,disabled=false,ready=false,building,floor=0,onDirtyChange,units='metric'}) {
@@ -70,6 +71,7 @@ export default function FacilityZones({plan,selectedId,onSelect,onDraw,commit,di
             <label className="facility-field"><span>Maximum sample gap<small>seconds</small></span><input aria-label="Zone maximum sample gap" type="number" min={.1} max={60} step=".1" required value={draft.imageRegion.maxGap} onChange={e=>region('maxGap',e.target.value==='' ? '' : Number(e.target.value))}/></label></div>
           <p className="facility-caption">Export, then select this rules file when analyzing a recording from this camera. The analyzer checks class presence at detection-box centers. Dwell can combine different objects of the same class. This does not start monitoring or detect abandoned-object identity.</p></>}
       </details>
+      <ZoneRulePreview key={selectedId} zone={draft} cameras={plan.cameras} dirty={dirty} disabled={disabled}/>
       <button type="submit" disabled={disabled} className="facility-primary">Save zone<Check/></button>
       {dirty && <div className="facility-unsaved"><span>Zone draft is unsaved</span><button type="button" onClick={clearDraft}>Discard zone draft</button></div>}
       <button type="button" disabled={disabled || dirty || !saved.enabled || !saved.imageRegion} className="facility-secondary" onClick={exportRules}><DownloadSimple/>Export recognition rules</button>
