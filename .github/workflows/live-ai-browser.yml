@@ -1,6 +1,8 @@
 name: Live AI browser checks
 on:
   push:
+    branches: [main, 'release/**']
+    tags: ['**']
     paths:
       - 'src/live-ai.mjs'
       - 'src/live-reply.mjs'
@@ -32,6 +34,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/live-ai-browser.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:

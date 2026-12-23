@@ -1,7 +1,16 @@
 name: Facility browser regression
-on: [push, pull_request]
+on:
+  push:
+    branches: [main, 'release/**']
+    tags: ['**']
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: facility-browser-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   facility-browser:
     # Playwright 1.56.1 cannot install Chromium on the Ubuntu 26.04 latest image.
