@@ -31,6 +31,8 @@ for(const width of [390,1280]) test(`generated report, keyboard and exact downlo
   await page.getByRole('button',{name:'Restart',exact:true}).focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#frame')).toHaveValue('0');
+  // The work plan download sits inside the report's advanced options.
+  await page.getByText('Setup help and advanced options',{exact:true}).click();
   for(const [name,filename,expected] of [
     ['Download results (JSON)','execution.json',receipt],
     ['Download the executed work plan','work-plan.json',receipt.work_plan],
