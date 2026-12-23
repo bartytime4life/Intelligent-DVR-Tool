@@ -1,11 +1,18 @@
 name: Guided demo qualification
 on:
   push:
+    branches: [main, 'release/**']
+    tags: ['**']
     paths: ['DVR-Demo.py', 'scripts/**', 'edge/**', 'tests/**', 'docs/demo-work-plan.json', 'playwright.demo.config.mjs', '.github/workflows/guided-demo.yml']
   pull_request:
     paths: ['DVR-Demo.py', 'scripts/**', 'edge/**', 'tests/**', 'docs/demo-work-plan.json', 'playwright.demo.config.mjs', '.github/workflows/guided-demo.yml']
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: guided-demo-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   desktop-backend:
     strategy:
