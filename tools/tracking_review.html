@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-F9pMw9onilJgAxy7ToyoJR06NUAVkRMlZEU9TgwSZkE='">
+<title>Blind tracking review · Intelligent DVR</title>
+<style>
+:root {
+  color-scheme:dark; font:15px/1.45 system-ui,sans-serif;
+  --line:#284355; --muted:#acc2d3; --teal:#52e1d2; --amber:#ffca73; --text:#eff7fa;
+}
+* { box-sizing:border-box }
+body { margin:0; color:var(--text); background:radial-gradient(ellipse at 25% 0,#0b2a39,transparent 55%),#06111c; min-height:100vh }
+section, aside { min-width:0 }
+main, header { max-width:1500px; margin:auto; width:94% }
+header { padding:22px 0; justify-content:space-between }
+.row, .bar, .tools, header, footer { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+.brand { gap:14px; flex-wrap:nowrap }
+.mark { color:var(--teal); width:42px; height:42px }
+h1, h2, p, ul { margin:0 }
+h1 { font-size:clamp(20px,2vw,25px); letter-spacing:-.045em; font-weight:650 }
+h2 { font-size:16px; letter-spacing:-.018em }
+.eyebrow { font-size:11px; font-weight:750; letter-spacing:.15em; text-transform:uppercase; color:var(--teal) }
+small, p, summary, label { font-size:13px; color:var(--muted) }
+button, input, select, .file {
+  min-height:40px; padding:8px 12px; font:600 14px/1.35 system-ui,sans-serif;
+  border:1px solid #38566a; border-radius:8px; color:var(--text);
+}
+button, .file { background:#172f42; display:inline-flex; justify-content:center; align-items:center; gap:7px; cursor:pointer }
+button:enabled:hover, .file:hover { border-color:var(--teal); filter:brightness(1.12) }
+button:disabled, input:disabled { cursor:not-allowed; opacity:.48 }
+button.primary { background:var(--teal); color:#04262b; border-color:transparent }
+button.warn { color:var(--amber); background:#302b25; border-color:#675139 }
+input, select { background:#071623; min-width:0; width:100%; display:block; margin-top:4px }
+input[type=checkbox] { width:19px; height:19px; min-height:0; margin:2px 0; accent-color:var(--teal); flex-shrink:0 }
+:focus-visible, .file:focus-within { outline:3px solid var(--amber); outline-offset:3px }
+.file { position:relative }
+.file input { position:absolute; inset:0; opacity:0; margin:0; height:100%; cursor:pointer }
+.icon, .mark { flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+.icon { width:18px; height:18px }
+.mono { font:500 13px/1.4 ui-monospace,monospace; color:var(--muted) }
+.card { background:#0e2030; border:1px solid var(--line); border-radius:14px; overflow:hidden; box-shadow:0 12px 28px #010a1250 }
+.workspace { display:grid; grid-template-columns:minmax(0,1fr) minmax(290px,26%); gap:16px; align-items:start }
+.bar, .tools, .pad { padding:14px 18px }
+.bar { justify-content:space-between; border-bottom:1px solid var(--line) }
+.tools { gap:8px; border-top:1px solid var(--line) }
+.tools .row { margin-left:auto; gap:6px }
+#state { padding:4px 10px; border-radius:20px; background:#243b4f; font-size:12px; font-weight:700; color:#caddf0 }
+#state[data-state=labeled], #state[data-state=empty] { background:#103e40; color:var(--teal) }
+#state[data-state=uncertain] { background:#3e3222; color:var(--amber) }
+.viewport { background:#030c13; display:grid; place-items:center }
+#stage { position:relative; width:min(100%,var(--max-width,100%)); touch-action:none; cursor:crosshair; user-select:none; overflow:hidden }
+#picture, canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+#picture:not(.ready) { visibility:hidden }
+#status { padding:12px 18px; color:var(--teal); background:#0a1926; border-top:1px solid var(--line); overflow-wrap:anywhere }
+#status.error { color:var(--amber) }
+.strip { display:grid; grid-template-columns:auto 1fr auto; gap:12px; align-items:center; padding:12px 2px }
+#seek { min-height:24px; padding:0; margin:0; cursor:pointer; accent-color:var(--teal) }
+#progress { color:var(--text); font-weight:650; font-size:14px }
+#revisit { border:none; color:var(--teal); background:transparent; padding:0 }
+#revisit:disabled { display:none }
+aside .pad + .pad { border-top:1px solid var(--line) }
+.fields { display:grid; gap:9px; grid-template-columns:1fr 1fr; margin:12px 0 }
+#objects, #reuse { display:flex; gap:6px; padding:0; flex-wrap:wrap }
+#reuse:not(:empty), #objects { margin-top:10px }
+#reuse { max-height:120px; overflow:auto }
+#reuse button:focus-visible { outline-offset:-3px }
+#reuse button { font-size:12px; min-height:34px; padding:5px 9px; border-color:#297568; color:var(--teal) }
+#objects { list-style:none; max-height:210px; overflow:auto }
+#objects li { display:flex; gap:8px; align-items:center; width:100%; padding-left:10px; border-radius:8px; background:#091a28; font-size:13px }
+#objects li:before { content:''; width:9px; height:9px; background:var(--teal); border-radius:3px }
+#objects li:nth-child(even):before { background:var(--amber) }
+.remove { color:#c4d5e3; border:0; margin-left:auto; background:none }
+details { margin-top:12px }
+summary { color:var(--teal); cursor:pointer; font-weight:600; padding:4px 0 }
+#add { width:100% }
+#note { margin-top:8px }
+footer { padding:18px; margin:16px 0; gap:18px }
+footer .summary { flex:1.3; min-width:200px }
+footer .alias { width:168px }
+footer .attest { display:flex; align-items:start; gap:10px; flex:1.6; min-width:230px; color:var(--text); cursor:pointer }
+#export { min-height:46px }
+.fine { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin:0 2px 26px }
+#saveStatus { margin-left:auto }
+#reviewer:invalid { border-color:var(--amber) }
+@media(max-width:1000px) {
+  .tools .row { margin-left:0 }
+  .bar, .tools, .pad { padding:12px }
+  footer { gap:12px }
+}
+@media(max-width:800px) {
+  .workspace { grid-template-columns:minmax(0,1fr); gap:10px }
+  header { padding:14px 0 }
+  .tools { display:grid; grid-template-columns:1fr 1fr }
+  .tools .row { grid-column:1/-1 }
+  .tools button { flex:1; padding:8px; min-height:44px }
+  .strip { padding:8px 0 }
+  .brand { width:100% }
+  footer > *, footer .alias { flex-basis:100% }
+  #export { width:100% }
+  input, select { font-size:16px }
+}
+@media(max-width:450px) {
+  .bar, .pad, .tools, #status { padding:10px }
+  #saveStatus { width:100%; order:2 }
+  .tools button { font-size:13px }
+  .strip { gap:7px }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M3 18V5h7l2 3h8v3M3 19l3-8h16l-3 8z"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="forward" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m4 13 5 5 11-12"/></symbol>
+  <symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4h8l1 2h6l-2 4 2 4h-7l-1-2H5"/></symbol>
+  <symbol id="reverse" viewBox="0 0 24 24"><path d="M4 9h10a6 6 0 0 1 0 12h-2M9 4 4 9l5 5"/></symbol>
+</svg>
+<header>
+  <div class="row brand">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M3 11V6q0-3 3-3h5m10 0h5q3 0 3 3v5m0 10v5q0 3-3 3h-5m-10 0H6q-3 0-3-3v-5"/>
+      <circle cx="16" cy="16" r="7"/><circle cx="16" cy="16" r="2" fill="currentColor"/>
+    </svg>
+    <div><div class="eyebrow">Intelligent DVR &nbsp; / &nbsp; Offline</div><h1>Blind tracking review</h1></div>
+  </div>
+  <small id="saveStatus">No autosave</small>
+  <div class="row">
+    <label class="file"><svg class="icon" aria-hidden="true"><use href="#folder"/></svg>Load draft<input type="file" id="load" accept=".json,application/json"></label>
+    <button id="draft"><svg class="icon" aria-hidden="true"><use href="#download"/></svg>Save draft</button>
+  </div>
+</header>
+<noscript>Open this file in a browser with JavaScript enabled to review the frames.</noscript>
+<main>
+<div class="workspace">
+  <section aria-label="Frame review">
+    <div class="card">
+      <div class="bar">
+        <div class="row"><h2 id="frame"></h2><span id="time" class="mono"></span></div>
+        <div class="row"><small id="position"></small><span id="state"></span></div>
+      </div>
+      <div class="viewport"><div id="stage"><img id="picture" alt="Source frame" draggable="false"><canvas aria-hidden="true"></canvas></div></div>
+      <div class="tools">
+        <button id="empty"><svg class="icon" aria-hidden="true"><use href="#check"/></svg>Mark empty</button>
+        <button id="uncertain" class="warn"><svg class="icon" aria-hidden="true"><use href="#flag"/></svg><span>Unsure</span></button>
+        <div class="row">
+          <button id="undo"><svg class="icon" aria-hidden="true"><use href="#reverse"/></svg>Undo</button>
+          <button id="prev" aria-label="Previous frame"><svg class="icon" aria-hidden="true"><use href="#back"/></svg>Previous</button>
+          <button id="next" class="primary" aria-label="Next frame">Next<svg class="icon" aria-hidden="true"><use href="#forward"/></svg></button>
+        </div>
+      </div>
+      <p id="status" role="status" aria-live="polite">Loading the first frame…</p>
+    </div>
+    <div class="strip">
+      <span id="progress"></span>
+      <input id="seek" type="range" aria-label="Sample number" min="1" value="1">
+      <button id="revisit">Next unfinished</button>
+    </div>
+  </section>
+  <aside class="card" aria-label="Object labels">
+    <div class="pad">
+      <h2>Draw around each object</h2>
+      <p id="note"></p>
+      <div class="fields">
+        <label>Object class<select id="label"></select></label>
+        <label>Track number<input type="number" id="track" min="1" max="999" step="1" value="1" required></label>
+      </div>
+      <p>Keep the same number for the same object. Use a new one for each new object of that class.</p>
+      <div id="reuse" aria-label="Reuse a previous track"></div>
+      <details id="precision">
+        <summary>Enter box in pixels</summary>
+        <p id="dimensions"></p>
+        <div class="fields">
+          <label>Left<input id="left" type="number" min="0" step="1"></label>
+          <label>Top<input id="top" type="number" min="0" step="1"></label>
+          <label>Width<input id="width" type="number" min="1" step="1"></label>
+          <label>Height<input id="height" type="number" min="1" step="1"></label>
+        </div>
+        <button id="add">Add box</button>
+      </details>
+    </div>
+    <div class="pad">
+      <h2 id="count">This frame</h2>
+      <ul id="objects"></ul>
+      <p id="hint">Mark empty only if none of the requested objects are visible.</p>
+    </div>
+  </aside>
+</div>
+<footer class="card">
+  <div class="summary"><h2>Finish review</h2><p id="gate"></p></div>
+  <label class="alias">Reviewer alias<input id="reviewer" maxlength="32" placeholder="e.g. reviewer-a" autocomplete="off" spellcheck="false" pattern="[A-Za-z0-9_\-]{1,32}"></label>
+  <label class="attest"><input type="checkbox" id="independent">I labeled every sample independently, without model suggestions or another reviewer’s labels.</label>
+  <button id="export" class="primary" disabled><svg class="icon" aria-hidden="true"><use href="#download"/></svg>Export labels</button>
+</footer>
+<div class="fine">
+  <small>Use ← and → to move between frames. Save a draft before closing. Work stays in this tab until downloaded.</small>
+  <small id="task" class="mono"></small>
+</div>
+</main>
+<script type="application/json" id="packet">__DVR_PACKET__</script>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const packet = JSON.parse(el('packet').textContent);
+const {frames, classes, width, height, task_id} = packet;
+const schema = 'intelligent-dvr.blind-labels.v1';
+const alias = /^[A-Za-z0-9_-]{1,32}$/;
+const stage = el('stage'), picture = el('picture'), canvas = stage.querySelector('canvas');
+const coords = ['left','top','width','height'].map(el);
+const label = el('label'), track = el('track'), reviewer = el('reviewer'), independent = el('independent');
+const states = {unreviewed:'Unreviewed', labeled:'Labeled', empty:'Empty', uncertain:'Uncertain'};
+const complete = frame => frame.state === 'labeled' || frame.state === 'empty';
+const historyByFrame = frames.map(() => []);
+let rows = frames.map(({frame_index}) => ({frame_index, state:'unreviewed', objects:[]}));
+let index = 0, drag = null, dirty = false, loaded = false;
+const current = () => rows[index];
+const status = (message, error=false) => {
+  el('status').textContent = message;
+  el('status').classList.toggle('error',error);
+};
+const modified = () => {
+  dirty = true;
+  independent.checked = false;
+  el('saveStatus').textContent = 'Unsaved changes';
+};
+function updateGate() {
+  const pending = rows.filter(r => !complete(r)).length;
+  const valid = alias.test(reviewer.value);
+  el('progress').textContent = (rows.length-pending) + ' / ' + rows.length + ' done';
+  el('revisit').disabled = !pending;
+  independent.disabled = !!pending;
+  el('export').disabled = !!pending || !valid || !independent.checked || !loaded;
+  el('gate').textContent = pending ? 'Review every sample. Return to skipped or uncertain frames.'
+    : !valid ? 'Use 1–32 letters, digits, underscores or hyphens for your alias.'
+    : !independent.checked ? 'Confirm independent review to export.' : 'Your labels are ready for local export.';
+}
+function paint() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  const scale = Math.min(2,devicePixelRatio);
+  canvas.width = w*scale;
+  canvas.height = h*scale;
+  if (!loaded) return;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale,scale);
+  ctx.font = 'bold 12px system-ui';
+  function outline([x,y,bw,bh], id, color) {
+    x *= w; y *= h; bw *= w; bh *= h;
+    ctx.strokeStyle = '#041424';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(x,y,bw,bh);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x,y,bw,bh);
+    const length = ctx.measureText(id).width + 12;
+    x = Math.min(x,w-length);
+    y = y < 20 ? y : y-20;
+    ctx.fillStyle = color;
+    ctx.fillRect(x,y,length,20);
+    ctx.fillStyle = '#02151f';
+    ctx.fillText(id,x+6,y+14);
+  }
+  current().objects.forEach(({box,track_id},i) => outline(box,track_id,i%2 ? '#ffca73' : '#52e1d2'));
+  if (drag) outline(drag.box,'Drawing','#fff');
+}
+function choose(obj) {
+  label.value = obj.label;
+  track.value = obj.track_id.split('-')[1];
+}
+function nextNumber() {
+  const used = new Set(rows.flatMap(r => r.objects.map(o => o.track_id)));
+  let id = 1;
+  while (used.has(label.value+'-'+id)) id++;
+  track.value = id > 999 ? '' : id;
+}
+function render() {
+  const {state,objects} = current();
+  el('state').textContent = states[state];
+  el('state').dataset.state = state;
+  el('empty').disabled = !loaded || !!objects.length || state === 'empty';
+  el('uncertain').disabled = !loaded;
+  el('uncertain').querySelector('span').textContent = state === 'uncertain' ? 'Resolve' : 'Unsure';
+  el('undo').disabled = !historyByFrame[index].length;
+  el('add').disabled = !loaded;
+  el('count').textContent = 'This frame · ' + objects.length + (objects.length === 1 ? ' box' : ' boxes');
+  el('objects').replaceChildren();
+  objects.forEach(({track_id},i) => {
+    const item = document.createElement('li');
+    const remove = document.createElement('button');
+    remove.className = 'remove';
+    remove.textContent = 'Remove';
+    remove.setAttribute('aria-label','Remove '+track_id);
+    remove.onclick = () => {
+      const rest = objects.filter((_,j) => i !== j);
+      change(state === 'uncertain' ? state : rest.length ? 'labeled' : 'unreviewed',rest);
+      choose(objects[i]);
+      status('Removed '+track_id+'. Undo restores it.');
+    };
+    item.append(track_id,remove);
+    el('objects').append(item);
+  });
+  el('hint').textContent = objects.length ? 'Include all visible objects of the requested classes.'
+    : 'Mark empty only if none of the requested objects are visible.';
+  el('reuse').replaceChildren();
+  const seen = new Set(objects.map(o => o.track_id));
+  for (let i=index-1; i>=0; i--) {
+    for (const obj of rows[i].objects) {
+      if (seen.has(obj.track_id)) continue;
+      seen.add(obj.track_id);
+      const button = document.createElement('button');
+      button.textContent = 'Reuse '+obj.track_id;
+      button.title = 'Last labeled on frame '+rows[i].frame_index;
+      button.onclick = () => { choose(obj); status('Draw the box for '+obj.track_id+'.'); };
+      el('reuse').append(button);
+    }
+  }
+  updateGate();
+  paint();
+}
+function change(state, objects=current().objects) {
+  if (!loaded) return;
+  drag = null;
+  const undo = historyByFrame[index];
+  undo.push(current());
+  if (undo.length > 100) undo.shift();
+  rows[index] = {frame_index:frames[index].frame_index,state,objects};
+  modified();
+  render();
+}
+function show(i, message='') {
+  if (i < 0 || i >= frames.length) return;
+  index = i;
+  drag = null;
+  loaded = false;
+  const frame = frames[i];
+  el('frame').textContent = 'Frame '+frame.frame_index;
+  el('time').textContent = frame.seconds.toFixed(3)+' s';
+  el('position').textContent = 'Sample '+(i+1)+' of '+frames.length;
+  el('seek').value = i+1;
+  el('prev').disabled = i === 0;
+  el('next').disabled = i === frames.length-1;
+  coords.forEach(input => input.value = '');
+  nextNumber();
+  picture.classList.remove('ready');
+  picture.alt = 'Source frame '+frame.frame_index;
+  picture.onerror = () => status('Image unavailable. Reopen a complete workbook before labeling.',true);
+  picture.onload = () => {
+    if (!picture.complete || picture.naturalWidth !== width || picture.naturalHeight !== height) {
+      picture.onerror();
+      return;
+    }
+    loaded = true;
+    picture.classList.add('ready');
+    render();
+    status(message || (current().state === 'uncertain' ? 'Check tentative boxes. Select Resolve when confident.'
+      : 'Drag a box around each object or enter its position in pixels.'));
+  };
+  picture.src = 'data:image/png;base64,'+frame.png;
+  render();
+}
+function validBox(box) {
+  if (!Array.isArray(box) || box.length !== 4 || !box.every(Number.isFinite)) return false;
+  const [x,y,w,h] = box;
+  return x >= 0 && y >= 0 && w > 0 && h > 0 && x+w <= 1+1e-12 && y+h <= 1+1e-12;
+}
+function add(box) {
+  if (!loaded) return;
+  const {objects,state} = current();
+  const id = label.value+'-'+track.value;
+  if (!/^[1-9][0-9]{0,2}$/.test(track.value)) return status('Choose a track number from 1 to 999.',true);
+  if (objects.some(o => o.track_id === id)) return status(id+' is already in this frame. Use another number or remove its box.',true);
+  if (objects.length >= 100) return status('This frame has reached the 100 box limit.',true);
+  if (!validBox(box)) return status('Draw a box with positive width and height inside the image.',true);
+  change(state === 'uncertain' ? state : 'labeled',[...objects,{label:label.value,track_id:id,box}]);
+  nextNumber();
+  coords.forEach(input => input.value = '');
+  status('Added '+id+'. '+(state === 'uncertain' ? 'Still uncertain. Resolve after checking.' : 'Label any remaining objects before moving on.'));
+}
+el('add').onclick = () => {
+  const [x,y,w,h] = coords.map(input => input.valueAsNumber);
+  if (![x,y,w,h].every(Number.isInteger)) return status('Enter all four pixel coordinates as whole numbers.',true);
+  add([x/width,y/height,w/width,h/height]);
+};
+const point = e => {
+  const bounds = stage.getBoundingClientRect();
+  const clip = n => Math.min(1,Math.max(0,n));
+  return [clip((e.clientX-bounds.left)/bounds.width),clip((e.clientY-bounds.top)/bounds.height)];
+};
+stage.onpointerdown = e => {
+  if (!loaded || drag || e.button !== 0 || !e.isPrimary) return;
+  stage.setPointerCapture(e.pointerId);
+  drag = {id:e.pointerId,start:point(e),box:[0,0,0,0]};
+};
+stage.onpointermove = e => {
+  if (drag?.id !== e.pointerId) return;
+  const [x,y] = point(e), [a,b] = drag.start;
+  drag.box = [Math.min(a,x),Math.min(b,y),Math.abs(a-x),Math.abs(b-y)];
+  paint();
+};
+stage.onpointerup = e => {
+  if (drag?.id !== e.pointerId) return;
+  stage.onpointermove(e);
+  const box = drag.box;
+  drag = null;
+  paint();
+  if (box[2]*stage.clientWidth < 2 || box[3]*stage.clientHeight < 2) {
+    status('Drag farther or enter the small box in pixels.',true);
+    return;
+  }
+  add(box);
+};
+stage.onpointercancel = stage.onlostpointercapture = e => {
+  if (drag?.id === e.pointerId) { drag = null; paint(); }
+};
+el('empty').onclick = () => {
+  if (current().objects.length) return;
+  change('empty',[]);
+  status('Marked empty. Undo if any requested objects are visible.');
+};
+el('uncertain').onclick = () => {
+  if (current().state === 'uncertain') {
+    change(current().objects.length ? 'labeled' : 'unreviewed');
+    status(current().objects.length ? 'Tentative boxes confirmed.' : 'Draw boxes or explicitly mark this frame empty.');
+  } else {
+    change('uncertain');
+    status('Flagged for review. You can move on and return before export.');
+  }
+};
+el('undo').onclick = () => {
+  if (!historyByFrame[index].length) return;
+  drag = null;
+  rows[index] = historyByFrame[index].pop();
+  modified();
+  nextNumber();
+  render();
+  status('Last change on this frame undone.');
+};
+el('seek').oninput = e => show(e.target.valueAsNumber-1);
+el('prev').onclick = () => show(index-1);
+el('next').onclick = () => show(index+1);
+el('revisit').onclick = () => {
+  for (let j=1; j<=rows.length; j++) {
+    const i = (index+j)%rows.length;
+    if (!complete(rows[i])) return show(i);
+  }
+};
+document.addEventListener('keydown',e => {
+  if (e.key === 'Escape' && drag) { drag = null; paint(); return; }
+  if (e.target.matches('input,select') || e.altKey) return;
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); el('undo').click(); return; }
+  if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.key === 'ArrowLeft') show(index-1);
+  if (e.key === 'ArrowRight') show(index+1);
+});
+reviewer.oninput = () => { modified(); updateGate(); };
+independent.onchange = updateGate;
+label.onchange = nextNumber;
+function fields(value, keys) {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    && Object.keys(value).length === keys.length && keys.every(k => Object.hasOwn(value,k));
+}
+function validRecord(record) {
+  if (!fields(record,['schema','task_id','reviewer','independent','frames'])
+      || record.schema !== schema || record.task_id !== task_id || typeof record.reviewer !== 'string'
+      || (record.reviewer !== '' && !alias.test(record.reviewer)) || typeof record.independent !== 'boolean'
+      || !Array.isArray(record.frames) || record.frames.length !== frames.length) return false;
+  const valid = record.frames.every((row,i) => {
+    if (!fields(row,['frame_index','state','objects']) || row.frame_index !== frames[i].frame_index
+        || typeof row.state !== 'string' || !Object.hasOwn(states,row.state)
+        || !Array.isArray(row.objects) || row.objects.length > 100
+        || (row.state !== 'uncertain' && (row.state === 'labeled') !== !!row.objects.length)) return false;
+    const seen = new Set();
+    for (const obj of row.objects) {
+      if (!fields(obj,['label','track_id','box']) || !classes.includes(obj.label)
+          || typeof obj.track_id !== 'string' || !obj.track_id.startsWith(obj.label+'-')
+          || !/^(person|car)-[1-9][0-9]{0,2}$/.test(obj.track_id) || seen.has(obj.track_id)
+          || !validBox(obj.box)) return false;
+      seen.add(obj.track_id);
+    }
+    return true;
+  });
+  return valid && (!record.independent || (alias.test(record.reviewer) && record.frames.every(complete)));
+}
+el('load').onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  if (file.size > 4*1024*1024) return status('Draft exceeds 4 MiB. Current work preserved.',true);
+  let record;
+  try { record = JSON.parse(await file.text()); }
+  catch { return status('Cannot read this JSON file. Current work preserved.',true); }
+  if (!validRecord(record)) return status('Invalid labels or wrong task. Current work preserved.',true);
+  if (dirty && !confirm('Replace unsaved work with this draft?')) return;
+  rows = record.frames;
+  reviewer.value = record.reviewer;
+  independent.checked = false;
+  dirty = false;
+  historyByFrame.forEach(stack => stack.length = 0);
+  el('saveStatus').textContent = 'Draft loaded';
+  show(Math.max(0,rows.findIndex(r => !complete(r))),'Draft loaded. Confirm independence again before final export.');
+};
+function download(final) {
+  const record = {schema,task_id,reviewer:reviewer.value,independent:final,frames:rows};
+  if (final && !independent.checked) return;
+  if (!validRecord(record)) return status('Use an alias with 1–32 letters, digits, underscores or hyphens. Drafts may leave it blank.',true);
+  const url = URL.createObjectURL(new Blob([JSON.stringify(record)],{type:'application/json'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'tracking-'+task_id.slice(0,8)+'-'+(reviewer.value || 'anonymous')+(final ? '-labels.json' : '-draft.json');
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url),30000);
+  dirty = false;
+  el('saveStatus').textContent = 'Check your downloads';
+  status((final ? 'Labels' : 'Draft')+' prepared. Check the downloaded JSON file before closing.');
+}
+el('draft').onclick = () => download(false);
+el('export').onclick = () => download(true);
+window.onbeforeunload = e => {
+  if (dirty) { e.preventDefault(); e.returnValue = true; }
+};
+for (const name of classes) label.add(new Option(name[0].toUpperCase()+name.slice(1),name));
+el('note').textContent = 'Box only the visible part of each '+classes.join(' and ')+', including those in the background. Choose Unsure if in doubt.';
+el('task').textContent = 'Task '+task_id.slice(0,12)+' · stride '+packet.stride;
+el('dimensions').textContent = width+' × '+height+' px, measured from the upper left.';
+el('seek').max = frames.length;
+stage.style.aspectRatio = width+'/'+height;
+stage.style.setProperty('--max-width',62*width/height+'vh');
+new ResizeObserver(paint).observe(stage);
+show(0);
+</script>
+</body>
+</html>
