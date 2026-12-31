@@ -15,7 +15,7 @@ import platform
 from contextlib import ExitStack
 from .rules import Rule, RuleEngine
 from .tracking import Tracker, zones_from_rules
-from .evaluation import (TRACE_SCHEMA, MAX_FRAMES, MAX_DETECTIONS, canonical_hash,
+from .evaluation import (TRACE_SCHEMA, MAX_FRAMES, MAX_DETECTIONS, canonical_hash, frame_events,
                          local_file)
 from .model_profiles import (DEFAULT_PROFILE, YOLOX_PROFILE, PROFILES, prepare,
                              validate_binding, yolox_to_yolov8)
@@ -24,7 +24,8 @@ from .inference import BACKENDS
 from .cpu_backend import create_backend
 from .enhancement import PROFILE as ENHANCEMENT_PROFILE, declaration, sharpen
 from .failures import Failure, failing, tag
-from .media_coverage import verify as verify_coverage, unchecked, validate as validate_coverage
+from .media_coverage import (verify as verify_coverage, unchecked, validate as validate_coverage,
+                             SOURCE_CLOCK, NOMINAL_CLOCK, CoverageError)
 
 
 def digest(path):
@@ -71,6 +72,34 @@ def decode(raw, labels, frame_shape, scale, padding, cv2, np, profile=DEFAULT_PR
             i=indices[int(k)];x,y,w,h=boxes[i]
             result.append({'label':labels[cls], 'score':values[i], 'box':[x/width,y/height,w/width,h/height]})
     return result
+
+
+def replay_frames(frames, rules, camera, run_id, timeline):
+    """Apply rules and tracking once, after source timing is known. Metadata only."""
+    from .model_profiles import ASSETS
+    clock = SOURCE_CLOCK if timeline else NOMINAL_CLOCK
+    engine = RuleEngine(rules, camera, run_id)
+    tracker = Tracker(zones=zones_from_rules(rules))
+    events = []
+    for sample in frames:
+        if timeline:
+            if (sample['width'], sample['height']) != (timeline['width'], timeline['height']):
+                raise CoverageError('MEDIA_INVENTORY_MISMATCH')
+            sample.update(timeline['frames'][sample['frame_index']])
+            sample['seconds'] = sample['source_seconds']
+        detections = sample['detections']
+        for detection in detections:
+            detection.pop('track', None)
+        events.extend(frame_events(engine, sample, clock))
+        assigned = tracker.update(sample['seconds'], detections, sample['width'], sample['height'])
+        for detection, track in zip(detections, assigned):
+            if track is not None:
+                detection['track'] = track
+        if len(events) >= 1000:
+            break
+    tracking = tracker.finish()
+    tracking['tracker_sha256'] = digest(ASSETS/'tracking.py')
+    return events[:1000], tracking
 
 
 def main(argv=None, progress=None, local_capture=False):
@@ -157,9 +186,7 @@ def main(argv=None, progress=None, local_capture=False):
         refuse('DEPENDENCY_MISSING', 'Install the optional edge requirements first; see edge/README.md')
     source_hash=digest(args.video)
     run_id=hashlib.sha256((source_hash+model_hash).encode()).hexdigest()
-    engine=RuleEngine(rules,args.camera,run_id)
-    # Short-lived within-camera track IDs; rule observations stay class presence.
-    tracker=Tracker(zones=zones_from_rules(rules))
+    RuleEngine(rules,args.camera,run_id)  # Validate the camera and rule set before inference.
     if local_capture:
         # Service worker: FFmpeg only, and decoder threads under the same cap as
         # inference so the summed CPU-time limit holds (older builds lack the property).
@@ -183,7 +210,7 @@ def main(argv=None, progress=None, local_capture=False):
         raise
     runtime={'python':platform.python_version(),'opencv':cv2.__version__,
              'numpy':np.__version__,'machine':platform.machine(),**backend.runtime}
-    frames=0;processed=0;events=[];latencies=[];partial=False
+    frames=0;processed=0;latencies=[];partial=False
     trace_frames=[];detection_count=0;termination='source-end'
     report(phase='analyzing', frames_read=0, frames_analyzed=0)
     try:
@@ -222,22 +249,18 @@ def main(argv=None, progress=None, local_capture=False):
                             'enhanced_pixels_sha256':hashlib.sha256(enhanced.tobytes()).hexdigest()}
                 del enhanced, candidate_blob
             latencies.append(elapsed)
-            processed+=1;events.extend(engine.update(index/fps,detections))
-            for detection,track in zip(detections,tracker.update(index/fps,detections,int(frame.shape[1]),int(frame.shape[0]))):
-                if track is not None:
-                    detection['track']=track
+            processed+=1
             report(phase='analyzing', frames_read=frames, frames_analyzed=processed)
-            if retain_frames:
-                detection_count += len(detections) + (len(comparison['detections']) if comparison else 0)
-                if detection_count > MAX_DETECTIONS:
-                    raise Failure('DETECTION_LIMIT', 'Evaluation trace exceeds 100,000 detections; split the recording')
-                trace_frames.append({'frame_index':index,'seconds':index/fps,
-                                     'width':int(frame.shape[1]),'height':int(frame.shape[0]),
-                                     'detections':detections,'inference_decode_ms':elapsed})
-                if comparison is not None:
-                    trace_frames[-1]['comparison'] = comparison
-            if len(events) >= 1000:
-                events=events[:1000];partial=True;termination='event-limit';break
+            # Stage bounded metadata only. A receipt-only call must use the
+            # same timing and decision path as a review/trace invocation.
+            detection_count += len(detections) + (len(comparison['detections']) if comparison else 0)
+            if detection_count > MAX_DETECTIONS:
+                raise Failure('DETECTION_LIMIT', 'Analysis exceeds 100,000 detections; split the recording')
+            trace_frames.append({'frame_index':index,'seconds':index/fps,
+                                 'width':int(frame.shape[1]),'height':int(frame.shape[0]),
+                                 'detections':detections,'inference_decode_ms':elapsed})
+            if comparison is not None:
+                trace_frames[-1]['comparison'] = comparison
         else:
             partial=True;termination='frame-limit'
     finally:
@@ -246,11 +269,21 @@ def main(argv=None, progress=None, local_capture=False):
     if not processed:
         raise Failure('NO_FRAMES', 'No frames were decoded; no receipt was written')
     report(phase='verifying', frames_read=frames, frames_analyzed=processed)
-    sampled_pts = dict.fromkeys(f['frame_index'] for f in trace_frames) if retain_frames else None
+    timeline = {}
     coverage = unchecked(source_hash, frames, termination) if partial else verify_coverage(
         args.video, source_hash, frames,
         progress=lambda count: report(phase='verifying', frames_read=frames, frames_analyzed=processed),
-        sampled_pts=sampled_pts)
+        timeline=timeline)
+    events, tracking = replay_frames(trace_frames, rules, args.camera, run_id, timeline)
+    clock = SOURCE_CLOCK if timeline else NOMINAL_CLOCK
+    if len(events) == 1000:
+        # This limit now applies to the replay. Only the processed prefix
+        # belongs to the published result; it cannot claim full coverage.
+        frames = events[-1]['frame_index'] + 1
+        processed = math.ceil(frames/args.stride)
+        del trace_frames[processed:]
+        del latencies[processed:]
+        coverage = unchecked(source_hash, frames, 'event-limit')
     partial = partial or coverage['status'] != 'inventory-matched'
     validate_coverage(coverage, source_hash, frames, 'partial' if partial else 'completed')
     # The CPU backend already verified the bytes it parsed against model_hash; later file
@@ -259,22 +292,21 @@ def main(argv=None, progress=None, local_capture=False):
                             if not (p == args.model and args.backend == 'opencv-cpu')):
         raise Failure('INPUT_CHANGED', 'An input changed during analysis; no review result was written')
     ordered=sorted(latencies)
-    tracking=tracker.finish()
     from .model_profiles import ASSETS
-    tracking['tracker_sha256']=digest(ASSETS/'tracking.py')
     receipt={'schema':'intelligent-dvr.receipt.v1','mode':'offline-model',
              'state':'partial' if partial else 'completed','events':events,
              'model_sha256':model_hash,'source_sha256':source_hash,'camera':args.camera,
              'inference_profile':args.profile,'labels_sha256':digest(args.labels),
              'rules_sha256':canonical_hash(config),'rules_file_sha256':digest(args.rules),
              'frames_read':frames,'frames_analyzed':processed,'fps_metadata':fps,'stride':args.stride,
-             'runtime':runtime,
+             'runtime':runtime,'decision_clock':clock,
              'media_coverage':coverage,
              'timing':{'scope':'local inference and postprocessing only; not end-to-end camera latency',
                        'p50_ms':statistics.median(ordered),'p95_ms':ordered[math.ceil(.95*len(ordered))-1]},
              'tracking':{k:tracking[k] for k in ('schema','method','tracker_sha256','classes','tracks_dropped')},
              'limitations':['Rule dwell is continuous class presence, not the same object; track IDs are short-lived continuity estimates, not identities.',
-                            'Frame timing assumes a constant-frame-rate recording; verify variable-rate sources.',
+                            ('Times follow presentation timestamps relative to the first video frame.' if timeline else
+                             'Unverified nominal frame times. Do not rely on dwell, event times or track durations.'),
                             'No camera compatibility or production detection quality has been qualified.']}
     documents = [(args.output, receipt)]
     if enhancement:
@@ -295,12 +327,11 @@ def main(argv=None, progress=None, local_capture=False):
                  'runtime':dict(runtime),
                  'timing_scope':receipt['timing']['scope'],'human_review_required':True}
         trace['media_coverage'] = coverage
-        if sampled_pts and all(value is not None for value in sampled_pts.values()):
-            # Existing rules, tracker and evaluator retain their index/FPS clock.
-            # Train can align a browser prompt to the independently decoded media clock.
+        trace['decision_clock'] = clock
+        if timeline:
             trace['source_timing'] = 'pyav-relative-pts-v1'
-            for frame in trace_frames:
-                frame['source_seconds'] = sampled_pts[frame['frame_index']]
+            trace['source_time_base'] = timeline['source_time_base']
+            trace['source_start_pts'] = timeline['source_start_pts']
         trace['tracking'] = tracking
         if enhancement:
             trace['enhancement_comparison'] = enhancement

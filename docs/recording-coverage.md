@@ -40,7 +40,9 @@ PyAV and OpenCV both use FFmpeg libraries; they are separate decoding passes,
 not independent codec implementations. Self-consistently rewritten/truncated
 media or undetected codec damage can escape these checks. Source authenticity,
 camera completeness, receive-time continuity and recognition quality remain
-separate. Existing nominal-FPS timestamps are unchanged by this fix.
+separate. For a complete decode with usable timing, the same pass supplies
+the source clock for [rules and review](engineering/contracts.md#recording-timing).
+A file can match the decoded inventory yet lack reliable timestamps.
 
 ## Outcomes
 

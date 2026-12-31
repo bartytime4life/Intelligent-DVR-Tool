@@ -15,7 +15,7 @@ import threading
 import time
 
 from .diagnostics import Diagnostics
-from .evaluation import anchor, digest, read_json
+from .evaluation import anchor, digest, read_json, validate_clock
 from .failures import CAPTURE, exit_cause, read as read_failure
 from .local_feeds import FeedError, ROOT
 from .result_store import REVIEW_BYTES, VIDEO_BYTES
@@ -230,6 +230,7 @@ class Store:
                 review[k].get('fps_metadata') != 10 for k in ('receipt', 'trace')) or
             not isinstance(review['receipt'].get('events'), list)):
             raise ValueError('Incomplete or mismatched segment analysis')
+        validate_clock(review['trace'], review['receipt'])
         return len(review['receipt']['events'])
 
     def close(self):

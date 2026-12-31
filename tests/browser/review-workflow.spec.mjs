@@ -1,3 +1,4 @@
+import { timedVideo, withSourceTimes } from '../fixtures/timed-recording.mjs';
 import { test, expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -58,20 +59,9 @@ test('events sort, export shown rows as CSV, and bulk dismissal can be undone', 
 test('observations sent from a matched recording keep a local still in Events', async ({page}) => {
   await page.goto('/#recognition');
   await page.getByRole('button',{name:/^Open saved results/}).click();
-  // Generated pixels only; this checks still capture and storage, not recognition quality.
-  const bytes = await page.evaluate(async () => {
-    const canvas = document.createElement('canvas'); canvas.width=320; canvas.height=240;
-    const context=canvas.getContext('2d'), stream=canvas.captureStream(10), chunks=[];
-    const recorder=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8'});
-    recorder.ondataavailable=e=>chunks.push(e.data);
-    const stopped=new Promise(resolve=>recorder.onstop=resolve);
-    recorder.start();
-    for(let i=0;i<12;i++) { context.fillStyle=i%2 ? '#d0603a' : '#3a8ad0'; context.fillRect(0,0,320,240); await new Promise(r=>setTimeout(r,100)); }
-    recorder.stop(); await stopped; stream.getTracks().forEach(t=>t.stop());
-    return Array.from(new Uint8Array(await new Blob(chunks).arrayBuffer()));
-  });
+  const bytes = timedVideo;
   const buffer=Buffer.from(bytes), sha=createHash('sha256').update(buffer).digest('hex');
-  await page.getByLabel('Open recognition results').setInputFiles(upload(recognitionFixture(sha)));
+  await page.getByLabel('Open recognition results').setInputFiles(upload(withSourceTimes(recognitionFixture(sha))));
   await page.getByLabel('Match original recording').setInputFiles({name:'synthetic.webm',mimeType:'video/webm',buffer});
   await expect(page.locator('.recognition-status')).toContainText('fingerprint matched');
   await page.getByRole('button',{name:'Send 1 observations to Events'}).click();

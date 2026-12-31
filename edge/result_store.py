@@ -10,7 +10,7 @@ import shutil
 import stat
 import sys
 
-from .evaluation import anchor, read_json
+from .evaluation import anchor, read_json, validate_clock
 from .fileops import replace
 
 VIDEO_BYTES = 512 * 1024**2
@@ -224,6 +224,7 @@ class ResultStore:
                 review['trace'].get('source_sha256') != artifacts['source_sha256'] or
                 review['receipt'].get('state') not in ('completed', 'partial')):
             raise ValueError('Retained review is not bound to its recording')
+        validate_clock(review['trace'], review['receipt'])
 
     def _recover(self, *, inspect_only=False):
         path = self.directory/'state.json'

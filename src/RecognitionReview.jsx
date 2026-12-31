@@ -1,5 +1,6 @@
+import { seekPresentedFrame } from './presented-frame.mjs';
 import AngleReview from './AngleReview.jsx';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { parseRecognition, frameSummary, canShowBoxes, matchRecording, trackRows, boxLabel, MAX_REVIEW_BYTES, mergeRecognitionEvents } from './recognition.mjs';
 import './recognition.css';
 import KinescopePanel from './KinescopePanel.jsx';
@@ -42,6 +43,8 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
   const [sending, setSending] = useState(false);
   // Suggestions exist only for results from this computer's own analysis jobs with enrollment on.
   const [local, setLocal] = useState(null), [matches, setMatches] = useState(null);
+  const confirmation = useRef();
+  const [retry, setRetry] = useState(0);
   const video = useRef(), generation = useRef(0), sourceGeneration = useRef(0);
   const activeRef = useRef(active); activeRef.current = active;
   const reviewOpening = useRef(null);
@@ -79,9 +82,13 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
     else readMedia();
   }, [active]);
   const frame = run?.trace.frames[index];
+  const target = run?.timeline?.[index];
+  const displayFrames = useMemo(() => run?.timeline
+    ? run.trace.frames.map((f,i) => ({...f, seconds:run.timeline[i].seconds}))
+    : run?.trace.frames, [run]);
   const summary = frame ? frameSummary(detectionInput === 'sharpened' && frame.comparison ? {...frame, detections:frame.comparison.detections} : frame, threshold) : null;
   const displayed = summary?.detections.slice(0, 200) || [];
-  const boxesVisible = active && frame && canShowBoxes(frame, run.receipt.fps_metadata, { ...media, matched: Boolean(source) });
+  const boxesVisible = active && target && media.source === source && canShowBoxes(frame, run.receipt.fps_metadata, { ...media, matched: Boolean(source) });
 
   async function loadRun(event) {
     const file = event.target.files?.[0]; event.target.value = '';
@@ -108,6 +115,7 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
     transfer.current.cancel();
     const ticket = generation.current, sourceTicket = ++sourceGeneration.current;
     video.current?.pause();
+    confirmation.current?.abort(); setMedia({}); setSource(null);
     setError(''); setStatus('Verifying recording fingerprint…');
     try {
       await matchRecording(file, run.receipt.source_sha256);
@@ -152,13 +160,13 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
   const frameMatches = frame ? visibleMatches.filter(m => m.frame_index === frame.frame_index) : [];
   const boxMatch = d => frameMatches.find(m => sameBox(m.box, d.box));
   const requestedEvent = evidence && run && run.receipt.source_sha256 === evidence.sha && run.receipt.model_sha256 === evidence.model
-    ? run.receipt.events.findIndex(event => event.id === evidence.sourceId) : -1;
+    ? run.events.findIndex(event => event.sourceId === evidence.sourceId &&
+      ['seconds','frameIndex','decisionClock','presentationFrame','presentationSeconds','replayReviewSha'].every(key =>
+        evidence[key] === undefined || evidence[key] === event[key])) : -1;
   const evidencePhase = requestedEvent < 0 ? 'results' : source ? 'review' : 'recording';
-  // An Events observation opens its frame only in the run with the same source and model fingerprints.
   useEffect(() => {
     if (!evidence) return;
-    const i = run && run.receipt.source_sha256 === evidence.sha && run.receipt.model_sha256 === evidence.model
-      ? run.receipt.events.findIndex(e => e.id === evidence.sourceId) : -1;
+    const i = requestedEvent;
     if (i < 0) {
       setStatus(`That observation (${evidence.time}) belongs to recording ${evidence.sha.slice(0, 12)}…. Open its results and original recording here to inspect the frame.`);
       return;
@@ -168,7 +176,7 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
     setDetectionInput('original');
     seek(run.eventFrames[i]);
     setStatus(source
-      ? `Showing the source-matched sampled frame for the observation at ${evidence.time}.`
+      ? `Checking the source-matched sampled frame for the observation at ${evidence.time}.`
       : `The matching results contain the observation at ${evidence.time}. Match its original recording to verify the sampled frame.`);
   }, [evidence, run, source]);
   useEffect(() => {
@@ -220,15 +228,56 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
     } catch (err) { if (transfer.current.isCurrent(operation)) setStatus(err.message); }
     finally { if (transfer.current.finish(operation) && !lifetime.current.signal.aborted) setSending(false); }
   }
-  function readMedia() {
+  function readMedia(event) {
     const el = video.current;
-    if (el) setMedia({ duration: el.duration, ready: el.readyState >= 2, paused: el.paused, seeking: el.seeking, seconds: el.currentTime, width: el.videoWidth, height: el.videoHeight });
+    if (!el || (event && event.currentTarget !== el)) return;
+    const moved = event?.type === 'seeking' || !el.paused || el.seeking;
+    const state = { source, duration:el.duration, ready:el.readyState >= 2, paused:el.paused,
+      seeking:el.seeking, seconds:el.currentTime, width:el.videoWidth, height:el.videoHeight };
+    setMedia(previous => ({...previous, ...state,
+      presentation:moved ? null : previous.presentation}));
   }
   function seek(i) {
-    setIndex(i); setMedia({});
-    const el = video.current;
-    if (el) { el.pause(); el.currentTime = run.trace.frames[i].seconds; readMedia(); }
+    confirmation.current?.abort();
+    setIndex(i); setMedia({}); setRetry(n => n + 1);
   }
+  // Cancel late callbacks across workspace, source and sample changes.
+  useEffect(() => {
+    const el = video.current;
+    if (!active || !source || !frame || !el) return;
+    const controller = new AbortController();
+    confirmation.current = controller;
+    const {signal} = controller;
+    async function select() {
+      if (signal.aborted) return;
+      if (!target) {
+        el.pause();
+        el.currentTime = frame.seconds; // Approximate navigation only.
+        readMedia();
+        return;
+      }
+      setMedia({checking:true});
+      try {
+        const presentation = await seekPresentedFrame(el, target, {signal});
+        if (signal.aborted || el !== video.current || !el.paused || el.seeking ||
+            el.currentTime !== presentation.position) return;
+        setMedia({source, presentation, duration:el.duration, seconds:el.currentTime,
+          ready:el.readyState >= 2, paused:true, seeking:false, width:el.videoWidth, height:el.videoHeight});
+      } catch (err) {
+        if (!signal.aborted) setMedia({failure:err.message, duration:el.duration});
+      }
+    }
+    // A paused browser may optimize a seek to the same picture away and
+    // never issue a fresh frame callback. Reopen the verified local Blob
+    // on reselection instead of trusting a previous presentation.
+    if (target && el.readyState >= 2 && el.currentTime >= target.seconds &&
+        el.currentTime < (target.endSeconds ?? target.seconds + .001)) {
+      el.addEventListener('loadedmetadata', select, {once:true});
+      el.load();
+    } else if (el.readyState >= 1) select();
+    else el.addEventListener('loadedmetadata', select, {once:true});
+    return () => { controller.abort(); el.removeEventListener('loadedmetadata', select); };
+  }, [active, source, frame, target, retry]);
   return <section className="content-page recognition-page" aria-label="Recording recognition review">
     <p className="eyebrow">LOCAL RECORDING · MODEL OBSERVATIONS</p>
     <h1>Recognition</h1>
@@ -256,7 +305,7 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
     </div>
     <div id="recognition-task-import" className="recognition-task-panel recognition-evidence-target" ref={importPanel} role="region" aria-label="Open saved recognition results" aria-describedby="recognition-review-status" tabIndex={-1} hidden={task !== 'import'}>
     <h2 className="recognition-import-heading">Open previously exported results</h2>
-    {evidence && <div className="recognition-evidence-request"><div><strong>Review the source observation</strong><p>{evidence.camera ? `${evidence.camera} · ` : ''}{evidence.time}. {evidencePhase === 'results' ? 'Open its results file, then match its original recording. Any other loaded review stays available below.' : evidencePhase === 'recording' ? 'The matching results are loaded. Choose the original recording to verify and view this observation.' : 'The original recording is matched. The requested sampled frame is ready below.'}</p><details><summary>Recording and model fingerprints</summary><p>Recording: <code>{evidence.sha}</code></p><p>Model: <code>{evidence.model}</code></p></details></div><button className="text-button" onClick={clearSourceRequest}>Close source request</button></div>}
+    {evidence && <div className="recognition-evidence-request"><div><strong>Review the source observation</strong><p>{evidence.camera ? `${evidence.camera} · ` : ''}{evidence.time}. {evidencePhase === 'results' ? 'Open its results file, then match its original recording. Any other loaded review stays available below.' : evidencePhase === 'recording' ? 'The matching results are loaded. Choose the original recording to verify and view this observation.' : boxesVisible && index === run.eventFrames[requestedEvent] ? 'The original recording is matched. The requested sampled frame is ready below.' : 'Recording matched. Check the frame status below before using this observation.'}</p><details><summary>Recording and model fingerprints</summary><p>Recording: <code>{evidence.sha}</code></p><p>Model: <code>{evidence.model}</code></p></details></div><button className="text-button" onClick={clearSourceRequest}>Close source request</button></div>}
     <div className="recognition-loaders">
       <label className="button">1. Open recognition results<input type="file" accept=".json,application/json" onChange={loadRun} disabled={analysisBusy || libraryBusy} aria-label="Open recognition results" /></label>
       <label className={`button ${!run ? 'disabled' : ''}`}>2. Match original recording<input ref={recordingInput} type="file" accept="video/*,.avi,.mkv" disabled={!run || analysisBusy || libraryBusy} onChange={loadVideo} aria-label="Match original recording" /></label>
@@ -282,6 +331,10 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
         <span className={run.receipt.state === 'partial' ? 'recognition-error' : ''}>{coverageLabel(run.receipt)}</span>
         <span>{source ? 'Result loaded · recording fingerprint matched' : 'Recording not matched'}</span>
       </div>
+      {run.receipt.decision_replay && <p className="hint">Replayed saved detections. Rules and tracks were recalculated without running the detector again.</p>}
+      {run.receipt.decision_clock !== 'source-pts-v1' && <p className="hint">{run.timeline
+        ? 'Legacy analysis. The player uses source times. Original rules and track durations used estimated times. Reanalyze to correct dwell decisions.'
+        : 'Estimated timing. Decisions remain available for review. Unverified frames cannot supply detection boxes or stills.'}</p>}
       {local && <section className="recognition-people" aria-label="Enrolled people">
         <div><strong>Enrolled people</strong>
           <p>Look for people enrolled in Train inside this analysis’s person boxes. Suggestions are not identification: confirm only someone you recognize yourself.</p></div>
@@ -292,7 +345,7 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
           : `No possible matches among ${matches.faces} clear faces in ${matches.frames} sampled frames with people.`}</p>}
         {visibleMatches.length > 0 && <div className="recognition-people-frames">{[...new Map(visibleMatches.map(m => [m.frame_index, m])).values()].slice(0, 40).map(m => {
           const i = run.trace.frames.findIndex(f => f.frame_index === m.frame_index);
-          return <button key={m.frame_index} className="text-button" aria-current={i === index || undefined} onClick={() => seek(i)}>+{run.trace.frames[i].seconds.toFixed(1)}s · {m.name}</button>;
+          return <button key={m.frame_index} className="text-button" aria-current={i === index || undefined} onClick={() => seek(i)}>+{displayFrames[i].seconds.toFixed(1)}s · {m.name}</button>;
         })}</div>}
         {matches?.note && <p role="status">{matches.note}</p>}
       </section>}
@@ -310,9 +363,9 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
           <div className="recognition-stage" style={{ aspectRatio: `${frame.width}/${frame.height}` }}>
             {source ? <>
               <video key={source.url} ref={video} src={source.url} controls preload="metadata" playsInline
-                onLoadedMetadata={() => seek(index)} onLoadedData={readMedia} onSeeked={readMedia} onSeeking={readMedia}
+                onLoadedData={readMedia} onSeeked={readMedia} onSeeking={readMedia}
                 onTimeUpdate={readMedia} onPlay={readMedia} onPause={readMedia} onEnded={readMedia}
-                onError={() => { setMedia({}); setError('The browser cannot play this recording. Use a browser-compatible source and analyze it again; converted files have a different fingerprint.'); }} />
+                onError={() => { confirmation.current?.abort(); setMedia({}); setError('The browser cannot play this recording. Use a browser-compatible source and analyze it again; converted files have a different fingerprint.'); }} />
               {boxesVisible && <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" className="recognition-boxes" aria-label="Detections on verified sampled frame">
                 {displayed.map((d, i) => <rect key={i} x={d.box[0]*1000} y={d.box[1]*1000} width={d.box[2]*1000} height={d.box[3]*1000}><title>{d.label} · score {d.score.toFixed(2)}</title></rect>)}
               </svg>}
@@ -324,25 +377,28 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
             </> : <p>Match the original recording to view this scene.</p>}
           </div>
           {active && source && <AngleReview reference={measurements?.hash === run.receipt.source_sha256 ? measurements.data : null} key={source.url} player={video} hash={run.receipt.source_sha256}
-            events={run.receipt.events} onEvent={i => { setDetectionInput('original'); seek(run.eventFrames[i]); }} />}
+            events={run.receipt.events.map((e,i) => ({...e, seconds:displayFrames[run.eventFrames[i]].seconds}))} onEvent={i => { setDetectionInput('original'); seek(run.eventFrames[i]); }} />}
           </div>
-          <p className="recognition-caption">{run.enhancement && `Original footage · ${detectionInput === 'sharpened' ? 'sharpened-input' : 'original-input'} detections. `}{source ? boxesVisible ? 'Boxes correspond to this paused, sampled frame.' : 'Boxes hidden. Select a sample to pause on its analyzed frame.' : 'No recording attached. Results alone are unverified metadata.'}</p>
+          <p className="recognition-caption">{run.enhancement && `Original footage · ${detectionInput === 'sharpened' ? 'sharpened-input' : 'original-input'} detections. `}{!source ? 'No recording attached. Results alone are unverified metadata.' :
+            !target ? 'Frame timing unavailable. Positions are approximate. Reanalyze this recording before using boxes or stills.' :
+            boxesVisible ? 'Displayed frame confirmed against the sample time.' :
+            media.checking ? 'Checking the displayed frame…' : (media.failure || 'Boxes hidden during playback or manual seeking.')} {source && target && !boxesVisible && !media.checking && <button type="button" className="text-button" onClick={() => seek(index)}>Retry selected frame</button>}</p>
           <div className="recognition-timeline">
             <button className="button" disabled={index === 0} onClick={() => seek(index-1)}>Previous sample</button>
             <label>Sample {index+1} of {run.trace.frames.length}<input aria-label="Analyzed sample" type="range" min="0" max={run.trace.frames.length-1} value={index} onChange={e => seek(Number(e.target.value))} /></label>
             <button className="button" disabled={index === run.trace.frames.length-1} onClick={() => seek(index+1)}>Next sample</button>
           </div>
-          {onZoneStill && source && <button className="text-button recognition-zone-still" disabled={!media.ready || media.seeking} onClick={() => {
+          {onZoneStill && source && <button className="text-button recognition-zone-still" disabled={!boxesVisible} onClick={() => {
             const picture = video.current;
-            if (picture && !picture.seeking) onZoneStill(picture, `${run.receipt.camera} · +${picture.currentTime.toFixed(2)}s`);
+            if (picture?.paused && !picture.seeking && picture.currentTime === media.presentation?.position) onZoneStill(picture, `${run.receipt.camera} · +${target.seconds.toFixed(6)}s`);
           }}>Use this frame for zones</button>}
         </div>
         {active && source && <KinescopePanel onMeasurements={setMeasurements} key={source.url} player={video} hash={run.receipt.source_sha256}
-          duration={media.duration} frames={run.trace.frames} index={index}
+          duration={media.duration} frames={displayFrames} index={index}
           scene={{counts:summary.counts,threshold,sharpened:detectionInput==='sharpened' && Boolean(frame.comparison)}}
           partial={run.receipt.state === 'partial'} onSeek={seek} />}
         <aside className="recognition-scene">
-          <p className="eyebrow">SAMPLED SCENE · +{frame.seconds.toFixed(3)}s</p>
+          <p className="eyebrow">SAMPLED SCENE · +{(target?.seconds ?? frame.seconds).toFixed(6)}s · frame {frame.frame_index}</p>
           <h2>People & objects</h2>
           <label className="recognition-threshold">Display score ≥ {threshold.toFixed(2)}<input type="range" aria-label="Display score threshold" min="0.1" max="1" step="0.05" value={threshold} onChange={e => setThreshold(Number(e.target.value))} /></label>
           <p>This filter changes the display only. Recorded rules and observations stay unchanged.</p>
@@ -369,8 +425,8 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
         {run.events.length > 0 ? <>
           <div className="review-actions recognition-transfer"><button className="button amber" disabled={sending} onClick={sendToEvents}>{sending ? 'Saving stills…' : `Send ${run.events.length} observations to Events`}</button>
             {sending && <button className="button" onClick={() => transfer.current.cancel()}>Cancel sending to Events</button>}</div>
-          {source && <p className="hint">Each observation keeps a small still from this verified recording in this browser. Stills are cleared with the queue and never uploaded.</p>}
-          <div className="recognition-event-list">{run.receipt.events.map((e, i) => <button key={e.id} className="recognition-event" onClick={() => {setDetectionInput('original'); seek(run.eventFrames[i]);}}><span>+{e.seconds.toFixed(2)}s · {e.rule}</span><span>score {e.score.toFixed(2)} · View frame</span></button>)}</div>
+          {source && <p className="hint">Only confirmed frames can supply local stills. An observation can reach Events without a picture. Reopen the recording to check it.</p>}
+          <div className="recognition-event-list">{run.receipt.events.map((e, i) => <button key={e.id} className="recognition-event" onClick={() => {setDetectionInput('original'); seek(run.eventFrames[i]);}}><span>+{displayFrames[run.eventFrames[i]].seconds.toFixed(6)}s · frame {displayFrames[run.eventFrames[i]].frame_index} · {e.rule}</span><span>score {e.score.toFixed(2)} · View frame</span></button>)}</div>
         </> : <p>No configured rules emitted an observation in the analyzed portion. Inspect detections and rule settings before drawing conclusions.</p>}
       </div>
       {run.tracking && <TrackSummary run={run} onSeek={i => { setDetectionInput('original'); seek(i); }} />}

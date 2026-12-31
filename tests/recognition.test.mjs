@@ -1,3 +1,4 @@
+import {seekPresentedFrame} from '../src/presented-frame.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -69,7 +70,12 @@ test('partial coverage is preserved and display filtering never changes rule obs
 
 test('overlays require matched source and the paused, correctly sized sampled frame', () => {
   const frame = recognitionFixture().trace.frames[1];
-  const ready = { matched: true, ready: true, paused: true, seeking: false, seconds: .5, width: 320, height: 240 };
+  const ready = { matched:true, ready:true, paused:true, seeking:false, seconds:.5005, width:320, height:240,
+    presentation:{frameIndex:5, seconds:.5, mediaTime:.5, position:.5005} };
+  assert.equal(canShowBoxes(frame, 10, {...ready,presentation:null}), false);
+  for (const wrong of [{frameIndex:0}, {mediaTime:.49}, {mediaTime:NaN}, {position:.52}]) {
+    assert.equal(canShowBoxes(frame, 10, {...ready, presentation:{...ready.presentation,...wrong}}), false);
+  }
   assert.equal(canShowBoxes(frame, 10, ready), true);
   for (const change of [{matched:false},{ready:false},{paused:false},{seeking:true},{seconds:1},{seconds:NaN},{width:640},{height:480}]) {
     assert.equal(canShowBoxes(frame, 10, {...ready,...change}), false);
@@ -201,4 +207,58 @@ test('repeat imports preserve saved pending notes, including explicit clears, wi
   assert.deepEqual(mergeRecognitionEvents(historical, importedDecision), historical);
   const conflicting = [{...importedDecision[0], score:.1}];
   assert.throws(() => mergeRecognitionEvents(noted, conflicting), /conflicts with different evidence/);
+});
+
+
+const seekTarget = {frameIndex:30, seconds:1, endSeconds:1.02, width:320, height:240};
+class ControlledPlayer extends EventTarget {
+  videoWidth=320; videoHeight=240; readyState=2; paused=true; seeking=true;
+  pause() { this.paused=true; }
+  callbacks=new Map(); serial=0;
+  requestVideoFrameCallback(fn){this.callbacks.set(++this.serial,fn);return this.serial;}
+  cancelVideoFrameCallback(id){this.callbacks.delete(id);}
+  present(mediaTime){
+    for(const [id,fn] of [...this.callbacks]){this.callbacks.delete(id);fn(0,{mediaTime});}
+  }
+  land(){this.seeking=false;this.dispatchEvent(new Event('seeked'));}
+}
+test('seek requires both a confirmed presentation and completed seek in either order', async()=>{
+  for(const first of [true,false]){
+    const video=new ControlledPlayer();
+    const pending=seekPresentedFrame(video,seekTarget);
+    assert.ok(video.currentTime>1&&video.currentTime<1.02);
+    video.present(.966); // late callback for a previous picture
+    if(first)video.present(1);
+    video.land();
+    if(!first)video.present(1);
+    const proof=await pending;
+    assert.equal(proof.mediaTime,1);
+    assert.equal(proof.frameIndex,30);
+    assert.equal(video.callbacks.size,0);
+  }
+});
+test('unconfirmed timing, wrong picture, rapid replacement and playback fail closed',async()=>{
+  await assert.rejects(seekPresentedFrame({},seekTarget),/unavailable/);
+  await assert.rejects(seekPresentedFrame(new ControlledPlayer(),{...seekTarget,endSeconds:.9}),/unavailable/);
+  const video=new ControlledPlayer(), cancel=new AbortController();
+  const old=seekPresentedFrame(video,seekTarget,{signal:cancel.signal});
+  const late=video.callbacks.values().next().value;
+  cancel.abort();
+  await assert.rejects(old,{name:'AbortError'});
+  const next=seekPresentedFrame(video,seekTarget,{timeout:15});
+  late(0,{mediaTime:1}); video.land(); video.present(.9995);
+  await assert.rejects(next,/confirmed/);
+  assert.equal(video.callbacks.size,0);
+  const play=seekPresentedFrame(video,seekTarget);
+  video.dispatchEvent(new Event('play'));
+  await assert.rejects(play,/changed/);
+  assert.equal(video.callbacks.size,0);
+});
+
+test('last-frame duration clamp still needs the exact presented timestamp', async()=>{
+  const video=new ControlledPlayer(); video.duration=1;
+  const pending=seekPresentedFrame(video,seekTarget);
+  assert.equal(video.currentTime,1);
+  video.present(1); video.land();
+  assert.equal((await pending).mediaTime,1);
 });

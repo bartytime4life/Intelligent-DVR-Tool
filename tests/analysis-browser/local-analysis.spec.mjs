@@ -1,3 +1,4 @@
+import { withSourceTimes } from '../fixtures/timed-recording.mjs';
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -96,7 +97,7 @@ test('explicit sharpening comparison uses native analysis, survives export and l
 test('candidate overlays stay separate and a malformed replacement preserves the current review', async ({page}) => {
   await page.goto('/#recognition');
   const bytes=await readFile('qa-local/analysis-browser/recordings/synthetic.webm');
-  const fixture=sharpeningFixture(createHash('sha256').update(bytes).digest('hex'));
+  const fixture=withSourceTimes(sharpeningFixture(createHash('sha256').update(bytes).digest('hex')), .5, .6);
   const load=async value=>page.getByLabel('Open recognition results').setInputFiles({name:'paired.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(value))});
   await load(fixture);
   await page.getByLabel('Match original recording').setInputFiles('qa-local/analysis-browser/recordings/synthetic.webm');

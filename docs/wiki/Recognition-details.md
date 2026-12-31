@@ -77,9 +77,12 @@ selection, overrides and execution evidence. A trace can still be requested inde
 2. Choose **Open saved results**, then open the generated `pilot-01-review.json`.
 3. Choose the **original** recording. The browser computes its SHA-256 and
    requires an exact match before attaching footage or boxes.
-4. Use Previous/Next sample or the sample slider. Boxes and class/score labels
-   appear only while paused on the corresponding sampled frame. Playback hides
-   boxes; stale detections are never projected onto intervening video frames.
+4. Choose **Next sample**, **Previous sample** or the slider. Wait for
+   **Displayed frame confirmed against the sample time**. The file hash checks
+   the recording. The browser must also report the intended picture while paused.
+   Playing or scrubbing clears the boxes. If confirmation fails, keep this tab
+   visible and select **Retry selected frame**. When timing is unavailable,
+   reanalyze the unchanged original. Keep the observation pending until verified.
 5. Inspect person/object counts, labels and scores. The display threshold changes
    only what is shown. Counts are per sampled frame, not unique objects or people.
 6. Select an observation to inspect its frame. **Send observations to Events**,
@@ -139,8 +142,14 @@ decode/inventory check before reporting `completed` coverage; a failed OpenCV re
 alone cannot establish EOF. Legacy results retain **recording coverage unverified**,
 and local-job completion is separate from the result's coverage state. See
 [recording coverage](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Recording-coverage) for partial/error outcomes and limits.
-Constant-frame-rate timing and browser seek behavior still need qualification for
-the intended codec. Unsupported/unmatched frames hide boxes. Ground-truth labels,
+New timed results use decoded presentation times for dwell, tracks and playback.
+For an old result with valid source times, the player can seek to the original
+sample even when the rule used a different time. This preserves the original
+decision. Reanalyze the original to recalculate dwell. Untimed files remain
+readable with approximate navigation. They supply no overlays or event stills.
+See the [timing contract and regression procedure](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Engineering-contracts#recording-timing).
+
+Qualify each codec and browser in its intended environment. Ground-truth labels,
 representative quality, live recording durability, operator acceptance and the
 100-camera target remain separate gates.
 

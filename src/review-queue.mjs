@@ -1,5 +1,5 @@
 import { csvCell } from './csv.mjs';
-import { createReviewRevision } from './data.mjs';
+import { createReviewRevision, reviewEvidenceIdentity } from './data.mjs';
 
 // Older saved events keep clip time only in their "Clip +12.3s" label.
 export function eventSeconds(e) {
@@ -51,9 +51,12 @@ export function nextPending(list, id, step = 1) {
 }
 
 export function queueCSV(events) {
-  const rows = [['event_id', 'status', 'source', 'clip_seconds', 'label', 'rule', 'model_score', 'mode', 'source_sha256', 'model_sha256', 'reviewed_at', 'review_note', 'analysis_state', 'live_session', 'captured_at']];
+  const rows = [['event_id', 'status', 'source', 'clip_seconds', 'label', 'rule', 'model_score', 'mode', 'source_sha256', 'model_sha256', 'reviewed_at', 'review_note', 'decision_clock', 'frame_index', 'source_seconds', 'replayed_review_sha256', 'analysis_state', 'live_session', 'captured_at']];
   for (const e of events) rows.push([e.id, e.status, eventSource(e), eventSeconds(e) ?? '', e.label, e.rule, e.score, e.mode,
-    eventRecording(e), e.provenance?.model_sha256 || '', e.reviewedAt || '', e.note || '', e.provenance?.state || '',
+    eventRecording(e), e.provenance?.model_sha256 || '', e.reviewedAt || '', e.note || '',
+    e.mode === 'offline-model' ? e.decisionClock ?? 'legacy-nominal' : '',
+    e.presentationFrame ?? e.frameIndex, e.presentationSeconds ?? (e.decisionClock === 'source-pts-v1' ? e.seconds : ''),
+    e.replayReviewSha, e.provenance?.state || '',
     e.provenance?.session || '', e.provenance?.captured_at || '']);
   return rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
@@ -76,8 +79,7 @@ export function restorePending(events, {previous, events: applied, at}) {
   // tab can save and restore unchanged events while this Undo remains available.
   return events.map(e => {
     const decision = decisions.get(e.id);
-    const sameEvidence = decision && ['id', 'sourceId', 'mode', 'camera', 'cameraName', 'title', 'label', 'time', 'seconds', 'score', 'rule'].every(key => e[key] === decision[key]) &&
-      ['source_sha256', 'model_sha256', 'state', 'session', 'captured_at'].every(key => e.provenance?.[key] === decision.provenance?.[key]);
+    const sameEvidence = decision && reviewEvidenceIdentity(e) === reviewEvidenceIdentity(decision);
     // Field checks also protect edits by older clients that preserve unknown tokens.
     return byId.has(e.id) && sameEvidence && typeof decision.reviewRevision === 'string' && e.reviewRevision === decision.reviewRevision &&
       e.status === 'dismissed' && e.reviewedAt === at && e.note === decision.note ? byId.get(e.id) : e;

@@ -16,7 +16,12 @@
 
 Open results with their exact original recording. Recognition verifies the source
 bytes before attaching overlays. Read complete/partial coverage and the sampled
-frame position. A box or score is an observation to investigate, not a verdict.
+frame position. Wait for confirmation of the displayed frame as well. A
+missing still can mean that the browser could not confirm the frame, the
+analysis lacks source times or browser storage failed. Open the original in
+Recognition to retry. A legacy rule time and the source picture time can differ.
+Keep decisions pending when the evidence is ambiguous. See the
+[recording review steps](recording-recognition.md#review-what-the-detector-observed).
 
 For a recording observation already in Events, **Open in Recognition** reveals
 **Open saved results** and focuses the next source-review step. Its camera, clip

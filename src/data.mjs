@@ -65,10 +65,40 @@ export function validateRule(r) {
     return "Keep the entire zone inside the image.";
   return "";
 }
+const decisionClocks = ['source-pts-v1', 'nominal-unverified-v1'];
+const frameNumber = n => Number.isSafeInteger(n) && n >= 0 && n < 100000;
+const digest = s => typeof s === 'string' && /^[a-f0-9]{64}$/.test(s);
+const frameLabel = (clock, index, seconds) =>
+  `${clock === 'source-pts-v1' ? 'Clip' : 'Estimated'} +${seconds.toFixed(6)}s · frame ${index}`;
+
+// Old receipts have neither field. A direct receipt can bind its decision to
+// a frame without carrying the review bundle's independent presentation data.
+function validReviewTiming(e) {
+  if (e.replayReviewSha !== undefined &&
+      (!digest(e.replayReviewSha) || e.decisionClock !== 'source-pts-v1')) return false;
+  if (e.decisionClock !== undefined || e.frameIndex !== undefined) {
+    if (e.mode !== 'offline-model' || !decisionClocks.includes(e.decisionClock) ||
+        !frameNumber(e.frameIndex) || !Number.isFinite(e.seconds) ||
+        e.time !== frameLabel(e.decisionClock, e.frameIndex, e.seconds)) return false;
+  }
+  if (e.presentationFrame === undefined && e.presentationSeconds === undefined) return true;
+  return e.mode === 'offline-model' && frameNumber(e.presentationFrame) &&
+    Number.isFinite(e.seconds) && Number.isFinite(e.presentationSeconds) && e.presentationSeconds >= 0 &&
+    (e.presentationFrame === 0) === (e.presentationSeconds === 0) &&
+    (e.decisionClock === undefined || (e.decisionClock === 'source-pts-v1' &&
+      e.presentationFrame === e.frameIndex && Math.abs(e.presentationSeconds - e.seconds) <= 1e-6));
+}
+
 export function parseReceipt(v) {
   if (
     v?.schema !== "intelligent-dvr.receipt.v1" ||
     v.mode !== "offline-model" ||
+    (v.decision_replay !== undefined && (v.decision_clock !== 'source-pts-v1' ||
+      v.decision_replay?.detector_rerun !== false || !digest(v.decision_replay.review_sha256) ||
+      Object.keys(v.decision_replay).length !== 2)) ||
+    (v.decision_clock !== undefined && (!decisionClocks.includes(v.decision_clock) ||
+      !Number.isInteger(v.frames_read) || v.frames_read < 1 || v.frames_read > 100000 ||
+      !Number.isInteger(v.stride) || v.stride < 1 || v.stride > 120)) ||
     !Array.isArray(v.events) ||
     v.events.length > 1000 ||
     !["partial", "completed"].includes(v.state) ||
@@ -98,6 +128,8 @@ export function parseReceipt(v) {
       e.score > 1 ||
       !Number.isFinite(e.seconds) ||
       e.seconds < 0 ||
+      (v.decision_clock !== undefined && (!frameNumber(e.frame_index) ||
+        e.frame_index >= v.frames_read || e.frame_index % v.stride !== 0)) ||
       typeof e.rule !== "string" ||
       e.rule.length > 200
     )
@@ -106,11 +138,15 @@ export function parseReceipt(v) {
     return {
       id: `import-${e.id}`,
       sourceId: e.id,
+      ...(v.decision_replay ? {replayReviewSha:v.decision_replay.review_sha256} : {}),
       camera: null,
       cameraName: e.camera,
       title: `${e.label} observed in zone`,
       label: e.label,
-      time: `Clip +${e.seconds.toFixed(1)}s`,
+      ...(v.decision_clock === undefined ? {time:`Clip +${e.seconds.toFixed(1)}s`} : {
+        time:frameLabel(v.decision_clock, e.frame_index, e.seconds),
+        decisionClock:v.decision_clock, frameIndex:e.frame_index,
+      }),
       seconds: e.seconds,
       score: e.score,
       rule: e.rule,
@@ -157,6 +193,7 @@ export function restoreSnapshot(key, value, fallback) {
             (e.mode === "sample" && e.provenance != null) ||
             (e.cameraName !== undefined && typeof e.cameraName !== "string") ||
             (e.seconds !== undefined && (!Number.isFinite(e.seconds) || e.seconds < 0)) ||
+            !validReviewTiming(e) ||
             !Number.isFinite(e.score) ||
             e.score < 0 ||
             e.score > 1 ||
@@ -210,7 +247,8 @@ export function createReviewRevision() {
 // Bind note drafts to their evidence, never an observation ID alone.
 export function reviewEvidenceIdentity(event) {
   if (!event) return null;
-  return JSON.stringify(['id', 'sourceId', 'mode', 'camera', 'cameraName', 'title', 'label', 'time', 'seconds', 'score', 'rule']
+  return JSON.stringify(['id', 'sourceId', 'mode', 'camera', 'cameraName', 'title', 'label', 'time', 'seconds', 'score', 'rule',
+    'decisionClock', 'frameIndex', 'presentationFrame', 'presentationSeconds', 'replayReviewSha']
     .map(key => event[key]).concat(['source_sha256', 'model_sha256', 'state', 'session', 'captured_at'].map(key => event.provenance?.[key])));
 }
 

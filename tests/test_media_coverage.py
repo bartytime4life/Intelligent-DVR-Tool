@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from edge.media_coverage import CoverageError, MESSAGES, unchecked, validate, verify
-from edge.evaluation import digest, evaluate
+from edge.evaluation import digest, evaluate, validate_clock
 from evaluation_fixtures import make_fixture, write_json
 
 AVAILABLE = all(importlib.util.find_spec(x) for x in ('av','cv2','numpy','onnx'))
@@ -215,6 +215,13 @@ class NativeCoverageTest(unittest.TestCase):
         r=json.loads((self.root/'receipt.json').read_text())
         self.assertEqual(r['state'],'partial');self.assertEqual(r['media_coverage']['termination'],'frame-limit')
         self.assertEqual(r['media_coverage']['validated_frames'],0)
+        trace = json.loads((self.root/'trace.json').read_text())
+        self.assertEqual(r['decision_clock'], 'nominal-unverified-v1')
+        self.assertNotIn('source_timing', trace)
+        validate_clock(trace, r)
+        trace['frames'][0]['source_seconds'] = 0
+        with self.assertRaisesRegex(ValueError, 'Invalid nominal sample'):
+            validate_clock(trace, r)
 
     def test_service_surfaces_known_failure_without_paths_and_allows_retry(self):
         from edge.local_service import Jobs,load_catalog,JobError

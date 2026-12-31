@@ -172,7 +172,11 @@ and stale/unknown review references fail evaluation. Inputs are bounded JSON
 metadata (manifest/reviews 8 MiB each, labels 64 KiB, trace 32 MiB).
 
 Trace frames retain normalized `[left,top,width,height]` boxes, exact model
-labels, scores, frame index/index-derived time and inference/decode milliseconds.
+labels, scores, frame index, decision time and inference/decode milliseconds.
+[Timed analyses](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Engineering-contracts#recording-timing) bind events to an
+explicit source frame and use its decoded timestamp in review intervals.
+Historical traces retain index-derived rule time. Continue to use independently
+checked CFR annotations for the existing benchmark manifest.
 Trace provenance includes source/model/label hashes, original rule-file hash,
 canonical rule configuration hash, rule-engine hash, runtime versions, CPU
 backend and thread count. Events are replayed with the existing rule engine;

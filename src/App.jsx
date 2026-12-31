@@ -1402,11 +1402,16 @@ function WorkspaceApp({thumbnailRetention}) {
                 <h3>{modal.event.mode === 'sample' ? 'Legacy sample observation' : modal.event.mode === 'live-model' ? 'Live AI observation · still only' : 'Original footage stays local'}</h3>
                 <p>{modal.event.mode === 'sample' ? 'This retained sample has no real camera evidence. Your previous decision and notes are preserved.'
                   : modal.event.mode === 'live-model' ? 'Live AI saw this on the camera preview. Only the analyzed still above is kept in this browser; no recording exists. Check the scene or your recorder before confirming.'
-                  : `Open the source recording at ${modal.event.time} in Recognition to verify this observation.`}</p>
+                  : `Open the matching recording in Recognition to check the displayed picture.`}</p>
+                {modal.event.mode === 'offline-model' && <p>{modal.event.presentationFrame !== undefined
+                  ? `Source frame ${modal.event.presentationFrame} · +${modal.event.presentationSeconds.toFixed(6)}s`
+                  : 'Source frame unconfirmed.'} {modal.event.decisionClock !== 'source-pts-v1' && 'The original rule used estimated time.'}
+                  {modal.event.replayReviewSha && ' Replayed saved detections.'}</p>}
                 {modal.event.provenance?.source_sha256 && <button className="button" onClick={() => {
                   const e = modal.event;
                   if (!setTab("Recognition", {focus:false})) return;
-                  setEvidence({ sourceId: e.sourceId, sha: e.provenance.source_sha256, model: e.provenance.model_sha256, time: e.time, camera: e.cameraName || cameraOf(e)?.name || '', nonce: Date.now() });
+                  setEvidence({ sourceId: e.sourceId, seconds:e.seconds, frameIndex:e.frameIndex, decisionClock:e.decisionClock,
+                    presentationFrame:e.presentationFrame, presentationSeconds:e.presentationSeconds, replayReviewSha:e.replayReviewSha, sha: e.provenance.source_sha256, model: e.provenance.model_sha256, time: e.time, camera: e.cameraName || cameraOf(e)?.name || '', nonce: Date.now() });
                   setModal(null);
                 }}>Open in Recognition<CaretRight size={15} /></button>}
               </div>

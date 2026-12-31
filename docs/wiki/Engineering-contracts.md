@@ -45,6 +45,70 @@ Worker-based hashing avoids holding the whole recording in one buffer; cancellat
 must stop an obsolete opening. The [service reference](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Local-analysis-service)
 describes the fallback and its measurement context.
 
+### Recording timing
+
+Within the v1 review envelope, `decision_clock` distinguishes three cases.
+The receipt and trace must agree.
+
+| Value | Rules and tracks | Playback and event stills |
+| --- | --- | --- |
+| `source-pts-v1` | Use presentation timestamps relative to the first decoded video frame | Require a complete aligned timeline and confirmation of the presented picture |
+| `nominal-unverified-v1` | Estimated index divided by metadata FPS | Approximate navigation only |
+| Absent in historical results | Preserve original index-based decisions | A validated historical PyAV sample timeline can supply targets. Otherwise withhold boxes and stills |
+
+[The analyzer](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/edge/analyze.py) stages bounded detection metadata before
+applying rules and tracking. The 100,000-detection ceiling includes receipt-only
+runs. An independent [decode pass](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/edge/media_coverage.py) checks alignment,
+records the first PTS and rational time base, and derives sample starts and ends.
+For each sample, subtract `source_start_pts` from `source_pts` before multiplying
+by the time base. The exclusive end is the next **decoded** frame start, even
+when the analyzer skips frames. The final frame requires a usable duration.
+A partial frame cap skips this check. The 1,000-event cap now applies during
+decision replay, so inference can finish before the result is limited to the
+processed prefix. A capped prefix cannot authorize overlays.
+
+New events bind directly to a zero-based frame index. The clock version and
+index contribute to event identity. JSON and CSV exports keep issued rule time
+and source time distinct. A full-file match identifies bytes only. In
+[playback and capture](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/src/presented-frame.mjs) the player aims inside
+the frame and waits for both seek completion and a matching compositor time.
+The tolerance is at most five microseconds and never more than one quarter of
+a known frame interval. A callback for an earlier seek cannot restore old boxes.
+A timeout, missing browser support or manual playback leaves boxes hidden.
+These checks cannot authenticate unsigned metadata or infer camera wall time.
+
+### Reproduce the timing checks
+
+Run with the pinned qualification dependencies and the repository browser test
+environment. The native test uses a generated model and synthetic clips. The
+browser tests use generated colored frames, including a variable-rate final frame.
+
+```sh
+python -m unittest discover -s tests -p "test_training_timing.py"
+python -m unittest discover -s tests -p "test_replay_source_clock.py"
+node --test tests/recognition.test.mjs tests/recognition-report.test.mjs tests/local-images.test.mjs
+npx playwright test --config=playwright.facility.config.mjs recognition.spec.mjs recognition-transfer.spec.mjs review-workflow.spec.mjs
+```
+
+To isolate clock changes from detector changes, use
+[the replay tool](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/scripts/replay-source-clock.py) with a validated legacy
+YOLOX-S review. Supply the SHA-256 of that review from a trusted manifest.
+The destination must be new. Keep all inputs and outputs on the approved host.
+
+```sh
+python scripts/replay-source-clock.py --video original.mp4 --review old-review.json --review-sha256 "$REVIEW_SHA256" --output new-replay.json
+```
+
+Replay uses the existing detections. A fresh model pass is a separate check.
+For the paired 360-frame regression, compare frames 30 through 330 in steps
+of 30 against independent decoded timestamps and pixels. Require all 22 within
+one millisecond, first one-second dwell at frames 30 and 60 respectively, no
+wrong overlays and a silent blank control. Check stills, queue reload, event
+reopening and exports against each original sample. Field acceptance stays on
+HOLD pending separate device qualification.
+
+### Kinescope attachment
+
 Kinescope attachment validation is deliberately narrower:
 
 | Field / boundary | Accepted behavior |
