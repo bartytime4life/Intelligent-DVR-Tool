@@ -9,8 +9,18 @@ export function observationImageKey(event) {
   const binding = event.mode === 'offline-model'
     ? ['observation-v3',event.decisionClock,event.frameIndex,event.presentationFrame,event.presentationSeconds,event.replayReviewSha]
     : ['observation-v2'];
+  return boundImageKey(event, binding);
+}
+function boundImageKey(event, binding) {
   return JSON.stringify([...binding, ...['id', 'mode', 'camera', 'cameraName', 'title', 'label', 'time', 'seconds', 'score', 'rule'].map(k => event[k] ?? null),
     ...['source_sha256', 'model_sha256', 'session', 'captured_at'].map(k => event.provenance?.[k] ?? null)]);
+}
+// Keep stills referenced by earlier releases, even after enriching an event
+// with presentation metadata. Only observationImageKey authorizes display.
+export function retainedImageKeys(event) {
+  const keys = [event.id, observationImageKey(event)];
+  if (event.mode === 'offline-model') keys.push(boundImageKey(event, ['observation-v2']));
+  return keys;
 }
 // A still written moments ago may belong to observations that are still being added to the queue.
 const GRACE_MS = 60_000;

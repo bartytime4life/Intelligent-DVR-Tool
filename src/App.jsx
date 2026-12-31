@@ -275,11 +275,12 @@ const StillVersion = React.createContext(0);
 function Still({ event, large = false, fallback = null }) {
   const id = observationImageKey(event);
   const version = React.useContext(StillVersion);
-  const [url, setUrl] = useState("");
+  const [image, setImage] = useState(null);
+  const url = image?.id === id && image.version === version ? image.url : "";
   useEffect(() => {
     let live = true, made = "";
-    setUrl("");
-    getImage("thumbnails", id).then((blob) => { if (live && blob) { made = URL.createObjectURL(blob); setUrl(made); } });
+    setImage(null);
+    getImage("thumbnails", id).then((blob) => { if (live && blob) { made = URL.createObjectURL(blob); setImage({id, version, url:made}); } });
     return () => { live = false; if (made) URL.revokeObjectURL(made); };
   }, [id, version]);
   return url ? <img className={`event-still${large ? " large" : ""}`} src={url} alt={event.mode === 'live-model' ? 'Analyzed live frame for this observation' : 'Still from the source-matched recording at this observation'} /> : fallback;

@@ -1,5 +1,5 @@
 import { restoreSnapshot } from './data.mjs';
-import { observationImageKey, pruneImages } from './local-images.mjs';
+import { retainedImageKeys, pruneImages } from './local-images.mjs';
 import { MAX_WORKSPACE_BACKUPS, workspaceBackupKey } from './workspace-save.mjs';
 import { unreadableKey } from './workspace-state.mjs';
 
@@ -76,7 +76,7 @@ export function createThumbnailRetention({ storage, locks = globalThis.navigator
                 if (!saved || closed) return false;
                 let persisted;
                 try { persisted = storedReferences(storage); } catch { return false; }
-                const keep = new Set(persisted.flatMap(event => [event.id, observationImageKey(event)]));
+                const keep = new Set(persisted.flatMap(retainedImageKeys));
                 let localReferences, localKeys = new Set();
                 // Local edits can arrive while IndexedDB's cursor is running.
                 // Re-read their references for each deletion, not only at start.
@@ -85,7 +85,7 @@ export function createThumbnailRetention({ storage, locks = globalThis.navigator
                   try {
                     const current = getLocalReferences();
                     if (current !== localReferences) {
-                      localKeys = new Set(current.flatMap(event => [event.id, observationImageKey(event)]));
+                      localKeys = new Set(current.flatMap(retainedImageKeys));
                       localReferences = current;
                     }
                     return localKeys.has(key);
