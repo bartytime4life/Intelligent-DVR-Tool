@@ -18,6 +18,12 @@ References: [MOT16 format and annotation protocol](https://arxiv.org/html/1603.0
 
 Start from the [evaluation manifest](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Offline-evaluation) for an analyzed constant-rate recording. Use exactly one clip, `classes: ["person"]` and an empty clip `frames` array. Keep all source/model/approval bindings. The trace must be completed and contain sampled-frame dimensions matching the annotation coordinate space.
 
+Verify constant frame rate independently before importing. The importer and evaluator
+both [check the recording clock](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Tracking-evaluation#check-the-recording-clock).
+Decoded samples that contradict the declared cadence by more than 1 ms stop import.
+The import record's `cadence_status` distinguishes consistent sampled timestamps
+from unverified nominal decisions. Neither establishes full recording cadence.
+
 Create a plan with the exact template and annotation hashes. This example is a template, not permission or a runnable evidence record:
 
 ```json

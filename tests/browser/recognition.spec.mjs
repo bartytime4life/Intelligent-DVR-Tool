@@ -58,6 +58,34 @@ test('recognition rejects mixed provenance and displays partial coverage on a na
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
 
+test('Recognition provenance distinguishes decision clocks even when both reviews have source timestamps', async ({page}) => {
+  await page.goto('/#recognition');
+  await page.getByRole('button',{name:/^Open saved results/}).click();
+  const input = page.getByLabel('Open recognition results');
+  const panel = page.locator('.recognition-provenance');
+  const legacy = withSourceTimes(recognitionFixture());
+  await input.setInputFiles(upload(legacy));
+  await panel.getByText('Provenance and limits').click();
+  await expect(panel.getByText(/estimated decision times from the nominal frame rate/)).toBeVisible();
+  await expect(panel).not.toContainText('used source frame timestamps');
+
+  // Frame five is at .7 seconds in the recording and .5 seconds at nominal FPS.
+  const timed = structuredClone(legacy);
+  const {trace} = timed;
+  for (const part of [timed.receipt, trace]) {
+    part.decision_clock = 'source-pts-v1';
+    part.events[0].frame_index = 0;
+  }
+  trace.source_time_base = [1, 1000];
+  trace.source_start_pts = 0;
+  Object.assign(trace.frames[0], {source_pts:0, source_end_seconds:.1});
+  Object.assign(trace.frames[1], {source_pts:700, source_end_seconds:.8, seconds:.7});
+  await input.setInputFiles(upload(timed));
+  await expect(panel.getByText(/used source frame timestamps for rule decisions/)).toBeVisible();
+  await expect(panel).toContainText('Recording metadata lists 10.000 FPS');
+  await expect(panel).not.toContainText(/constant frame rate|estimated decision times/i);
+});
+
 test('matching synthetic recording enables boxes only at paused analyzed samples', async ({page}) => {
   await page.goto('/#recognition');
   await page.getByRole('button',{name:/^Open saved results/}).click();
