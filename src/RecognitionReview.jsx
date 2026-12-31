@@ -115,7 +115,9 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
     transfer.current.cancel();
     const ticket = generation.current, sourceTicket = ++sourceGeneration.current;
     video.current?.pause();
-    confirmation.current?.abort(); setMedia({}); setSource(null);
+    // A rejected replacement must not discard the previously matched Blob.
+    // Clear its overlays now and require fresh confirmation before reuse.
+    confirmation.current?.abort(); setMedia({});
     setError(''); setStatus('Verifying recording fingerprint…');
     try {
       await matchRecording(file, run.receipt.source_sha256);
