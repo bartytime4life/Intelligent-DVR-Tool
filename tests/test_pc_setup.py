@@ -460,7 +460,8 @@ class PcSetupTest(unittest.TestCase):
     def test_package_allowlist_excludes_private_data_and_is_reproducible(self):
         self.package_inputs()
         for name in ('local-feeds.json', '.env', 'edge/models/private.onnx', 'recordings/private.mp4',
-                     'edge/private.json', 'edge/labels/private.json'):
+                     'edge/private.json', 'edge/labels/private.json',
+                     'edge/_vendor/trackeval/metrics/private.py'):
             self.write(name, b'private')
         first = builder.build(self.root/'first.zip', 'b'*40, self.root)
         second = builder.build(self.root/'second.zip', 'b'*40, self.root)
@@ -468,11 +469,44 @@ class PcSetupTest(unittest.TestCase):
         with zipfile.ZipFile(self.root/'first.zip') as archive:
             names = archive.namelist()
             self.assertIn('Intelligent-DVR-PC/START-HERE.md', names)
+            manifest = json.loads(archive.read('Intelligent-DVR-PC/pc-kit.json'))
             self.assertIn('Intelligent-DVR-PC/docs/oem-field-acceptance.md', names)
             self.assertIn('Intelligent-DVR-PC/Start-Training-Windows.cmd', names)
             self.assertEqual(archive.getinfo('Intelligent-DVR-PC/Start-Training-Linux.sh').external_attr >> 16, 0o100755)
             self.assertFalse(any('private' in name or name.endswith('/local-feeds.json') for name in names))
         with self.assertRaises(FileExistsError): builder.build(self.root/'first.zip', 'b'*40, self.root)
+
+    def test_extracted_tracking_package_matches_pins_and_rejects_damage(self):
+        self.package_inputs()
+        prefix = 'edge/_vendor/trackeval/'
+        source = builder.ROOT / prefix
+        pins = json.loads((source / 'upstream.json').read_text(encoding='utf-8'))
+        expected = {prefix + name: digest for name, digest in pins['adapted_sha256'].items()}
+        expected[prefix + 'LICENSE'] = pins['upstream_sha256']['LICENSE']
+        for entry in ('edge/_vendor/__init__.py', prefix + 'README.md', prefix + 'upstream.json'):
+            expected[entry] = pc.digest(builder.ROOT / entry)
+        self.assertEqual(len(expected), 13)
+        builder.build(self.root / 'tracking.zip', 'b' * 40, self.root)
+        with zipfile.ZipFile(self.root / 'tracking.zip') as archive:
+            archive.extractall(self.root / 'extracted')
+        extracted = self.root / 'extracted/Intelligent-DVR-PC'
+        files = json.loads((extracted / 'pc-kit.json').read_text())['files']
+        self.assertEqual({k: v for k, v in files.items() if k.startswith('edge/_vendor/')}, expected)
+        self.assertEqual(pc.verify_kit(extracted), 'b' * 40)
+        target = extracted / prefix / 'metrics/hota.py'
+        original = target.read_bytes()
+        target.unlink()
+        with self.assertRaises(pc.SetupError):
+            pc.verify_kit(extracted)
+        target.write_bytes(original + b'\n# modified\n')
+        with self.assertRaises(pc.SetupError):
+            pc.verify_kit(extracted)
+        target.write_bytes(original)
+        self.assertEqual(pc.verify_kit(extracted), 'b' * 40)
+        (self.root / prefix / 'LICENSE').unlink()
+        with self.assertRaisesRegex(ValueError, 'missing package input'):
+            builder.build(self.root / 'incomplete.zip', 'b' * 40, self.root)
+        self.assertFalse((self.root / 'incomplete.zip').exists())
 
     def test_extracted_kit_validates_pinned_model_without_source_checkout(self):
         source = Path(__file__).resolve().parents[1]

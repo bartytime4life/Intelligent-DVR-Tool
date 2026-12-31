@@ -1,4 +1,4 @@
-"""CI: extract the actual kit, install twice, check, launch and stop without any device."""
+"""CI: test two clean installs, settings retention, tracking and loopback recovery."""
 import argparse
 import http.client
 import json
@@ -16,11 +16,23 @@ import zipfile
 def main(archive, evidence):
     evidence = Path(evidence).resolve()
     evidence.mkdir(parents=True, exist_ok=True)
+    # Stage the pinned wheels once. Both new environments install without an index.
+    with tempfile.TemporaryDirectory(prefix='dvr-wheels-') as wheels:
+        requirements = Path(__file__).resolve().parents[1] / 'edge/requirements-qualification.txt'
+        subprocess.run([sys.executable, '-m', 'pip', 'download', '--only-binary=:all:',
+                        '--require-hashes', '-r', requirements, '--dest', wheels],
+                       check=True, timeout=240)
+        for attempt in (1, 2):
+            install(archive, evidence, Path(wheels), attempt)
+
+
+def install(archive, evidence, wheels, attempt):
     with tempfile.TemporaryDirectory(prefix='DVR PC install with spaces ') as directory:
         with zipfile.ZipFile(archive) as bundle:
             bundle.extractall(directory)
         root = Path(directory) / 'Intelligent-DVR-PC'
-        env = {**os.environ, 'DVR_NONINTERACTIVE':'1', 'DVR_PYTHON':sys.executable}
+        env = {**os.environ, 'DVR_NONINTERACTIVE':'1', 'DVR_PYTHON':sys.executable,
+               'PIP_NO_INDEX':'1', 'PIP_FIND_LINKS':wheels.resolve().as_uri()}
         for key in ('DVR_FEEDS_CONFIG', 'DVR_RECORDINGS', 'DVR_ANALYSIS_CONFIG', 'DVR_PORT', 'DVR_STATE_DIR', 'DVR_GEO_LOCAL'):
             env.pop(key, None)
         is_windows = sys.platform == 'win32'
@@ -46,6 +58,14 @@ def main(archive, evidence):
             sock.bind(('127.0.0.1',0)); port=sock.getsockname()[1]
         run('check', '--port', str(port), success=False)
         run('install')
+        interpreter = root / '.venv' / ('Scripts/python.exe' if is_windows else 'bin/python')
+        tracking = Path(__file__).resolve().with_name('smoke-pc-tracking.py')
+        subprocess.run([interpreter, '-I', '-B', tracking, '--installation', root,
+                        '--output', evidence / f'tracking-{attempt}.json'],
+                       cwd=directory, env=env, check=True, timeout=120)
+        if attempt == 1:
+            run('check', '--port', str(port))
+            return
         if not (root/'local-feeds.json').exists():
             raise RuntimeError('Installer did not create the empty source catalog')
         settings = {'sources':[{'id':'configured-only', 'name':'CI configured but never connected',
@@ -110,7 +130,8 @@ def main(archive, evidence):
         run('check','--port',str(port))
         summary={'schema':'intelligent-dvr.pc-install-smoke.v1',
                  'source_commit':json.loads((root/'pc-kit.json').read_text())['source_commit'],
-                 'platform':sys.platform, 'fresh_install':'passed','reinstall_preserved_settings':'passed',
+                 'platform':sys.platform, 'fresh_install':'passed','clean_tracking_installs':2,
+                 'tracking_evaluation':'synthetic_passed','reinstall_preserved_settings':'passed',
                  'readiness':'passed','installed_http_service':'passed','shutdown_port_recovery':'passed',
                  'physical_devices':'not_tested','camera_connections':0,'inference_jobs':0}
         (evidence/'summary.json').write_text(json.dumps(summary,indent=2)+'\n',encoding='utf-8')

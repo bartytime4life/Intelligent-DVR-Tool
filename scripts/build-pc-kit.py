@@ -27,6 +27,14 @@ MODEL_ASSETS = {
     'assets/pose_landmark_full-Di2o0fF3.tflite': 'e9a5c5cb17f736fafd4c2ec1da3b3d331d6edbe8a0d32395855aeb2cdfd64b9f',
 }
 FIXED = (
+    # Keep the adapted tracking evaluator and notices available in an extracted kit.
+    # Do not recursively collect unreviewed files from _vendor.
+    'edge/_vendor/__init__.py',
+    *(f'edge/_vendor/trackeval/{name}' for name in (
+        'LICENSE', 'README.md', 'upstream.json', '__init__.py', '_timing.py',
+        'assignment.py', 'utils.py', 'metrics/__init__.py', 'metrics/_base_metric.py',
+        'metrics/clear.py', 'metrics/hota.py', 'metrics/identity.py',
+    )),
     'docs/oem-backup.md', 'docs/oem-field-acceptance.md',
     'edge/requirements-live-cuda.txt', 'docs/live-gpu.md',
     'edge/requirements-qualification.txt', *PUBLIC_EXAMPLES,
