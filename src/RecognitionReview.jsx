@@ -83,6 +83,7 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
   }, [active]);
   const frame = run?.trace.frames[index];
   const target = run?.timeline?.[index];
+  const sourceClock = run?.receipt.decision_clock === 'source-pts-v1';
   const displayFrames = useMemo(() => run?.timeline
     ? run.trace.frames.map((f,i) => ({...f, seconds:run.timeline[i].seconds}))
     : run?.trace.frames, [run]);
@@ -334,7 +335,7 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
         <span>{source ? 'Result loaded · recording fingerprint matched' : 'Recording not matched'}</span>
       </div>
       {run.receipt.decision_replay && <p className="hint">Replayed saved detections. Rules and tracks were recalculated without running the detector again.</p>}
-      {run.receipt.decision_clock !== 'source-pts-v1' && <p className="hint">{run.timeline
+      {!sourceClock && <p className="hint">{run.timeline
         ? 'Legacy analysis. The player uses source times. Original rules and track durations used estimated times. Reanalyze to correct dwell decisions.'
         : 'Estimated timing. Decisions remain available for review. Unverified frames cannot supply detection boxes or stills.'}</p>}
       {local && <section className="recognition-people" aria-label="Enrolled people">
@@ -437,7 +438,10 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
         <p>Source SHA-256: <code>{run.receipt.source_sha256}</code></p>
         <p>Model SHA-256: <code>{run.receipt.model_sha256}</code></p>
         <p>{coverageLabel(run.receipt)}. Inventory checks do not authenticate the recording or establish continuous camera visibility.</p>
-        <p>Profile: {run.receipt.inference_profile}. Timing assumes constant frame rate ({run.receipt.fps_metadata.toFixed(3)} FPS).</p>
+        <p>Profile: {run.receipt.inference_profile}. Recording metadata lists {run.receipt.fps_metadata.toFixed(3)} FPS.</p>
+        <p>{sourceClock
+          ? 'This analysis used source frame timestamps for rule decisions and track durations.'
+          : 'This analysis estimated decision times from the nominal frame rate. Dwell times may be inaccurate.'}</p>
         <p>A matching recording fingerprint proves file correspondence, not authenticity or recognition accuracy. These results are unsigned. Track numbers are short-lived continuity estimates within this recording, not identities. No live camera, identity tracking, learned scene interpretation or 100-camera acceptance is established.</p>
         {run.tracking && <p>Tracker: {run.tracking.method} · {run.tracking.tracks.length} tracks{run.tracking.tracks_dropped ? ` · ${run.tracking.tracks_dropped} not retained` : ''}.</p>}
       </details>
