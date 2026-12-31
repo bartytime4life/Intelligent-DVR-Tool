@@ -97,6 +97,17 @@ class MotImportTest(unittest.TestCase):
                 self.timed_sequence([0, 1000, middle, 3000, last, 5000])
                 self.assert_timing_rejected('contradict constant-rate')
 
+    def test_regular_sample_starts_cannot_hide_irregular_decoded_boundaries(self):
+        # At stride 2 every sampled start is exactly 200 ms apart. The first
+        # sequence alternates 50/150 ms frames. Only the last extent differs
+        # in the second. Both still have a valid source clock for detection.
+        for ticks in ([0, 500, 2000, 2500, 4000, 4500, 6000],
+                      [0, 1000, 2000, 3000, 4000, 5000, 6100]):
+            with self.subTest(ticks=ticks):
+                self.timed_sequence(ticks)
+                self.assertEqual(evaluate(self.root/'manifest.json')['frames_annotated'], 3)
+                self.assert_timing_rejected('contradict constant-rate')
+
     def test_missing_duplicate_regressing_or_insufficient_pts_rejected(self):
         self.timed_sequence([0, 1000])
         self.assert_timing_rejected('single PTS sample')

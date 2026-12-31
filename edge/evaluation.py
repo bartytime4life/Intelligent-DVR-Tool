@@ -274,20 +274,42 @@ def check_tracking_cadence(trace):
     require(trace.get('source_timing') == 'pyav-relative-pts-v1', 'Unknown tracking source timing')
     require(len(frames) >= 2, 'Cannot check tracking cadence with a single PTS sample')
     fps = trace['fps_metadata']
-    interval = trace['stride'] / fps
-    previous = None
-    for frame in frames:
-        seconds = number(frame.get('source_seconds'), 'tracking source timestamp')
-        expected = frame['frame_index'] / fps
-        # Allow roundoff at the inclusive 1 ms boundary. Check both adjacent
-        # gaps and accumulated drift from the first frame.
-        tolerance = .001 + math.ulp(seconds) + math.ulp(expected)
-        require((seconds == 0 if previous is None else
-                 seconds > previous and abs(seconds - previous - interval) <= tolerance)
-                and abs(seconds - expected) <= tolerance,
+    stride = trace['stride']
+
+    def check_span(start, end, count, index):
+        expected = count / fps
+        # Preserve the inclusive 1 ms boundary after subtraction and division.
+        tolerance = .001 + math.ulp(start) + math.ulp(end) + math.ulp(expected)
+        require(end > start and abs((end - start) - expected) <= tolerance,
                 'Sample timestamps contradict constant-rate tracking at frame '
-                f'{frame["frame_index"]}. VFR scoring is unsupported.')
+                f'{index}. VFR scoring is unsupported.')
+
+    previous = None
+    previous_end = None
+    for frame in frames:
+        index = frame['frame_index']
+        seconds = number(frame.get('source_seconds'), 'tracking source timestamp')
+        if previous is None:
+            require(seconds == 0, 'Tracking source timestamps must start at zero')
+        else:
+            check_span(0, seconds, index, index)
+            check_span(previous, seconds, stride, index)
+            if previous_end is not None and stride > 1:
+                check_span(previous_end, seconds, stride - 1, index)
+        if timed:
+            # The retained end is the next decoded boundary, even at sparse
+            # strides where regular sample starts can hide varying durations.
+            previous_end = frame['source_end_seconds']
+            check_span(seconds, previous_end, 1, index)
+            check_span(0, previous_end, index + 1, index)
         previous = seconds
+    if timed:
+        count = trace['frames_read']
+        extent = trace['media_coverage']['decoded_duration_seconds']
+        check_span(0, extent, count, count - 1)
+        remaining = count - frames[-1]['frame_index'] - 1
+        if remaining:
+            check_span(previous_end, extent, remaining, count - 1)
     return 'sampled-pts-consistent' if timed else 'nominal-unverified'
 
 

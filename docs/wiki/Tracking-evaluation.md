@@ -123,7 +123,11 @@ Both MOT import and direct tracking evaluation check the constant-rate declarati
 When decoded sample times are present, they require at least two complete, strictly
 increasing samples starting at zero. Each sampled time must agree with
 `frame_index / fps` within 1 ms, and each adjacent gap must agree with
-`stride / fps` within 1 ms. This tolerance applies to the timing check only.
+`stride / fps` within 1 ms. Source-timed traces also retain the next decoded
+boundary for each sample and the total decoded duration. The check compares
+these times and the known gaps between boundaries against the same tolerance.
+Regular sample starts alone can hide alternating short and long frames.
+This tolerance applies to the timing check only.
 Annotation seconds must still match the trace exactly. A contradiction stops
 tracking evaluation. Preserve the original files and check the recording's time
 base independently. Variable-rate tracking evaluation remains unsupported.
