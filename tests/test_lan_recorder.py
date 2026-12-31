@@ -1,4 +1,5 @@
 """Synthetic recording/analysis plumbing and fault injection, never camera acceptance."""
+import errno
 import hashlib
 import io
 import json
@@ -14,6 +15,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from edge.evaluation import read_json_snapshot
 from edge.lan_recorder import Recorder, Store, DEFAULTS, validate_config
 from edge.local_service import Jobs, JobError, load_catalog
 from edge.local_feeds import FeedError, load_sources
@@ -155,6 +157,26 @@ class RecorderTest(unittest.TestCase):
         self.assertFalse(rec.active); self.assertTrue(self.calls[-1][2].killed)
         self.assertFalse(any(r['state']=='completed' for r in rec.rows))
 
+    def test_disk_full_during_marker_write_discards_finalized_video(self):
+        rec = self.make(); self.start(rec)
+        directory = rec.store.path / rec.capture['id']
+        dump = json.dump
+        def fail_marker(value, stream, **kwargs):
+            if Path(stream.name).name == 'complete.tmp':
+                stream.write('{"frames":')
+                raise OSError(errno.ENOSPC, 'disk full')
+            return dump(value, stream, **kwargs)
+        with patch('edge.segment_worker.json.dump', side_effect=fail_marker), self.assertRaises(OSError) as raised:
+            synthetic_segment(directory)
+        self.assertEqual(raised.exception.errno, errno.ENOSPC)
+        self.assertTrue((directory / 'source.webm').is_file())
+        self.assertTrue((directory / 'complete.tmp').is_file())
+        self.assertFalse((directory / 'complete.json').exists())
+        self.calls[-1][2].returncode = 1; rec.tick()
+        self.assertEqual(rec.state, 'reconnecting')
+        self.assertEqual((rec.counters['recorded'], rec.counters['dropped']), (0, 1))
+        self.assertFalse(directory.exists()); self.assertIsNone(self.jobs.job)
+
     def test_corrupt_completed_recording_never_reaches_analysis(self):
         rec = self.make(); self.start(rec)
         directory = rec.store.path / rec.capture['id']; synthetic_segment(directory)
@@ -162,6 +184,154 @@ class RecorderTest(unittest.TestCase):
         self.calls[-1][2].returncode = 0; rec.tick()
         self.assertIsNone(self.jobs.job); self.assertEqual(rec.error, 'SEGMENT_INVALID')
         self.assertEqual(rec.counters['dropped'], 1)
+
+    def test_invalid_receive_time_discards_segment_and_next_capture_recovers(self):
+        rec = self.make(); self.start(rec)
+        directory = rec.store.path / rec.capture['id']
+        synthetic_segment(directory)
+        path = directory / 'complete.json'
+        marker = json.loads(path.read_text())
+        offsets = marker['receive_offsets_seconds']
+        offsets[1] = offsets[0]
+        atomic_json(path, marker)
+        self.calls[-1][2].returncode = 0; rec.tick()
+        self.assertEqual((rec.state, rec.error), ('reconnecting', 'SEGMENT_INVALID'))
+        self.assertFalse(directory.exists()); self.assertIsNone(self.jobs.job)
+        self.assertEqual([rec.counters[k] for k in ('recorded', 'dropped', 'interrupted')], [0, 1, 1])
+        self.now += 2; rec.tick(); self.complete(rec); self.finish_analysis(rec)
+        self.assertEqual((rec.counters['recorded'], rec.counters['analyzed']), (1, 1))
+
+    def test_invalid_completion_markers_never_enter_the_queue(self):
+        template = self.root / 'template'; template.mkdir()
+        synthetic_segment(template)
+        valid = json.loads((template / 'complete.json').read_text())
+        offsets = valid['receive_offsets_seconds']
+        cases = {
+            'truncated': None, 'non-object': [], 'missing': {**valid, 'receive_offsets_seconds': offsets[:-1]},
+            'fps': {**valid, 'fps': 25}, 'decoded': {**valid, 'decoded_frames': 1},
+            'negative skips': {**valid, 'missed_sample_slots': -1},
+            'invented skips': {**valid, 'missed_sample_slots': 1},
+            'end': {**valid, 'ended_at': valid['ended_at'] + .1},
+            'duration': {**valid, 'capture_wall_seconds': .2},
+        }
+        for name, value in [('null', None), ('boolean', False), ('negative', -1),
+                            ('regression', .05), ('same slot', .14)]:
+            cases[name] = {**valid, 'receive_offsets_seconds': [offsets[0], value, *offsets[2:]]}
+        rec = self.make(); self.start(rec)
+        for index, (name, marker) in enumerate(cases.items(), 1):
+            with self.subTest(case=name):
+                directory = rec.store.path / rec.capture['id']
+                shutil.copyfile(template / 'source.webm', directory / 'source.webm')
+                path = directory / 'complete.json'
+                if marker is None:
+                    path.write_bytes(b'{"frames":')
+                else:
+                    atomic_json(path, marker)
+                self.calls[-1][2].returncode = 0; rec._capture_tick()
+                self.assertEqual(rec.error, 'SEGMENT_INVALID')
+                self.assertEqual((rec.counters['recorded'], rec.counters['dropped']), (0, index))
+                self.assertFalse(directory.exists())
+                self.now = rec.retry_at; rec.tick()
+
+    def test_changed_completion_marker_during_acceptance_discards_segment(self):
+        rec = self.make(); self.start(rec)
+        directory = rec.store.path / rec.capture['id']
+        synthetic_segment(directory)
+        def replace_after_read(path, limit):
+            snapshot = read_json_snapshot(path, limit)
+            path.write_bytes(path.read_bytes() + b'\n')
+            return snapshot
+        self.calls[-1][2].returncode = 0
+        with patch('edge.lan_recorder.read_json_snapshot', side_effect=replace_after_read):
+            rec.tick()
+        self.assertEqual(rec.error, 'SEGMENT_INVALID')
+        self.assertFalse(directory.exists()); self.assertIsNone(self.jobs.job)
+        self.assertEqual(rec.counters['recorded'], 0)
+
+    def test_sampled_frame_indexes_match_reopened_vp8_and_receive_times(self):
+        import cv2
+        rec = self.make(); self.start(rec)
+        directory = rec.store.path / rec.capture['id']
+        # The last read ends the five-second window before decoded_frames increments.
+        times = [.02, .08, .12, .17, .31, .38, .43, .71, .78, .93, 1.17, 1.18, 4.92, 4.97, 5.0]
+        selected = [0, 2, 4, 6, 7, 9, 10, 12]  # First arrivals in slots 0, 1, 3, 4, 7, 9, 11, 49.
+        clock = [0.0]; cap = GeneratedCapture(clock)
+        def read():
+            index = cap.count; cap.count += 1
+            clock[0] = times[index]
+            # Four wide luminance bars encode 1..15 so an empty black frame never matches.
+            frame = cap.frame.copy()
+            for bit in range(4):
+                frame[:, bit*40:(bit+1)*40] = 240 if (index + 1) & (1 << bit) else 16
+            return True, frame
+        cap.read = read
+        record('unused-injected-source', directory, 5, capture_factory=lambda: cap,
+               clock=lambda: clock[0], wall=lambda: 1000 + clock[0])
+        self.calls[-1][2].returncode = 0; rec._capture_tick()
+        self.assertEqual(rec.rows[0]['state'], 'queued')
+        marker = json.loads((directory / 'complete.json').read_text())
+        self.assertEqual(cap.count, len(times))
+        self.assertEqual(marker['decoded_frames'], 14)
+        self.assertEqual(marker['decoded_frames'] - marker['frames'], 6)  # Same-slot arrivals.
+        self.assertEqual(marker['missed_sample_slots'], 42)  # Empty slots.
+        self.assertEqual(marker['frames'], len(selected))
+        self.assertEqual(marker['receive_offsets_seconds'], [times[i] for i in selected])
+
+        with patch.dict(os.environ, {'OPENCV_FFMPEG_CAPTURE_OPTIONS': 'protocol_whitelist;file'}):
+            video = cv2.VideoCapture(str(directory / 'source.webm'), cv2.CAP_FFMPEG)
+        try:
+            self.assertTrue(video.isOpened())
+            for expected in selected:
+                ok, frame = video.read()
+                self.assertTrue(ok)
+                # Ignore block edges and allow for lossy VP8 quantization.
+                code = 0
+                for bit in range(4):
+                    level = frame[24:96, bit*40+8:bit*40+32].mean()
+                    self.assertTrue(level < 64 or level > 192)
+                    if level > 192: code |= 1 << bit
+                self.assertEqual(code - 1, expected)
+            self.assertFalse(video.read()[0])
+        finally:
+            video.release()
+
+    def test_rounded_slot_boundaries_survive_recovery_with_shorter_segments(self):
+        self.config['segment_seconds'] = 6
+        rec = self.make(); self.start(rec)
+        directory = rec.store.path / rec.capture['id']
+        clock = [0.0]; cap = GeneratedCapture(clock)
+        # Two offsets round up into the next slot, followed by a long gap.
+        times = iter([.199999, .2999998, .4999998, 5.8, 6.001])
+        def read():
+            clock[0] = next(times)
+            return True, cap.frame.copy()
+        cap.read = read
+        record('unused-injected-source', directory, 6, capture_factory=lambda: cap,
+               clock=lambda: clock[0], wall=lambda: 1000 + clock[0])
+        self.calls[-1][2].returncode = 0; rec._capture_tick()
+        self.assertEqual(rec.rows[0]['state'], 'queued')
+        self.assertEqual(rec.rows[0]['missed_sample_slots'], 52)
+        rec.close(); self.config['segment_seconds'] = 5
+        recovered = self.make(); recovered.tick()
+        self.assertEqual(recovered.rows[0]['state'], 'queued')
+        self.assertFalse(recovered.active); self.assertEqual(len(self.calls), 1)
+
+    def test_recovery_checks_old_timing_even_if_the_journal_hash_matches(self):
+        rec = self.make(); self.start(rec)
+        directory = rec.store.path / rec.capture['id']
+        synthetic_segment(directory)
+        self.calls[-1][2].returncode = 0; rec._capture_tick(); rec.stop()
+        path = directory / 'complete.json'
+        marker = json.loads(path.read_text())
+        marker['receive_offsets_seconds'][2] = None
+        atomic_json(path, marker)
+        # Mimic a prior version accepting the malformed receipt with its actual hash.
+        rec.rows[0]['timing_sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
+        rec.close(); recovered = self.make(); recovered.tick()
+        self.assertFalse(recovered.active); self.assertEqual(len(self.calls), 1)
+        self.assertEqual((recovered.rows[0]['state'], recovered.rows[0]['error']), ('failed', 'INTEGRITY_FAILED'))
+        self.assertEqual(recovered.counters['dropped'], 1)
+        self.assertTrue(path.is_file()); self.assertTrue((directory / 'source.webm').is_file())
 
     def test_complete_segments_and_interrupted_work_recover_stopped(self):
         rec = self.make(); self.start(rec); self.complete(rec); self.finish_analysis(rec)
