@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 
 from .evaluation import (MANIFEST_SCHEMA, box, digest, integer, local_file, number,
-                         read_json_snapshot, relative_file, require, text, validate_trace)
+                         read_json_snapshot, relative_file, require, text, validate_trace, check_tracking_cadence)
 from .fileops import open_regular
 
 PLAN_SCHEMA = 'intelligent-dvr.mot-import-plan.v1'
@@ -79,6 +79,7 @@ def convert(manifest_path, annotations_path, plan_path):
     require(manifest['data_kind'] == 'synthetic' or trace.get('origin') == 'offline-analyzer',
             'Synthetic trace cannot represent real recordings')
     frames, _ = validate_trace(trace, labels, labels_hash, clip)
+    cadence = check_tracking_cadence(trace)
     require(all(f.get('width') == width and f.get('height') == height for f in frames),
             'Trace dimensions differ from declared annotation space')
     output_frames = {f['frame_index']: {'frame_index': f['frame_index'], 'seconds': f['seconds'], 'objects': []}
@@ -112,7 +113,7 @@ def convert(manifest_path, annotations_path, plan_path):
                                           'rights_reference', 'allowed_use', 'reviewed_by', 'reviewed_at')},
         'box_origin': origin, 'frame_mapping': 'source frame index = MOT frame - 1; human-reviewed correspondence',
         'rows': len(rows), 'unsampled_rows': unused, 'sampled_frames': len(frames),
-        'qualification': 'unqualified'}
+        'cadence_status': cadence, 'qualification': 'unqualified'}
     return output
 
 

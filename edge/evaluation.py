@@ -259,6 +259,60 @@ def validate_clock(trace, receipt=None):
                 == round(frames[index//stride]['seconds'], 6), 'Observation time differs from its frame')
 
 
+def check_tracking_cadence(trace):
+    """Check the tracking declaration after validate_trace, without retiming decisions.
+
+    Some historical nominal traces also carry decoded sample times for playback.
+    Those can contradict the declaration, but cannot change the decision clock.
+    """
+    frames = trace['frames']
+    timed = trace.get('decision_clock') == SOURCE_CLOCK
+    if not timed and 'source_timing' not in trace:
+        require(not any('source_seconds' in f for f in frames),
+                'Missing tracking source timing declaration')
+        return 'nominal-unverified'
+    require(trace.get('source_timing') == 'pyav-relative-pts-v1', 'Unknown tracking source timing')
+    require(len(frames) >= 2, 'Cannot check tracking cadence with a single PTS sample')
+    fps = trace['fps_metadata']
+    stride = trace['stride']
+
+    def check_span(start, end, count, index):
+        expected = count / fps
+        # Preserve the inclusive 1 ms boundary after subtraction and division.
+        tolerance = .001 + math.ulp(start) + math.ulp(end) + math.ulp(expected)
+        require(end > start and abs((end - start) - expected) <= tolerance,
+                'Sample timestamps contradict constant-rate tracking at frame '
+                f'{index}. VFR scoring is unsupported.')
+
+    previous = None
+    previous_end = None
+    for frame in frames:
+        index = frame['frame_index']
+        seconds = number(frame.get('source_seconds'), 'tracking source timestamp')
+        if previous is None:
+            require(seconds == 0, 'Tracking source timestamps must start at zero')
+        else:
+            check_span(0, seconds, index, index)
+            check_span(previous, seconds, stride, index)
+            if previous_end is not None and stride > 1:
+                check_span(previous_end, seconds, stride - 1, index)
+        if timed:
+            # The retained end is the next decoded boundary, even at sparse
+            # strides where regular sample starts can hide varying durations.
+            previous_end = frame['source_end_seconds']
+            check_span(seconds, previous_end, 1, index)
+            check_span(0, previous_end, index + 1, index)
+        previous = seconds
+    if timed:
+        count = trace['frames_read']
+        extent = trace['media_coverage']['decoded_duration_seconds']
+        check_span(0, extent, count, count - 1)
+        remaining = count - frames[-1]['frame_index'] - 1
+        if remaining:
+            check_span(previous_end, extent, remaining, count - 1)
+    return 'sampled-pts-consistent' if timed else 'nominal-unverified'
+
+
 def validate_trace(trace, labels, labels_hash, clip):
     require(isinstance(trace, dict) and trace.get('schema') == TRACE_SCHEMA,
             'Require a frame-level detection trace, not a receipt or qualification report')
