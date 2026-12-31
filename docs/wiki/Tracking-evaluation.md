@@ -110,11 +110,33 @@ Add `seconds` and independent `track_id` values to each clip's existing frame la
 ```
 
 This example assumes 25 FPS and stride 5. Include the remainder of the trace's
-sampled frames in order. Times must equal `frame_index / fps` exactly; compute
-this value rather than rounding timestamps to milliseconds. Boxes are normalized
+sampled frames in order. Copy each trace sample's `seconds` exactly, without
+rounding. Source-timed traces use decoded presentation timestamps (PTS).
+Historical and unverified nominal decisions retain `frame_index / fps`. Boxes are normalized
 `[left, top, width, height]`. One truth ID occurs at most once per frame and keeps
 the same class throughout the clip. Clip and camera ID namespaces remain separate.
 The evaluator rejects missing, reordered, duplicated and unsampled frame labels.
+
+### Check the recording clock
+
+Both MOT import and direct tracking evaluation check the constant-rate declaration.
+When decoded sample times are present, they require at least two complete, strictly
+increasing samples starting at zero. Each sampled time must agree with
+`frame_index / fps` within 1 ms, and each adjacent gap must agree with
+`stride / fps` within 1 ms. This tolerance applies to the timing check only.
+Annotation seconds must still match the trace exactly. A contradiction stops
+tracking evaluation. Preserve the original files and check the recording's time
+base independently. Variable-rate tracking evaluation remains unsupported.
+
+Read `cadence_status` in the import record or each scored clip alongside the
+clip's `decision_clock` and `sample_interval_seconds`. The interval is the
+nominal stride divided by FPS, with `null` for a single nominal sample.
+
+- `sampled-pts-consistent` means the source-timed samples passed both checks.
+  Variation between samples can go undetected. Verify the entire source separately.
+- `nominal-unverified` means decisions used estimated times. Historical playback
+  timestamps, when present, can reveal a contradiction. They cannot correct the
+  original decisions or establish the timing of a recording without decoded samples.
 
 Source, trace and labels paths must be regular local files within the manifest
 folder. Hash/source/model/rule/sampling checks reuse detection evaluation. Use one

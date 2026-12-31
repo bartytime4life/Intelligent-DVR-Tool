@@ -259,6 +259,38 @@ def validate_clock(trace, receipt=None):
                 == round(frames[index//stride]['seconds'], 6), 'Observation time differs from its frame')
 
 
+def check_tracking_cadence(trace):
+    """Check the tracking declaration after validate_trace, without retiming decisions.
+
+    Some historical nominal traces also carry decoded sample times for playback.
+    Those can contradict the declaration, but cannot change the decision clock.
+    """
+    frames = trace['frames']
+    timed = trace.get('decision_clock') == SOURCE_CLOCK
+    if not timed and 'source_timing' not in trace:
+        require(not any('source_seconds' in f for f in frames),
+                'Missing tracking source timing declaration')
+        return 'nominal-unverified'
+    require(trace.get('source_timing') == 'pyav-relative-pts-v1', 'Unknown tracking source timing')
+    require(len(frames) >= 2, 'Cannot check tracking cadence with a single PTS sample')
+    fps = trace['fps_metadata']
+    interval = trace['stride'] / fps
+    previous = None
+    for frame in frames:
+        seconds = number(frame.get('source_seconds'), 'tracking source timestamp')
+        expected = frame['frame_index'] / fps
+        # Allow roundoff at the inclusive 1 ms boundary. Check both adjacent
+        # gaps and accumulated drift from the first frame.
+        tolerance = .001 + math.ulp(seconds) + math.ulp(expected)
+        require((seconds == 0 if previous is None else
+                 seconds > previous and abs(seconds - previous - interval) <= tolerance)
+                and abs(seconds - expected) <= tolerance,
+                'Sample timestamps contradict constant-rate tracking at frame '
+                f'{frame["frame_index"]}. VFR scoring is unsupported.')
+        previous = seconds
+    return 'sampled-pts-consistent' if timed else 'nominal-unverified'
+
+
 def validate_trace(trace, labels, labels_hash, clip):
     require(isinstance(trace, dict) and trace.get('schema') == TRACE_SCHEMA,
             'Require a frame-level detection trace, not a receipt or qualification report')

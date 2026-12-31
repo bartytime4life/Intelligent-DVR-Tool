@@ -160,6 +160,13 @@ class TrackingEvaluationTest(unittest.TestCase):
         clip = report['clips'][0]
         self.assertAlmostEqual(clip['sample_interval_seconds'], 5/(30000/1001))
         self.assertEqual(clip['frames_scored'], 4)
+        self.assertEqual(clip['cadence_status'], 'nominal-unverified')
+
+    def test_single_legacy_sample_retains_frame_counts_without_inventing_an_interval(self):
+        report = self.build([[]])
+        self.assertEqual(report['frames_scored'], 1)
+        self.assertIsNone(report['clips'][0]['sample_interval_seconds'])
+        self.assertEqual(report['clips'][0]['cadence_status'], 'nominal-unverified')
 
     def test_alignment_and_label_coverage_rejections(self):
         self.build()
@@ -168,6 +175,7 @@ class TrackingEvaluationTest(unittest.TestCase):
             lambda: self.manifest['clips'][0]['frames'].pop(),
             lambda: self.manifest['clips'][0]['frames'].reverse(),
             lambda: self.manifest['clips'][0]['frames'][0].update(seconds=.01),
+            lambda: self.manifest['clips'][0]['frames'][0].update(seconds=False),
             lambda: self.trace['frames'][1].update(seconds=.123),
             lambda: self.trace.update(stride=1),
             lambda: self.trace['frames'].pop(),

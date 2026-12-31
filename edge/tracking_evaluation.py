@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from .evaluation import (evaluate, read_json, read_json_snapshot, local_file, relative_file, digest,
-                         require, text, integer, number, iou)
+                         require, text, integer, number, iou, check_tracking_cadence)
 from .model_profiles import ASSETS
 from .tracking import SCHEMA as TRACK_SCHEMA, METHOD, TrackerConfig
 from ._vendor.trackeval.metrics.clear import CLEAR
@@ -128,6 +128,7 @@ def evaluate_tracking(manifest_path, score_threshold=.1, iou_threshold=.5):
                 'Trace changed during evaluation')
         clip_evidence = {'camera': clip['camera'], 'source_sha256': clip['source_sha256'],
                          'trace_sha256': trace_hash}
+        cadence = check_tracking_cadence(trace)
         tracking = validate_tracks(trace)
         frames, annotations = trace['frames'], clip['frames']
         require([a['frame_index'] for a in annotations] == [f['frame_index'] for f in frames],
@@ -136,8 +137,8 @@ def evaluate_tracking(manifest_path, score_threshold=.1, iou_threshold=.5):
         # and reentries. They must never come from model output or named people.
         gt_labels = {}
         for annotation, frame in zip(annotations, frames):
-            require(annotation.get('seconds') == frame['seconds'],
-                    'Annotation seconds must equal sampled frame_index/FPS exactly')
+            require(number(annotation.get('seconds'), 'annotation seconds') == frame['seconds'],
+                    'Annotation seconds must equal the sampled trace time exactly')
             seen = set()
             for obj in annotation['objects']:
                 key = text(obj.get('track_id'), 'anonymous ground-truth track ID', 80)
@@ -198,7 +199,8 @@ def evaluate_tracking(manifest_path, score_threshold=.1, iou_threshold=.5):
         per_clip.append({**clip_evidence, 'tracker': {k: tracking[k] for k in
                              ('method', 'tracker_sha256', 'parameters', 'tracks_dropped')},
                          'frames_scored': len(frames), 'fps': clip['fps'], 'stride': trace['stride'],
-                         'sample_interval_seconds': trace['stride']/clip['fps'],
+                         'decision_clock': detection['clips'][ci]['decision_clock'], 'cadence_status': cadence,
+                         'sample_interval_seconds': trace['stride']/clip['fps'] if len(frames) > 1 else None,
                          'per_class': clip_metrics, 'untracked_detections': untracked})
     def combined(keys):
         values = {name: metric.combine_sequences({k: results[name][k] for k in keys})
@@ -233,6 +235,7 @@ def evaluate_tracking(manifest_path, score_threshold=.1, iou_threshold=.5):
                             'HOTA': 'Reference HOTA, averaged over IoU alpha 0.05..0.95 in steps of 0.05; independent of CLEAR/Identity IoU option.',
                             'untracked': 'Detections without a track ID do not count as predicted tracks; corresponding labeled objects are misses unless another track matches.',
                             'aggregation': 'Count/association-weighted reference combine_sequences; camera/class IDs remain separate.',
+                            'sample_interval_seconds': 'Nominal stride/FPS, null for one sample. Sampled PTS consistency within 1 ms cannot establish full-source cadence. Nominal decisions remain unverified.',
                             'incorrect_matches': 'IDSW counts a changed matched ID even across gaps; FP counts unmatched predicted track boxes.'},
             'limitations': ['Synthetic fixtures validate the evaluator and tracker plumbing, not physical-camera accuracy.',
                             'Real results apply only to the supplied independently labeled sampled frames, classes and thresholds.',
