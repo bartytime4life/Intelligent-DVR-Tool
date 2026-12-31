@@ -1,11 +1,26 @@
+import {seekPresentedFrame} from './presented-frame.mjs';
 // Small stills kept in this browser only (IndexedDB). Every call fails soft: no storage means no image.
 import {createImageDatabase} from './image-database.mjs';
 export {STORES} from './image-database.mjs';
 // An unsigned observation ID alone cannot bind an image to its evidence.
 // Human decisions/notes are deliberately excluded so reviewing keeps the still.
 export function observationImageKey(event) {
-  return JSON.stringify(['observation-v2', ...['id', 'mode', 'camera', 'cameraName', 'title', 'label', 'time', 'seconds', 'score', 'rule'].map(k => event[k] ?? null),
+  // Never display an old nominal-time thumbnail as a verified source still.
+  const binding = event.mode === 'offline-model'
+    ? ['observation-v3',event.decisionClock,event.frameIndex,event.presentationFrame,event.presentationSeconds,event.replayReviewSha]
+    : ['observation-v2'];
+  return boundImageKey(event, binding);
+}
+function boundImageKey(event, binding) {
+  return JSON.stringify([...binding, ...['id', 'mode', 'camera', 'cameraName', 'title', 'label', 'time', 'seconds', 'score', 'rule'].map(k => event[k] ?? null),
     ...['source_sha256', 'model_sha256', 'session', 'captured_at'].map(k => event.provenance?.[k] ?? null)]);
+}
+// Keep stills referenced by earlier releases, even after enriching an event
+// with presentation metadata. Only observationImageKey authorizes display.
+export function retainedImageKeys(event) {
+  const keys = [event.id, observationImageKey(event)];
+  if (event.mode === 'offline-model') keys.push(boundImageKey(event, ['observation-v2']));
+  return keys;
 }
 // A still written moments ago may belong to observations that are still being added to the queue.
 const GRACE_MS = 60_000;
@@ -71,7 +86,7 @@ function encodeStill(canvas, quality, signal) {
 }
 
 // Draw small JPEG stills at the given recording times from a verified local Blob or blob: URL.
-export async function captureStills(source, times, {width = 160, quality = .7, limit = 200, signal, documentRef = globalThis.document, urls = URL} = {}) {
+export async function captureStills(source, times, {width = 160, quality = .7, limit = 200, targets, signal, documentRef = globalThis.document, urls = URL} = {}) {
   signal?.throwIfAborted();
   const url = typeof source === 'string' ? source : urls.createObjectURL(source), video = documentRef.createElement('video');
   const stills = new Map();
@@ -84,7 +99,11 @@ export async function captureStills(source, times, {width = 160, quality = .7, l
     const context = canvas.getContext('2d');
     for (const seconds of [...new Set(times)].filter(Number.isFinite).slice(0, limit)) {
       if (signal?.aborted) break;
-      await once(video,'seeked',5000,signal,() => {video.currentTime = Math.max(0, Math.min(seconds, (video.duration || seconds) - 0.001));});
+      if (targets) {
+        const target = targets.get(seconds);
+        if (!target) continue;
+        await seekPresentedFrame(video, target, {signal});
+      } else await once(video,'seeked',5000,signal,() => {video.currentTime = Math.max(0, Math.min(seconds, (video.duration || seconds) - 0.001));});
       if (signal?.aborted) break;
       context.drawImage(video, 0, 0, canvas.width, canvas.height);
       const blob = await encodeStill(canvas, quality, signal);
@@ -99,9 +118,16 @@ export async function captureStills(source, times, {width = 160, quality = .7, l
 
 // Capture and store one still per observation; returns how many were saved.
 export async function saveObservationStills(source, run, options) {
-  const times = run.events.map((_, i) => run.trace.frames[run.eventFrames[i]]?.seconds);
+  if (!run.timeline) return 0;
+  const targets = new Map();
+  const times = run.events.map((event, i) => {
+    const target = run.timeline[run.eventFrames[i]];
+    if (!target || event.presentationFrame !== target.frameIndex || event.presentationSeconds !== target.seconds) return null;
+    targets.set(target.seconds, target);
+    return target.seconds;
+  });
   let stills;
-  try { stills = await captureStills(source, times, options); } catch { return 0; }
+  try { stills = await captureStills(source, times, {...options, targets}); } catch { return 0; }
   let saved = 0;
   for (const [i, event] of run.events.entries()) {
     if (options?.signal?.aborted) break;

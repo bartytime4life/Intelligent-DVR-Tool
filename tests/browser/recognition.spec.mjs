@@ -1,3 +1,4 @@
+import { timedVideo, withSourceTimes } from '../fixtures/timed-recording.mjs';
 import { test, expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { recognitionFixture, trackingRecognitionFixture } from '../fixtures/recognition.mjs';
@@ -60,20 +61,9 @@ test('recognition rejects mixed provenance and displays partial coverage on a na
 test('matching synthetic recording enables boxes only at paused analyzed samples', async ({page}) => {
   await page.goto('/#recognition');
   await page.getByRole('button',{name:/^Open saved results/}).click();
-  // Generated pixels only; this browser contract does not test recognition accuracy.
-  const bytes = await page.evaluate(async () => {
-    const canvas = document.createElement('canvas'); canvas.width=320; canvas.height=240;
-    const context=canvas.getContext('2d'), stream=canvas.captureStream(10), chunks=[];
-    const recorder=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8'});
-    recorder.ondataavailable=e=>chunks.push(e.data);
-    const stopped=new Promise(resolve=>recorder.onstop=resolve);
-    recorder.start();
-    for(let i=0;i<12;i++) { context.fillStyle=i%2 ? '#284b55' : '#182b35'; context.fillRect(0,0,320,240); await new Promise(r=>setTimeout(r,100)); }
-    recorder.stop(); await stopped; stream.getTracks().forEach(t=>t.stop());
-    return Array.from(new Uint8Array(await new Blob(chunks).arrayBuffer()));
-  });
+  const bytes = timedVideo;
   const buffer=Buffer.from(bytes), sha=createHash('sha256').update(buffer).digest('hex');
-  await page.getByLabel('Open recognition results').setInputFiles(upload(recognitionFixture(sha)));
+  await page.getByLabel('Open recognition results').setInputFiles(upload(withSourceTimes(recognitionFixture(sha))));
   await page.getByLabel('Match original recording').setInputFiles({name:'synthetic.webm',mimeType:'video/webm',buffer});
   await expect(page.locator('.recognition-status')).toContainText('fingerprint matched');
   await expect(page.locator('.recognition-boxes rect')).toHaveCount(2);
@@ -82,7 +72,7 @@ test('matching synthetic recording enables boxes only at paused analyzed samples
   expect(await page.locator('video').evaluate(el=>el.paused)).toBe(true);
   await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Recognition'}).click();
   await expect(page.locator('.recognition-boxes rect')).toHaveCount(2);
-  await expect(page.getByText('Legacy result · recording coverage unverified', {exact:true})).toBeVisible();
+  await expect(page.getByText(/Legacy analysis. The player uses source times/)).toBeVisible();
   await page.screenshot({path:'test-results/recognition-desktop.png',fullPage:true});
   await page.locator('video').evaluate(el=>el.play());
   await expect(page.locator('.recognition-boxes')).toHaveCount(0);
@@ -94,4 +84,72 @@ test('matching synthetic recording enables boxes only at paused analyzed samples
   await page.getByLabel('Open recognition results').setInputFiles(upload(recognitionFixture('f'.repeat(64))));
   await expect(page.locator('video')).toHaveCount(0);
   await expect(page.locator('.recognition-boxes')).toHaveCount(0);
+});
+
+test('legacy verified PTS selects orange VFR frame 5, persists its still and reopens the same picture', async ({page})=>{
+  const bundle=withSourceTimes(recognitionFixture(createHash('sha256').update(timedVideo).digest('hex')));
+  bundle.receipt.events[0].seconds=.5; // The original rule time lies on blue frame four.
+  const load=async()=>{
+    await page.getByLabel('Open recognition results').setInputFiles(upload(bundle));
+    await page.getByLabel('Match original recording').setInputFiles({name:'colors.webm',mimeType:'video/webm',buffer:timedVideo});
+  };
+  const orange=async el=>el.evaluate(async v=>{
+    if(v.decode) await v.decode();
+    const ctx=document.createElement('canvas').getContext('2d');
+    ctx.drawImage(v,0,0,1,1);
+    const [r,g,b]=ctx.getImageData(0,0,1,1).data;
+    return r>200 && g>80 && b<45;
+  });
+  await page.goto('/#recognition');
+  await page.getByRole('button',{name:/^Open saved results/}).click();
+  await load();
+  await page.locator('.recognition-event').first().click();
+  await expect(page.getByLabel('Analyzed sample',{exact:true})).toHaveValue('1');
+  await expect(page.locator('.recognition-boxes')).toHaveCount(1);
+  expect(await orange(page.locator('.recognition-stage video'))).toBe(true);
+  await page.getByRole('button',{name:/Send 1 observations/}).click();
+  await expect(page).toHaveURL(/#events$/);
+  await expect(page.locator('.event-table-row img.event-still')).toHaveCount(1);
+  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('dvr.events.v1')||'[]').length)).toBe(1);
+  await page.reload();
+  expect(await orange(page.locator('.event-table-row img.event-still'))).toBe(true);
+  await page.locator('.event-table-row').click();
+  await page.getByRole('button',{name:'Open in Recognition'}).click();
+  await load();
+  await expect(page.getByLabel('Analyzed sample',{exact:true})).toHaveValue('1');
+  await expect(page.locator('.recognition-boxes')).toHaveCount(1);
+  expect(await orange(page.locator('.recognition-stage video'))).toBe(true);
+});
+
+test('rapid sample replacement, manual scrubbing and unavailable confirmation cannot leave stale boxes', async ({page})=>{
+  const review=withSourceTimes(recognitionFixture(createHash('sha256').update(timedVideo).digest('hex')));
+  await page.goto('/#recognition');
+  await page.getByRole('button',{name:/^Open saved results/}).click();
+  await page.getByLabel('Open recognition results').setInputFiles(upload(review));
+  await page.getByLabel('Match original recording').setInputFiles({name:'colors.webm',mimeType:'video/webm',buffer:timedVideo});
+  const video=page.locator('.recognition-stage video');
+  const boxes=page.locator('.recognition-boxes');
+  await expect(boxes.locator('rect')).toHaveCount(2);
+  // Delay the orange callback beyond the return to blue, even after cancellation.
+  await video.evaluate(v=>{
+    v.requestVideoFrameCallback=callback=>{window.latePicture=callback;return 0;};
+  });
+  await page.getByRole('button',{name:'Next sample'}).click();
+  await expect(boxes).toHaveCount(0);
+  await page.waitForFunction(()=>typeof window.latePicture==='function');
+  await video.evaluate(v=>{delete v.requestVideoFrameCallback;});
+  await page.getByRole('button',{name:'Previous sample'}).click();
+  await expect(boxes.locator('rect')).toHaveCount(2);
+  await page.evaluate(()=>window.latePicture(0,{mediaTime:.7}));
+  await expect(boxes.locator('rect')).toHaveCount(2);
+  await video.evaluate(v=>{v.currentTime=.5;});
+  await expect(boxes).toHaveCount(0);
+  await page.evaluate(()=>{HTMLVideoElement.prototype.requestVideoFrameCallback=undefined;});
+  await page.getByRole('button',{name:'Next sample'}).click();
+  await expect(page.locator('.recognition-caption')).toContainText('confirmation is unavailable');
+  await expect(page.getByRole('button',{name:'Retry selected frame'})).toBeVisible();
+  await expect(boxes).toHaveCount(0);
+  await page.getByRole('button',{name:/Send 1 observations/}).click();
+  await expect(page.locator('.event-table-row')).toHaveCount(1);
+  await expect(page.locator('img.event-still')).toHaveCount(0);
 });

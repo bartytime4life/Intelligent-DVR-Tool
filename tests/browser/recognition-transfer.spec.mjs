@@ -1,3 +1,4 @@
+import { timedVideo, withSourceTimes } from '../fixtures/timed-recording.mjs';
 import {test,expect} from '@playwright/test';
 import {createHash} from 'node:crypto';
 import {recognitionFixture} from '../fixtures/recognition.mjs';
@@ -35,24 +36,10 @@ async function setup(page) {
   });
   await page.goto('/#recognition');
   await page.getByRole('button',{name:/^Open saved results/}).click();
-  // Generated canvas video only; no camera or external footage is used.
-  const bytes = await page.evaluate(async () => {
-    const canvas = document.createElement('canvas'); canvas.width = 320; canvas.height = 240;
-    const context = canvas.getContext('2d'), stream = canvas.captureStream(10), chunks = [];
-    const recorder = new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8'});
-    recorder.ondataavailable = event => chunks.push(event.data);
-    const stopped = new Promise(resolve => recorder.onstop = resolve);
-    recorder.start();
-    for (let i=0;i<12;i++) {
-      context.fillStyle = i%2 ? '#206c76' : '#447783'; context.fillRect(0,0,320,240);
-      await new Promise(resolve => setTimeout(resolve,100));
-    }
-    recorder.stop(); await stopped; stream.getTracks().forEach(track => track.stop());
-    return Array.from(new Uint8Array(await new Blob(chunks).arrayBuffer()));
-  });
+  const bytes = timedVideo;
   const buffer = Buffer.from(bytes), sha = createHash('sha256').update(buffer).digest('hex');
   const file = {name:'generated.webm',mimeType:'video/webm',buffer};
-  await page.getByLabel('Open recognition results').setInputFiles(upload(twoObservations(sha)));
+  await page.getByLabel('Open recognition results').setInputFiles(upload(withSourceTimes(twoObservations(sha))));
   await page.getByLabel('Match original recording').setInputFiles(file);
   await expect(page.locator('#recognition-review-status')).toContainText('fingerprint matched');
   return file;
@@ -66,7 +53,9 @@ async function begin(page, double = false) {
 
 test('cancelled Recognition stills cannot queue or clear a newer transfer', async ({page}) => {
   await setup(page); await begin(page,true);
-  await page.screenshot({path:'qa-local/workspace-audit/recognition-transfer-pending.png',fullPage:true});
+  // Cancel inside the storage deadline. Capturing a full-page screenshot
+  // while the first commit is held can itself outrun that deadline.
+  await expect(sending(page)).toBeDisabled();
   await page.getByRole('button',{name:'Cancel sending to Events',exact:true}).click();
   await expect(send(page)).toBeEnabled();
   await expect(page.locator('#recognition-review-status')).toContainText('nothing was sent');

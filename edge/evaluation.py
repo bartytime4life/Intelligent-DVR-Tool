@@ -9,6 +9,7 @@ from .fileops import open_regular
 from .model_profiles import ASSETS, YOLOX_PROFILE, validate_binding
 from .rules import Rule, RuleEngine, finite
 from .scheduler import MINIMUM_CAMERA_TARGET
+from .media_coverage import MAX_SAFE_INTEGER, SOURCE_CLOCK, NOMINAL_CLOCK
 
 SCHEMA = 'intelligent-dvr.evaluation.v1'
 TRACE_SCHEMA = 'intelligent-dvr.detection-trace.v1'
@@ -181,6 +182,83 @@ def timing_distribution(values):
             'max_ms': ordered[-1]}
 
 
+def frame_events(engine, frame, clock):
+    """Keep historical rule replay intact. Bind new observations to one exact sample."""
+    events = engine.update(frame['seconds'], frame['detections'])
+    if clock is not None:
+        for event in events:
+            event['frame_index'] = frame['frame_index']
+            # Legacy outcomes must not inherit decisions for a fresh clock, even
+            # if event times happen to round to the same six-decimal value.
+            event['id'] = canonical_hash([clock, event['frame_index'], event['id']])[:32]
+    return events
+
+
+def validate_clock(trace, receipt=None):
+    """Historical traces can carry training PTS alongside nominal rule times."""
+    from .media_coverage import validate as validate_coverage
+    clock = trace.get('decision_clock')
+    if receipt is not None:
+        require(('decision_clock' in receipt) == ('decision_clock' in trace)
+                and receipt.get('decision_clock') == clock, 'Decision clocks differ')
+    if 'decision_clock' not in trace:
+        require('source_time_base' not in trace and 'source_start_pts' not in trace, 'Missing decision clock')
+        return
+    require(clock in (SOURCE_CLOCK, NOMINAL_CLOCK), 'Unsupported decision clock')
+    frames = trace.get('frames')
+    count = integer(trace.get('frames_read'), 'frame count', 1, 100000)
+    stride = integer(trace.get('stride'), 'stride', 1, 120)
+    fps = number(trace.get('fps_metadata'), 'frame rate', .001, 1000)
+    require(isinstance(frames, list) and 0 < len(frames) <= MAX_FRAMES
+            and len(frames) == math.ceil(count / stride), 'Invalid timed sample count')
+    coverage = validate_coverage(trace.get('media_coverage'), trace.get('source_sha256'),
+                                 count, trace.get('state'))
+    if receipt is not None:
+        require(receipt.get('frames_analyzed') == len(frames) and all(
+            receipt.get(k) == trace.get(k) for k in ('events', 'frames_read', 'stride', 'fps_metadata',
+                                                     'state', 'media_coverage', 'camera')),
+            'Receipt does not match timed trace')
+    if clock == SOURCE_CLOCK:
+        base = trace.get('source_time_base')
+        require(trace.get('source_timing') == 'pyav-relative-pts-v1'
+                and trace.get('origin') == 'offline-analyzer'
+                and isinstance(base, list) and len(base) == 2
+                and coverage['termination'] in ('source-end', 'event-limit'),
+                'Invalid source timing declaration')
+        numerator, denominator = [integer(v, 'time base', 1, MAX_SAFE_INTEGER) for v in base]
+        start = integer(trace.get('source_start_pts'), 'initial timestamp', -MAX_SAFE_INTEGER, MAX_SAFE_INTEGER)
+        extent = coverage['decoded_duration_seconds']
+        require(extent is not None or coverage['termination'] == 'event-limit', 'Missing timing extent')
+        previous_end = 0
+    else:
+        require(not any(k in trace for k in ('source_timing', 'source_time_base', 'source_start_pts')),
+                'Nominal times must not claim decoded timing')
+    for i, frame in enumerate(frames):
+        require(isinstance(frame, dict), 'Invalid timed sample')
+        index = integer(frame.get('frame_index'), 'frame index', 0, count-1)
+        require(index == i * stride, 'Unaligned sample index')
+        seconds = number(frame.get('seconds'), 'sample timestamp')
+        if clock == NOMINAL_CLOCK:
+            require(seconds == index/fps and not any(k in frame for k in
+                    ('source_pts', 'source_seconds', 'source_end_seconds')), 'Invalid nominal sample')
+            continue
+        pts = integer(frame.get('source_pts'), 'sample PTS', -MAX_SAFE_INTEGER, MAX_SAFE_INTEGER)
+        end = number(frame.get('source_end_seconds'), 'sample end')
+        require(pts-start <= MAX_SAFE_INTEGER and seconds == number(frame.get('source_seconds'), 'source seconds')
+                == (pts-start)*numerator/denominator
+                and (seconds == previous_end if not i or stride == 1 else seconds > previous_end)
+                and seconds < end and (extent is None or (end == extent if index == count-1 else end < extent)),
+                'Sample timestamps are inconsistent')
+        previous_end = end
+    events = trace.get('events')
+    require(isinstance(events, list) and len(events) <= 1000, 'Invalid observations')
+    for event in events:
+        require(isinstance(event, dict), 'Invalid timed observation')
+        index = integer(event.get('frame_index'), 'observation frame', 0, count-1)
+        require(index % stride == 0 and number(event.get('seconds'), 'observation time')
+                == round(frames[index//stride]['seconds'], 6), 'Observation time differs from its frame')
+
+
 def validate_trace(trace, labels, labels_hash, clip):
     require(isinstance(trace, dict) and trace.get('schema') == TRACE_SCHEMA,
             'Require a frame-level detection trace, not a receipt or qualification report')
@@ -211,11 +289,13 @@ def validate_trace(trace, labels, labels_hash, clip):
     engine = RuleEngine([Rule(**r) for r in rules], clip['camera'], trace['run_id'])
     require(all(r.label in labels and stride/fps <= r.max_gap for r in engine.rules),
             'Invalid rule label or sampling gap')
+    validate_clock(trace)
     total = 0
     replayed = []
     for frame in frames:
         integer(frame['frame_index'], 'frame_index', 0, frame_count-1)
-        require(frame.get('seconds') == frame['frame_index']/fps, 'Frame time must equal index/FPS')
+        if 'decision_clock' not in trace:
+            require(frame.get('seconds') == frame['frame_index']/fps, 'Frame time must equal index/FPS')
         detections = frame.get('detections')
         require(isinstance(detections, list) and len(detections) <= 1000, 'Invalid detection count')
         total += len(detections)
@@ -225,11 +305,11 @@ def validate_trace(trace, labels, labels_hash, clip):
             box(d.get('box'))
             number(d.get('score'), 'detection score', .1, 1)
         number(frame.get('inference_decode_ms'), 'inference_decode_ms', 0, 3600000)
-        replayed.extend(engine.update(frame['seconds'], detections))
+        replayed.extend(frame_events(engine, frame, trace.get('decision_clock')))
     require(trace.get('events') == replayed, 'Trace events differ from deterministic rule replay')
     from .enhancement import validate_trace as validate_enhancement
     validate_enhancement(trace, labels, current_code=True)
-    if 'media_coverage' in trace:
+    if 'media_coverage' in trace and 'decision_clock' not in trace:
         from .media_coverage import validate as validate_coverage
         validate_coverage(trace['media_coverage'], trace['source_sha256'], frame_count, trace['state'])
     return frames, replayed
@@ -332,18 +412,21 @@ def evaluate(manifest_path, reviews_path=None, score_threshold=.5, iou_threshold
         require(isinstance(intervals, list) and len(intervals) <= 1000, 'Invalid review intervals')
         previous = 0
         seconds = 0
+        extent = (trace['media_coverage']['decoded_duration_seconds']
+                  if trace.get('decision_clock') == SOURCE_CLOCK else clip['frame_count']/clip['fps'])
         for interval in intervals:
             require(isinstance(interval, list) and len(interval) == 2, 'Use [start,end) intervals')
             start, end = interval
-            number(start, 'coverage start', 0, clip['frame_count']/clip['fps'])
-            number(end, 'coverage end', 0, clip['frame_count']/clip['fps'])
+            number(start, 'coverage start', 0, extent)
+            number(end, 'coverage end', 0, extent)
             require(previous <= start < end, 'Review intervals must be sorted and nonoverlapping')
             previous = end
             seconds += end-start
         alert_rows = []
         for event in events:
             # Use unrounded frame time for half-open interval membership.
-            frame = next(f for f in frames if abs(f['seconds']-event['seconds']) < .000001)
+            frame = (lookup[event['frame_index']] if 'frame_index' in event else
+                     next(f for f in frames if abs(f['seconds']-event['seconds']) < .000001))
             covered = any(a <= frame['seconds'] < b for a, b in intervals)
             key = (trace_hash, event['id'])
             decision = decisions.get(key)
@@ -366,6 +449,7 @@ def evaluate(manifest_path, reviews_path=None, score_threshold=.5, iou_threshold
                              'rules_file_sha256': trace.get('rules_file_sha256'),
                              'runtime': trace.get('runtime'), 'timing': timing_distribution(times),
                              'media_coverage': trace.get('media_coverage'),
+                             'decision_clock': trace.get('decision_clock', 'legacy-nominal'),
                              'alert_review_intervals': intervals, 'reviewed_camera_hours': hours,
                              'covered_alerts': len(covered_rows), 'pending_alert_reviews': pending,
                              'reviewed_false_alerts': false,

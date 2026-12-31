@@ -227,15 +227,14 @@ the process instead of polling.
 - The first implementation reconnects between segments. It is **not gapless DVR
   archival recording**. Opening/authentication/verification introduce gaps, exposed
   by `gap_before_seconds`; use the actual camera soak to assess suitability.
-- Frames are sampled on local receive time, at most 10 fps. The WebM playback and
-  existing analyzer use nominal CFR 10 fps. The separate fingerprint-bound timing
+- Frames are sampled on local receive time, at most 10 fps. The WebM writer targets
+  a constant 10 fps. New timed reviews use the encoded presentation times. The separate fingerprint-bound timing
   file maps output frame indices to local receive offsets and records skipped
   sampling slots. Variable-rate input, buffering and network delays can make clip
   time differ from wall time. `timing_drift_seconds` (skipped slots × 0.1 s) shows
   how far clip time lags receive time at the end of a segment. Dwell rules are still
-  evaluated in clip time. The constant-frame-rate contract is shared by the
-  analyzer, the evaluator, the browser review and the segment binding check, so
-  this release does not change it. These are not calibrated camera timestamps or
+  evaluated in clip time. See the [recording clock contract](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Engineering-contracts#recording-timing)
+  for how observations are bound to pictures. These are not calibrated camera timestamps or
   a guarantee of chronological event accuracy.
 - Completion lag measures acceptance after the final sampled frame's local receive
   time. Analysis lag measures retained-result completion after that receive time.

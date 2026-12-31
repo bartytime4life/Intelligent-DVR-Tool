@@ -23,7 +23,7 @@ import time
 from urllib.parse import urlsplit, unquote
 
 from .diagnostics import Diagnostics
-from .evaluation import anchor, local_file, read_json, read_json_snapshot, relative_file
+from .evaluation import anchor, local_file, read_json, read_json_snapshot, relative_file, validate_clock
 from . import DEFAULT_PC_PORT, failures
 from .fileops import open_regular
 from .model_profiles import validate_binding
@@ -832,6 +832,7 @@ class Jobs:
             if receipt.get('media_coverage') != trace.get('media_coverage'):
                 raise JobError('RESULT_MISMATCH', 'Recording coverage does not match this job. Nothing was opened; retry the recording.')
             validate_coverage(receipt.get('media_coverage'), source_hash, receipt['frames_read'], receipt['state'])
+            validate_clock(trace, receipt)
             if (receipt.get('enhancement_comparison') != comparison or
                     bool(comparison) != bool(self.job.get('compare_enhancement'))):
                 raise JobError('RESULT_MISMATCH', 'Sharpening results do not match this job. Nothing was opened; retry the recording.')

@@ -2,6 +2,9 @@
 import math
 
 SCHEMA = 'intelligent-dvr.media-coverage.v1'
+SOURCE_CLOCK = 'source-pts-v1'
+NOMINAL_CLOCK = 'nominal-unverified-v1'
+MAX_SAFE_INTEGER = 2**53 - 1
 MESSAGES = {
     'MEDIA_DEPENDENCY': 'Recording validation requires the optional PyAV dependency. Run the current installer or install the edge requirements, then retry.',
     'MEDIA_UNSUPPORTED': 'Recording validation requires one supported local video track within the recording limits. No result was published.',
@@ -35,7 +38,7 @@ def unchecked(source_hash, frames, termination):
             'anchor': 'none', 'validator_version': None}
 
 
-def verify(source, source_hash, observed_frames, progress=None, *, sampled_pts=None):
+def verify(source, source_hash, observed_frames, progress=None, *, sampled_pts=None, timeline=None):
     """Check an alleged EOF using strict decode plus available inventory anchors.
 
     Decode at most observed_frames + 1 frames: an additional frame already proves
@@ -43,7 +46,9 @@ def verify(source, source_hash, observed_frames, progress=None, *, sampled_pts=N
     Native calls run within the service worker's existing time/memory limits.
     Optionally supply a dict from sampled frame indices to None. Populate it
     only after the whole stream has monotonic PTS, usable extent and a matching
-    source hash. No timestamp array is added to the coverage contract.
+    source hash. An optional empty timeline dict receives the same bounded
+    decode's raw PTS and presentation intervals. Never infer a frame end
+    from the next *sample*, which may be dozens of decoded frames later.
     """
     from .evaluation import local_file, digest
     source = local_file(source)
@@ -52,7 +57,10 @@ def verify(source, source_hash, observed_frames, progress=None, *, sampled_pts=N
     if sampled_pts is not None and (not isinstance(sampled_pts, dict) or len(sampled_pts) > 10000
             or any(type(i) is not int or not 0 <= i < observed_frames or v is not None for i, v in sampled_pts.items())):
         raise ValueError('Invalid sampled timestamp request')
-    relative_pts = {}
+    if timeline is not None and (not isinstance(timeline, dict) or timeline):
+        raise ValueError('Expected an empty timeline')
+    ticks = []
+    time_base = None
     try:
         import av
     except ImportError:
@@ -97,19 +105,22 @@ def verify(source, source_hash, observed_frames, progress=None, *, sampled_pts=N
                             raise CoverageError('MEDIA_INCOMPLETE')
                         if frame.is_corrupt or (frame.width, frame.height) != size:
                             raise CoverageError('MEDIA_CORRUPT')
-                        if frame.pts is None or frame.time_base is None:
+                        if (type(frame.pts) is not int or abs(frame.pts) > MAX_SAFE_INTEGER or
+                                frame.time_base is None or frame.time_base <= 0 or
+                                (time_base is not None and frame.time_base != time_base)):
                             timing_valid = False
                         else:
+                            time_base = frame.time_base
                             seconds = float(frame.pts * frame.time_base)
                             if not math.isfinite(seconds) or (previous is not None and seconds <= previous):
                                 timing_valid = False
                             if first is None:
                                 first = seconds
-                            if timing_valid and sampled_pts is not None and count - 1 in sampled_pts:
-                                relative_pts[count - 1] = seconds - first
+                            if timing_valid:
+                                ticks.append(frame.pts)
                             previous = seconds
                             tick = max(tick, float(frame.time_base))
-                            last_end = seconds + float(frame.duration * frame.time_base) if frame.duration > 0 else None
+                            last_end = frame.pts + frame.duration if frame.duration and frame.duration > 0 else None
                         if progress is not None:
                             progress(count)
                 if count != observed_frames:
@@ -121,7 +132,9 @@ def verify(source, source_hash, observed_frames, progress=None, *, sampled_pts=N
                 # normalization for nonzero/unknown origins (e.g. valid WebM).
                 if container_duration and (not timing_valid or first is None or abs(first) > tick / 2 + .000001):
                     duration = None
-                decoded_duration = last_end - first if timing_valid and first is not None and last_end is not None else None
+                # Subtract ticks before conversion to avoid cancellation at large origins.
+                decoded_duration = (float((last_end - ticks[0]) * time_base)
+                                    if timing_valid and ticks and last_end is not None else None)
                 duration_checked = duration is not None and decoded_duration is not None
                 tolerance = tick / 2 + .000001 if duration_checked else None
                 if duration_checked and abs(duration - decoded_duration) > tolerance:
@@ -141,8 +154,16 @@ def verify(source, source_hash, observed_frames, progress=None, *, sampled_pts=N
             raise CoverageError('MEDIA_CORRUPT') from None
     if digest(source) != source_hash:
         raise CoverageError('MEDIA_INVENTORY_MISMATCH')
-    if sampled_pts is not None and timing_valid and decoded_duration is not None and math.isfinite(decoded_duration) and decoded_duration > 0:
-        sampled_pts.update(relative_pts)
+    if timing_valid and decoded_duration is not None and math.isfinite(decoded_duration) and decoded_duration > 0:
+        times = [float((pts - ticks[0]) * time_base) for pts in ticks] + [decoded_duration]
+        if ticks[-1] - ticks[0] <= MAX_SAFE_INTEGER and all(a < b for a, b in zip(times, times[1:])):
+            if sampled_pts is not None:
+                sampled_pts.update({i: times[i] for i in sampled_pts})
+            if timeline is not None:
+                timeline.update(source_time_base=[time_base.numerator, time_base.denominator],
+                                source_start_pts=ticks[0], width=size[0], height=size[1],
+                                frames=[dict(source_pts=pts, source_seconds=times[i],
+                                             source_end_seconds=times[i+1]) for i, pts in enumerate(ticks)])
     return result
 
 

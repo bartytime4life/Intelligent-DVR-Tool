@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createThumbnailRetention, THUMBNAIL_REFERENCES_LOCK, THUMBNAIL_PRUNE_LOCK, REVIEWS_SAVE_LOCK } from '../src/thumbnail-retention.mjs';
 import { observationImageKey } from '../src/local-images.mjs';
-import { initialEvents } from '../src/data.mjs';
+import { initialEvents, parseReceipt } from '../src/data.mjs';
 import { workspaceBackupKey } from '../src/workspace-save.mjs';
 
 const deferred = () => { let resolve; const promise = new Promise(yes => { resolve = yes; }); return {promise, resolve}; };
@@ -145,4 +145,26 @@ test('closing while startup waits cancels its pending shared lease', async () =>
   const f = fixture({locks}); f.retention.close(); assert.equal((await f.retention.ready).ok, false);
   hold.resolve(); await existing;
   assert.equal(await locks.request(THUMBNAIL_REFERENCES_LOCK, {mode:'exclusive',ifAvailable:true}, lock => Boolean(lock)), true);
+});
+
+test('retain legacy JPEGs for saved, backup and local references without using them as verified pictures', async () => {
+  const {recognitionFixture} = await import('./fixtures/recognition.mjs');
+  const [base] = parseReceipt(recognitionFixture().receipt);
+  const prior = e => JSON.stringify(['observation-v2',e.id,e.mode,e.camera,e.cameraName,e.title,e.label,
+    e.time,e.seconds,e.score,e.rule,e.provenance.source_sha256,e.provenance.model_sha256,null,null]);
+  const saved = {...base,presentationSeconds:0,presentationFrame:0};
+  const backup = {...base,id:'import-archived'}, local = {...saved,id:'import-local'};
+  const referenced = [saved,backup,local];
+  const records = new Set([...referenced.map(prior),prior({...base,id:'import-orphan'})]);
+  const f = fixture({prune:async (_,keep) => {
+    for (const key of records) if (!keep.has(key)) records.delete(key);
+  }});
+  f.values.set('dvr.events.v1',JSON.stringify([saved]));
+  f.values.set(workspaceBackupKey('dvr.events.v1',1),JSON.stringify({
+    schema:'intelligent-dvr.workspace-backup.v1',key:'dvr.events.v1',raw:JSON.stringify([backup])}));
+  await f.retention.ready;
+  assert.equal(await f.retention.prune(() => [local]),true);
+  assert.deepEqual([...records],referenced.map(prior));
+  for (const e of referenced) assert.notEqual(observationImageKey(e),prior(e));
+  f.retention.close();
 });
