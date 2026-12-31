@@ -15,7 +15,7 @@ import threading
 import time
 
 from .diagnostics import Diagnostics
-from .evaluation import anchor, digest, read_json, validate_clock
+from .evaluation import anchor, digest, read_json, read_json_snapshot, validate_clock
 from .failures import CAPTURE, exit_cause, read as read_failure
 from .local_feeds import FeedError, ROOT
 from .result_store import REVIEW_BYTES, VIDEO_BYTES
@@ -53,6 +53,48 @@ def validate_config(path, sources):
         if type(config[key]) is not int or not low <= config[key] <= high:
             raise ValueError('Invalid recorder bound: ' + key)
     return config
+
+
+def read_completion(directory, seconds):
+    """Bind a worker's receive clock and counters to one bounded marker snapshot."""
+    result, fingerprint = read_json_snapshot(directory / 'complete.json', 64 * 1024)
+    if not isinstance(result, dict):
+        raise ValueError('Invalid completion marker')
+    frames, offsets = result['frames'], result['receive_offsets_seconds']
+    missed, decoded = result['missed_sample_slots'], result['decoded_frames']
+    if (not re.fullmatch('[a-f0-9]{64}', result['sha256']) or
+            type(result['bytes']) is not int or result['bytes'] != (directory / 'source.webm').lstat().st_size or
+            result['fps'] != FPS or type(frames) is not int or not 2 <= frames <= seconds * FPS or
+            type(decoded) is not int or decoded < frames or type(missed) is not int or
+            not isinstance(offsets, list) or len(offsets) != frames):
+        raise ValueError('Invalid segment inventory')
+
+    # The worker uses monotonic offsets, records them to six decimals, and
+    # rounds total capture time to milliseconds. Wall time can jump separately.
+    start, end, duration = result['started_at'], result['ended_at'], result['capture_wall_seconds']
+    if (any(type(t) not in (int, float) or not 0 <= t <= seconds for t in offsets) or
+            any(type(t) not in (int, float) or not 0 <= t <= 1e12 for t in (start, end, duration)) or
+            end != start + offsets[-1] or duration + .001 < offsets[-1]):
+        raise ValueError('Invalid recording time')
+
+    # Match segment_worker.record: admission compares the raw current slot
+    # with the rounded previous offset. A time printed exactly on a slot
+    # boundary may have rounded up from the preceding slot.
+    minimum = maximum = 0
+    for previous, current in zip(offsets, offsets[1:]):
+        next_slot = int(previous * FPS) + 1
+        earliest = max(next_slot, int((current - .0000005) * FPS))
+        latest = min(seconds * FPS - 1, int((current + .0000005) * FPS))
+        if current <= previous or earliest > latest:
+            raise ValueError('Invalid receive offsets')
+        minimum += earliest - next_slot
+        maximum += latest - next_slot
+    if not minimum <= missed <= maximum:
+        raise ValueError('Inconsistent missed sample count')
+
+    return result, dict(sha256=result['sha256'], timing_sha256=fingerprint, frames=frames,
+                        first_frame_at=start + offsets[0], ended_at=end, capture_seconds=duration,
+                        missed_sample_slots=missed)
 
 
 def safe(path, directory=False):
@@ -279,7 +321,12 @@ class Recorder:
                 self.counters['interrupted'] += 1; self.counters['dropped'] += 1
             elif row['state'] in ('queued', 'analyzing', 'completed'):
                 try:
-                    self.store.verify(row, row['state'] == 'completed')
+                    directory = self.store.verify(row, row['state'] == 'completed')
+                    # Older stores could commit malformed offsets with a matching
+                    # hash. The operator may have shortened segments since then.
+                    _, fields = read_completion(directory, BOUNDS['segment_seconds'][1])
+                    if any(row.get(key) != value for key, value in fields.items()):
+                        raise ValueError('Recording timing differs from journal')
                     if row['state'] == 'analyzing':
                         row.update(state='queued', error='ANALYSIS_INTERRUPTED')
                         self.counters['interrupted'] += 1
@@ -420,18 +467,10 @@ class Recorder:
             # The worker's bounded coded failure file, or its classified signal/NTSTATUS exit.
             self._connection_failed('CONNECTION_OR_ENCODER_FAILED', read_failure(directory, CAPTURE) or exit_cause(code)); return
         try:
-            result = read_json(directory / 'complete.json', 64 * 1024)
-            if (not re.fullmatch('[a-f0-9]{64}', result.get('sha256', '')) or
-                    type(result.get('frames')) is not int or not 2 <= result['frames'] <= self.config['segment_seconds'] * 10 + 1 or
-                    len(result.get('receive_offsets_seconds', [])) != result['frames']):
-                raise ValueError('Invalid completion')
-            self.capture.update(sha256=result['sha256'], timing_sha256=digest(directory / 'complete.json'))
-            self.store.verify(self.capture)
-            if result['bytes'] != (directory / 'source.webm').stat().st_size: raise ValueError('Changed segment')
+            result, fields = read_completion(directory, self.config['segment_seconds'])
+            self.store.verify({**self.capture, **fields})
             sync_directory(directory)  # The worker's renames are durable before the row is committed.
-            self.capture.update(state='queued', ended_at=result['ended_at'], frames=result['frames'],
-                first_frame_at=result['started_at'] + result['receive_offsets_seconds'][0],
-                capture_seconds=result['capture_wall_seconds'], missed_sample_slots=result['missed_sample_slots'],
+            self.capture.update(state='queued', **fields,
                 # Each skipped 0.1 s receive slot is absent from CFR clip time; rule timing still uses clip time.
                 timing_drift_seconds=round(result['missed_sample_slots'] / FPS, 3),
                 completion_lag_seconds=round(max(0, self.wall() - result['ended_at']), 3))

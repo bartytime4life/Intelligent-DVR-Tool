@@ -236,6 +236,13 @@ the process instead of polling.
   evaluated in clip time. See the [recording clock contract](engineering/contracts.md#recording-timing)
   for how observations are bound to pictures. These are not calibrated camera timestamps or
   a guarantee of chronological event accuracy.
+- Each saved frame must have a nonnegative receive offset, and each offset must
+  be later than the previous one. The recorder checks frame counts, 10 fps output
+  metadata, the final receive time and skipped slots. It allows for rounding to
+  the nearest microsecond at slot boundaries. Invalid timing during capture
+  produces `SEGMENT_INVALID` and a delayed retry. On restart, invalid timing or
+  a mismatch with the journal marks a segment `INTEGRITY_FAILED`. The recorder
+  stays stopped and retains those files for inspection under normal retention rules.
 - Completion lag measures acceptance after the final sampled frame's local receive
   time. Analysis lag measures retained-result completion after that receive time.
   Queue age, time since last completed segment, capture CPU time and peak RSS are
