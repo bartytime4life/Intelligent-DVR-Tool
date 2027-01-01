@@ -226,7 +226,7 @@ def load_trained(directory):
 
 class Jobs:
     def __init__(self, recordings, catalog, *, wall_seconds=300, process_factory=subprocess.Popen, state_dir=None, allow_import=False,
-                 training_dir=None, people_dir=None, face_runner=None, backend=DEFAULT_BACKEND, gpu_slot=None, whole_dir=None):
+                 training_dir=None, people_dir=None, face_runner=None, backend=DEFAULT_BACKEND, gpu_slot=None, whole_dir=None, movement_seconds=None):
         # Resolved once (OS links above it are fine); the folder and its entries are not links.
         recordings = anchor(recordings)
         if not recordings.is_dir() or recordings.is_symlink():
@@ -266,7 +266,7 @@ class Jobs:
         if self.store:
             self.job, self.retained_directory = self.store.job, self.store.job_directory
         # Whole recordings, analyzed part by part. Without a folder, finished parts last until the service exits.
-        self.whole = WholeRuns(self, whole_dir, process_factory=process_factory)
+        self.whole = WholeRuns(self, whole_dir, process_factory=process_factory, limits={'movement_seconds': movement_seconds} if movement_seconds else None)
 
     def available(self):
         # A starting whole-recording run takes its own lock first and then ours. So its lock is only ever
@@ -1276,6 +1276,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(feeds.status(match[1]))
             if path == '/api/analysis/whole' and jobs is not None:
                 return self._json({'run': jobs.whole.snapshot(), 'saved': jobs.whole.saved()})
+            match = re.fullmatch('/api/analysis/whole/runs/([a-f0-9]{32})/movement/([0-9]{1,3})', path)
+            if match and jobs is not None:
+                return self._file(jobs.whole.open_movement(match[1], int(match[2])), 'application/json')
             match = re.fullmatch('/api/analysis/whole/runs/([a-f0-9]{32})/(manifest|source|parts/([0-9]{1,3}))', path)
             if match and jobs is not None:
                 if match[2] == 'manifest':
@@ -1322,6 +1325,8 @@ def main(argv=None):
     parser.add_argument('--whole-state-dir', type=Path, help='Private folder for finished parts of whole-recording runs (default: .whole-recordings beside the config)')
     parser.add_argument('--backup-state-dir', type=Path, help='Enable OEM folder backup with private settings here; works without an analysis model, remains paused')
     parser.add_argument('--allow-recording-import', action='store_true', help='Allow explicit same-origin video imports up to 64 MiB; stored locally until manually moved or deleted')
+    parser.add_argument('--movement-budget-minutes', type=int, default=60, choices=range(1, 241), metavar='1-240',
+                        help='Most minutes one full analysis may spend measuring movement of people across a recording (default: 60)')
     parser.add_argument('--allow-training', action='store_true', help='Allow guided training to save tuned rule sets in the catalog folder\'s trained/ folder; never overwrites')
     parser.add_argument('--allow-face-enrollment', action='store_true', help='Allow consent-based face templates in the catalog folder\'s people/ folder; needs the pinned face models')
     parser.add_argument('--feeds-config', type=Path, help='Trusted LAN RTSP channels; see edge/local-feeds.example.json')
@@ -1367,7 +1372,7 @@ def main(argv=None):
                         training_dir=args.config.absolute().parent / 'trained' if args.allow_training else None,
                         people_dir=args.config.absolute().parent / 'people' if args.allow_face_enrollment else None,
                         backend=args.analysis_backend or DEFAULT_BACKEND, gpu_slot=gpu_slot,
-                        whole_dir=args.whole_state_dir or args.config.absolute().parent / '.whole-recordings')
+                        whole_dir=args.whole_state_dir or args.config.absolute().parent / '.whole-recordings', movement_seconds=args.movement_budget_minutes * 60)
             diagnostics = jobs.diagnostics
             library = BackupLibrary(jobs, args.backup_state_dir or args.config.absolute().parent / '.backup-library')
             # Live AI reuses the reviewed catalog; it runs only after Start AI on a Monitor tile.

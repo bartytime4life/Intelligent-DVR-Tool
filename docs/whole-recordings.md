@@ -9,6 +9,9 @@ until you press the button, and nothing leaves this computer.
 
 ## Use it
 
+To get movement of each person and picture health in the same run, press **Full analysis**
+instead ([guide](full-analysis.md)). The steps below do objects, tracks and rules only.
+
 1. Put the recording in the app's recordings folder. Files over 64 MiB cannot be imported
    through the page, so copy them there yourself.
 2. In **Recognition**, choose **Analyze a recording**, then **Connect local analysis**.
@@ -135,6 +138,6 @@ The run's manifest is `intelligent-dvr.whole-recording.v1`
 ([source](../edge/whole_recording.py)). It names the recording's fingerprint, the model
 and rules, the limits, and for each part its frames, times, state and the fingerprint of
 the part that was analyzed. The joined timeline exports as
-`intelligent-dvr.context-timeline.v6`, which since v5 has a `whole` section with the parts, gaps,
+`intelligent-dvr.context-timeline.v7`, which since v5 has a `whole` section with the parts, gaps,
 breaks and the number of track links, and the source kind `recording-in-parts`
 ([joining source](../src/recording-parts.mjs)). Earlier timeline files stay readable.

@@ -4,11 +4,12 @@ import { findPatterns, patternDefinitions, PATTERN_METHOD, defaultSettings, rule
 import { liveGaps, liveTrackName } from './live-timeline.mjs';
 import { wholeGaps } from './recording-parts.mjs';
 import { checkMovement, gapReasons, movementKinds, movementLanes } from './track-movement.mjs';
+import { checkWholeMovement, movementSummary, partReasons, wholeLanes, WHOLE_MOVEMENT_METHOD, WHOLE_MOVEMENT_SCHEMA } from './whole-movement.mjs';
 import { checkHealth, checkHealthSettings, defaultHealthSettings, healthDefinitions, healthIntervals, healthLabels, HEALTH_METHOD } from './picture-health.mjs';
 
 // One account of one recording. Joins results the app already has; it runs no
 // model and infers nothing between the pieces. Speech guesses never enter it.
-export const CONTEXT_SCHEMA = 'intelligent-dvr.context-timeline.v6';
+export const CONTEXT_SCHEMA = 'intelligent-dvr.context-timeline.v7';
 export const CONTEXT_METHOD = 'joined-results-v1';
 export const SIGHTING_SCORE = .5;
 export const MAX_ENTRIES = 5000;
@@ -78,13 +79,17 @@ const without = (intervals, holes) => intervals.flatMap(([a, b]) =>
  * duration: length the player reported for the matched file, if known.
  */
 export function buildContext(run, {movement = null, people = null, patterns = null, health = null, reviews = [], duration = null, sourceMatched = false} = {}) {
+  let healthFailed = false;
   const {receipt, trace, tracking, timeline, live = null, whole = null} = run, trackName = live ? liveTrackName : String;
   // Stretches with no result and a stated reason: a live pause, or a part of a long recording that was not analyzed.
   const holes = [...(live?.gaps ?? whole?.gaps ?? [])], holeText = {...liveGaps, ...wholeGaps};
   const source = receipt.source_sha256;
   if (movement && (movement.hash !== source || (movement.data?.sourceHash && movement.data.sourceHash !== source)))
     throw Error('These movement measurements belong to a different recording.');
-  if (people) checkMovement(people.record, run);
+  // A recording analyzed in parts has its movement in parts too, under the joined track numbers.
+  const inParts = people?.record?.schema === WHOLE_MOVEMENT_SCHEMA ? wholeLanes(checkWholeMovement(people.record, run), run, people) : null;
+  if (people && !inParts) checkMovement(people.record, run);
+  if (health?.failed && !health.record) health = null, healthFailed = true;
   if (health) checkHealth(health.record, run);
   const healthUsed = health && checkHealthSettings({...defaultHealthSettings, ...health.settings});
   const sick = health ? healthIntervals(health.record, healthUsed) : [];
@@ -183,14 +188,14 @@ export function buildContext(run, {movement = null, people = null, patterns = nu
   }
 
   // Movement of each tracked person. The number ties it to that track's own boxes.
-  const lanes = people ? movementLanes(people.record, people) : [], why = {};
+  const lanes = inParts ? inParts.lanes : people ? movementLanes(people.record, people) : [], why = {};
   const clip = ([a, b]) => [Math.min(a, extent), Math.min(b, extent)];
   for (const lane of lanes) {
     const channel = personId(lane.track), times = {};
     measured[channel] = lane.measured.map(clip).filter(([a, b]) => b > a);
     // Work that stopped early leaves the rest of a track unmeasured. That is not the person leaving.
-    const halt = people.record.seconds.at(-1), last = seconds[seen.get(`track-${lane.track}`).samples.at(-1)];
-    why[channel] = people.record.stopped && last > halt ? [...lane.gaps, {reason:people.record.stopped, start:halt, end:last}] : lane.gaps;
+    const halt = inParts ? Infinity : people.record.seconds.at(-1), last = seconds[seen.get(`track-${lane.track}`).samples.at(-1)];
+    why[channel] = !inParts && people.record.stopped && last > halt ? [...lane.gaps, {reason:people.record.stopped, start:halt, end:last}] : lane.gaps;
     for (const e of lane.found) add({id:`${channel}-${e.kind}-${times[e.kind] = (times[e.kind] || 0) + 1}`, channel, kind:e.kind,
       label:e.label, track:lane.track, start:clip([e.start, e.end])[0], end:clip([e.start, e.end])[1], sample:nearest(display, e.start)?.index ?? null});
   }
@@ -209,6 +214,7 @@ export function buildContext(run, {movement = null, people = null, patterns = nu
     for (const {segments, ...e} of found.entries) add(segments ? {...e, segments:segments.map(s => s.map(round))} : e);
   }
   // Picture health, from the pictures it looked at. A stopped check leaves the rest not measured.
+  if (healthFailed) { measured.picture = []; why.picture = [{reason:'health-failed', start:0, end:extent}]; }
   if (health) {
     const rows = health.record.samples, last = rows.at(-1).t + health.record.interval_seconds;
     measured.picture = [[rows[0].t, Math.min(extent, health.record.stopped ? last : Math.max(last, extent))]].filter(([a, b]) => b > a);
@@ -220,7 +226,7 @@ export function buildContext(run, {movement = null, people = null, patterns = nu
     found.full !== null && a >= found.full - 1e-3 ? 'the list is full' : found.crowded.some(([x, y]) => a >= x - 1e-3 && a < y) ? 'too many people to compare' : null);
 
   // One short entry per reason a stretch was not measured, taken from the measurement itself.
-  const reasonsIn = (channel, a, b) => [...new Set((why[channel] || []).filter(g => g.start < b - 1e-3 && g.end > a + 1e-3).map(g => gapReasons[g.reason]))];
+  const reasonsIn = (channel, a, b) => [...new Set((why[channel] || []).filter(g => g.start < b - 1e-3 && g.end > a + 1e-3).map(g => gapReasons[g.reason] ?? partReasons[g.reason]))];
 
   entries.sort((a, b) => a.start - b.start || a.end - b.end || (a.id < b.id ? -1 : 1));
   // Only flickering results without tracks can exceed the bound. Stop claiming
@@ -262,7 +268,11 @@ export function buildContext(run, {movement = null, people = null, patterns = nu
     movement:data ? {model:data.model ?? null, samples:data.samples.length, samples_per_second:RATE,
       fixed_camera_declared:Boolean(data.motion?.fixedCamera), linked_to_track:false,
       ...(movement.copySha ? {measured_on_copy_sha256:movement.copySha} : {})} : null,
-    people:people ? {model:people.record.model.name, method:people.record.method, moments:people.record.seconds.length,
+    people:inParts ? {model:people.record.model?.name ?? null, method:WHOLE_MOVEMENT_METHOD, moments:inParts.moments,
+      fixed_camera_declared:Boolean(people.fixedCamera), tracks:lanes.map(l => l.track), tracks_omitted:inParts.tracksOmitted, stopped:inParts.stopped, linked_to_track:true,
+      in_parts:{parts:people.record.parts.length, parts_measured:people.record.parts.filter(p => p.state === 'measured').length, budget_seconds:people.record.budget_seconds,
+        used_seconds:people.record.used_seconds, left_out:inParts.leftOut, tracks_without_row:inParts.rowsOmitted}} :
+      people ? {model:people.record.model.name, method:people.record.method, moments:people.record.seconds.length,
       fixed_camera_declared:Boolean(people.fixedCamera), tracks:lanes.map(l => l.track), tracks_omitted:people.record.tracks_omitted,
       stopped:people.record.stopped, linked_to_track:true} : null,
     patterns:found ? {method:PATTERN_METHOD, settings, definitions:patternDefinitions, fixed_camera_declared:fixedCamera,
@@ -275,7 +285,7 @@ export function buildContext(run, {movement = null, people = null, patterns = nu
       parts:whole.parts, gaps:whole.gaps, breaks:whole.breaks},
     // With a lane for each person, the rows for one unlinked person appear only when that was measured too.
     channels:[...channels.filter(c => !live || ['objects', 'rules'].includes(c.id)).filter(c => !people || movement || !['arms', 'posture'].includes(c.id)),
-      ...(patterns ? patternChannels : []), ...(health ? [pictureChannel] : []),
+      ...(patterns ? patternChannels : []), ...(health || healthFailed ? [pictureChannel] : []),
       ...lanes.map(l => ({id:personId(l.track), label:personLabel(l.track)}))],
     coverage:coverageRows, entries, entries_omitted:dropped.size,
   };
@@ -293,8 +303,10 @@ export function buildContext(run, {movement = null, people = null, patterns = nu
     ...(people ? ['Each person lane follows one track number. After people overlap, a number can continue on the other person.'] : []),
     ...(people ? ['The pose model was made for one person within about 4 meters, and its maker lists surveillance and identity recognition as unintended uses. Do not act on these lanes without watching the video.'] : []),
     ...(people && !people.fixedCamera ? ['The camera was not declared fixed, so direction and sitting or standing changes are left out.'] : []),
-    ...(people?.record.stopped ? [`Movement was not measured to the end: ${gapReasons[people.record.stopped]}.`] : []),
-    ...(people?.record.tracks_omitted ? [`${plural(people.record.tracks_omitted, 'shorter person track')} ${people.record.tracks_omitted === 1 ? 'was' : 'were'} not measured for movement.`] : []),
+    ...(inParts ? [...movementSummary(people.record, run), 'Movement is measured inside each part by itself. A movement that runs across the join between two parts is listed as two.'] : []),
+    ...(healthFailed ? ['Picture health was asked for and could not be checked, so its row reads not measured. The other rows do not depend on it.'] : []),
+    ...(!inParts && people?.record.stopped ? [`Movement was not measured to the end: ${gapReasons[people.record.stopped]}.`] : []),
+    ...(!inParts && people?.record.tracks_omitted ? [`${plural(people.record.tracks_omitted, 'shorter person track')} ${people.record.tracks_omitted === 1 ? 'was' : 'were'} not measured for movement.`] : []),
     ...(found ? ['Patterns are arithmetic on boxes, using the thresholds stored in this record. They do not show why anyone moved, waited or came back.',
       'Entries, exits and returns follow one track number. Somebody who was lost and found again has a new number, so returns are undercounted.',
       'Near means close in the picture. People at different distances from the camera can look close, and being near does not show that they know each other.'] : []),

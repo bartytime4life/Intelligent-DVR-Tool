@@ -43,6 +43,7 @@
 - [Recording workflow](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Recording-workflow)
 - [Recording formats](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Recording-formats)
 - [Whole recordings](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Whole-recordings)
+- [Full analysis](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Full-analysis)
 - [Context timeline](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Context-timeline)
 - [Chapters and key moments](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Chapters-and-key-moments)
 - [Find and ask](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Find-and-ask)

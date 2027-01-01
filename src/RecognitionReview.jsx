@@ -16,8 +16,11 @@ import { originalLength } from './playback-copy.mjs';
 import PatternSettings from './PatternSettings.jsx';
 import PictureHealth from './PictureHealth.jsx';
 import { defaultSettings, ruleAreas } from './patterns.mjs';
-import PersonMovement from './PersonMovement.jsx';
+import PersonMovement, { WholeMovement } from './PersonMovement.jsx';
 import { jointsAt } from './track-movement.mjs';
+import { wholeJointsAt, WHOLE_MOVEMENT_SCHEMA } from './whole-movement.mjs';
+import { setFull, storedHealth, storeHealth } from './full-analysis.mjs';
+import { defaultHealthSettings, healthMoments, measureHealth } from './picture-health.mjs';
 import { bones } from './kinescope-motion.mjs';
 import PlaybackCopy, { CopyNotice } from './PlaybackCopy.jsx';
 import { coverageLabel } from './media-coverage.mjs';
@@ -60,6 +63,31 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
   // Picture health, kept only for the run whose recording it was measured on.
   const [pictureHealth, setPictureHealth] = useState(null);
   const health = pictureHealth?.run === run ? pictureHealth.value : null;
+  // The last step of a full analysis: picture health, started by that one action once the recording is matched.
+  const fullHealth = useRef(null);
+  useEffect(() => {
+    if (!run || fullHealth.current !== run || !source?.url) return;
+    let gone = false;
+    const control = new AbortController(), extent = run.whole?.extent_seconds ?? ((run.timeline ?? run.trace.frames).at(-1).seconds + 1);
+    const say = health => setFull(old => old && {...old, health, cancel:health.state === 'running' ? () => control.abort() : null});
+    say({state:'running', done:0, total:healthMoments(extent).times.length});
+    measureHealth(source.url, run.receipt.source_sha256, extent, {signal:control.signal, onProgress:(done, total) => gone || say({state:'running', done, total})}).then(record => {
+      if (gone) return;
+      fullHealth.current = null;
+      setPictureHealth({run, value:{record, settings:defaultHealthSettings}});
+      storeHealth(record);
+      say(record.stopped === 'stopped' ? {state:'partial', message:'stopped. What was checked is kept; the rest reads as not measured'}
+        : record.stopped ? {state:'partial', message:'the recording could not be read to the end. The rest reads as not measured'} : {state:'done'});
+    }, error => {
+      if (gone) return;
+      fullHealth.current = null;
+      // The other steps stand. The picture health row says it was not measured.
+      setPictureHealth({run, value:{record:null, failed:true, settings:defaultHealthSettings}});
+      say({state:'failed', message:error.name === 'AbortError' ? 'stopped before any picture was checked' : error.message});
+    });
+    // Opening another recording ends the check; its result would belong to the old one.
+    return () => { gone = true; control.abort(); };
+  }, [run, source]);
   const [threshold, setThreshold] = useState(0.5), [status, setStatus] = useState(''), [error, setError] = useState('');
   const [analysisBusy, setAnalysisBusy] = useState(false);
   const [recorderBusy, setRecorderBusy] = useState(false);
@@ -171,16 +199,22 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
   }
   function saveTimelineFile() {
     try {
-      const made = saveTimeline(run, {patterns, people, health, name:source?.name ?? null});
+      const made = saveTimeline(run, {patterns, people, health:health?.record ? health : null, name:source?.name ?? null});
       downloadBlob(new Blob([made.text], {type:'application/json'}), made.file);
       setError(''); setStatus(`Timeline file saved as ${made.file}. It holds the results, areas and thresholds, not the video. Keep the original recording to open it again.${made.movementLeftOut ? ' Movement of each person was too large to include.' : ''}`);
     } catch (err) { setError(err.message); }
   }
-  function openLocalResult({ bundle, file, name, local: origin = null, playback = null }, intent) {
+  function openLocalResult({ bundle, file, name, local: origin = null, playback = null, people: moved = null, full = false }, intent) {
     if (!reviewOpening.current.isCurrent(intent)) return false;
     transfer.current.cancel();
     generation.current++; sourceGeneration.current++;
     // A long recording can be too large to hand over with its results. Its file is then chosen below.
+    // Movement measured part by part comes with the run. Picture health is the step a full analysis still owes.
+    setPersonMovement(moved ? {run:bundle, value:{record:moved, fixedCamera:false}} : null);
+    const kept = bundle.whole ? storedHealth(bundle) : null;
+    setPictureHealth(kept ? {run:bundle, value:{record:kept, settings:defaultHealthSettings}} : null);
+    fullHealth.current = full && !kept ? bundle : null;
+    if (full) setFull(old => ({...old, key:bundle.whole?.key, health:kept ? {state:'done', message:'kept from before, not checked again'} : {state:'waiting', message:file ? '' : 'choose the original recording below to finish'}}));
     setRun(bundle); setDetectionInput('original'); setIndex(0); setSource(file ? { url: URL.createObjectURL(file), name, playback } : null);
     setMedia({}); setError(''); setLocal(origin?.people?.enabled ? origin : null); setMatches(null);
     setStatus(file ? 'Recording fingerprint matched. Analysis is ready for human review.' : 'Timeline loaded. Choose the original recording to verify it and view its moments.');
@@ -441,7 +475,7 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
               </svg>}
               {boxesVisible && <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" className="recognition-boxes" aria-label="Detections on verified sampled frame">
                 {displayed.map((d, i) => <rect key={i} x={d.box[0]*1000} y={d.box[1]*1000} width={d.box[2]*1000} height={d.box[3]*1000}><title>{d.label} · score {d.score.toFixed(2)}</title></rect>)}
-                {people && jointsAt(people.record, target.seconds).map(({track, joints}) => <g key={track} className="recognition-joints">{bones.filter(([a, b]) => joints[a] && joints[b]).map(([a, b]) =>
+                {people && (people.record.schema === WHOLE_MOVEMENT_SCHEMA ? wholeJointsAt(people.record, run, target.seconds) : jointsAt(people.record, target.seconds)).map(({track, joints}) => <g key={track} className="recognition-joints">{bones.filter(([a, b]) => joints[a] && joints[b]).map(([a, b]) =>
                   <line key={`${a}-${b}`} x1={joints[a][0] / frame.width * 1000} y1={joints[a][1] / frame.height * 1000} x2={joints[b][0] / frame.width * 1000} y2={joints[b][1] / frame.height * 1000} />)}</g>)}
               </svg>}
               {boxesVisible && <div className="recognition-box-labels" aria-hidden="true">{displayed.map((d, i) => {
@@ -471,14 +505,14 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
             movement={measurements?.hash === run.receipt.source_sha256 ? measurements : null}
             duration={recordingLength?.source === source ? recordingLength?.seconds ?? null : null}
             player={video} sourceKey={playUrl} onSave={saveTimelineFile} people={people} patterns={patterns} health={health} seconds={(target ?? frame).seconds} onOpen={openMoment}>
-            {run.whole ? <p className="hint">Movement of each person is measured on one ordinary analysis at a time. It is not available for a recording analyzed in parts.</p>
+            {run.whole ? <WholeMovement run={run} value={people} onChange={value => { setPersonMovement({run, value}); setPatternState({...patterns, run, fixedCamera:value.fixedCamera}); }} />
               : <PersonMovement key={source?.url} origin={source?.playback} run={run} value={people} fixedCamera={patterns.fixedCamera} onChange={value => {
               setPersonMovement({run, value}); if (value) setPatternState({...patterns, run, fixedCamera:value.fixedCamera});
             }} />}
             {/* Opening a saved timeline restores its thresholds, so the form starts again and cannot show values typed before. */}
             {run.tracking && <PatternSettings key={`${run.trace.run_id}-${savedOpened}`} value={patterns} areas={analysisAreas} onChange={setPatterns} onDraft={setDraftArea} />}
-            <PictureHealth key={`health-${source?.url}`} run={run} value={health} player={video} matched={Boolean(source)} fixedCamera={patterns.fixedCamera} onOpen={openMoment}
-              extent={(recordingLength?.source === source ? recordingLength?.seconds : null) ?? run.whole?.extent_seconds ?? ((run.timeline ?? run.trace.frames).at(-1).seconds + 1)} onChange={value => setPictureHealth({run, value})} />
+            <PictureHealth key={`health-${source?.url}`} run={run} value={health?.record ? health : null} failed={Boolean(health?.failed)} player={video} matched={Boolean(source)} fixedCamera={patterns.fixedCamera} onOpen={openMoment}
+              extent={(recordingLength?.source === source ? recordingLength?.seconds : null) ?? run.whole?.extent_seconds ?? ((run.timeline ?? run.trace.frames).at(-1).seconds + 1)} onChange={value => { setPictureHealth({run, value}); if (run.whole) storeHealth(value.record); }} />
           </ContextTimeline>
           {onZoneStill && source && <button className="text-button recognition-zone-still" disabled={!boxesVisible} onClick={() => {
             const picture = video.current;

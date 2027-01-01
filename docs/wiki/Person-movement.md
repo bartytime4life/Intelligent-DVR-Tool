@@ -8,6 +8,9 @@ It runs on this computer and starts only when you press the button.
 
 ## Use it
 
+For a recording analyzed in parts, movement is measured by [Full analysis](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Full-analysis),
+part by part. The steps below are for one ordinary analysis.
+
 1. In **Recognition**, [analyze a recording](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Recording-workflow) on this computer, or
    open a saved backup result.
 2. Under the timeline summary, choose **Measure movement for … person tracks**. You can

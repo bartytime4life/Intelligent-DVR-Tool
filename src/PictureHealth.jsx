@@ -10,7 +10,7 @@ const span = e => e.end > e.start ? `${clock(e.start)} – ${clock(e.end)}` : cl
  * page on small grey copies of the pictures, and keeps none of them.
  * value: {record, settings} or null.
  */
-export default function PictureHealth({run, value, player, matched, extent, fixedCamera, onChange, onOpen}) {
+export default function PictureHealth({run, value, failed = false, player, matched, extent, fixedCamera, onChange, onOpen}) {
   const [work, setWork] = useState(null), [message, setMessage] = useState(''), [typed, setTyped] = useState({});
   const jobs = useRef(null); jobs.current ??= healthJobs();
   // When this review is replaced, an unfinished check is dropped: its partial result belongs to the old review.
@@ -41,6 +41,7 @@ export default function PictureHealth({run, value, player, matched, extent, fixe
       <button type="button" className="button" disabled={!matched} onClick={check}>{value ? 'Check picture health again' : 'Check picture health'}</button>}
     {!matched && !work && <p className="hint">Match the original recording to check its picture.</p>}
     {message && <p className="recognition-error" role="alert">{message}</p>}
+    {failed && !value && !work && !message && <p className="recognition-error" role="status">The full analysis could not check the picture, so its row reads not measured. The other rows stand. You can try the check again here.</p>}
     {value && !work && <div role="status">
       {fixedCamera && shifted.length > 0 && <p className="picture-health-warning"><strong>“This camera does not move” is ticked, but the picture shifted or changed.</strong> Direction of travel, objects with people and vehicles stopping are not measured during {shifted.length === 1 ? 'that stretch' : 'those stretches'}. Areas drawn before a shift may no longer fit. Look at the moment, and untick the box if the camera moves.</p>}
       {found.length === 0 ? <p>Nothing dark, blank, unchanging or shifted was found at the {value.record.samples.length} moments checked. A change shorter than the time between two moments can be missed.</p> :

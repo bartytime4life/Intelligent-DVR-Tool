@@ -62,6 +62,7 @@ no camera, recording, backup or analysis. [Task map and keyboard controls](how-t
 | Check the timeline against your own recording, and count how often it is right | [A first check on your own recordings](first-trial.md) | [Context timeline](context-timeline.md), [Whole recordings](whole-recordings.md) |
 | Search a timeline, ask it simple questions, or save it to open later | [Find and ask](find-and-ask.md) | [Context timeline](context-timeline.md), [Areas and patterns](patterns.md) |
 | Read a recording as chapters and key moments, and print a report | [Chapters and key moments](chapters.md) | [Context timeline](context-timeline.md), [Whole recordings](whole-recordings.md) |
+| Get objects, movement, patterns and picture health for a recording with one button | [Full analysis](full-analysis.md) | [Whole recordings](whole-recordings.md), [Movement of each person](person-movement.md), [Picture health](picture-health.md) |
 | Analyze a video longer than a few minutes | [Whole recordings](whole-recordings.md) | [Context timeline](context-timeline.md), [Recording formats](recording-formats.md) |
 | See everything found in one video | [Context timeline](context-timeline.md) | [Recognition](recording-recognition.md), [movement](kinescope.md) |
 | See entries, returns, direction and time in an area | [Areas and patterns](patterns.md) | [Context timeline](context-timeline.md), [Zones](zones.md) |

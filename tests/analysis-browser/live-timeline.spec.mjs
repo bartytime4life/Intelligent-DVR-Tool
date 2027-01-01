@@ -41,7 +41,7 @@ test('a live camera gets the recording timeline, and a disconnect is a gap in it
   await timeline.getByRole('button',{name:'Download timeline JSON'}).click();
   const file=await download;expect(file.suggestedFilename()).toMatch(/^dvr-live-\d{14}-context\.json$/);
   const record=JSON.parse(await readFile(await file.path(),'utf8'));
-  expect(record.schema).toBe('intelligent-dvr.context-timeline.v6');expect(record.source.kind).toBe('live');
+  expect(record.schema).toBe('intelligent-dvr.context-timeline.v7');expect(record.source.kind).toBe('live');
   expect(record.live.gaps.map(g=>g.reason)).toContain('disconnected');expect(record.live.sessions).toHaveLength(2);
   expect(JSON.stringify(record)).not.toMatch(/data:image|blob:/);
   if(process.env.SHOT){await timeline.scrollIntoViewIfNeeded();await page.screenshot({path:process.env.SHOT,fullPage:true});}
