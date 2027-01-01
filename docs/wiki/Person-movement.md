@@ -32,6 +32,7 @@ A striped stretch was not measured. The timeline says why:
 | The person is too small here | The box is under 80 pixels tall |
 | No clear body | The model was not confident, or the shoulders were hidden |
 | The pose jumped | The body moved more than 0.6 torso lengths between neighboring moments |
+| The measurement stopped at its limit, or the recording is damaged or ended early | The rest of this track was not reached |
 | Not in view | The track had not started or had ended |
 
 Nothing is joined across a gap. After people pass each other, a track number can

@@ -290,6 +290,18 @@ class MovementRuns(PlaybackCopies):
 
     def __init__(self, **options):
         super().__init__(**{'wall_seconds': WALL_SECONDS, **options})
+        self.version = None
+
+    def start(self, key, source, expected_sha=None, *, review):
+        with self.lock:
+            if not self.running:
+                # A saved backup keeps its key when it is analyzed again. Its old tracks no longer apply.
+                found = Path(review).stat()
+                version = (found.st_ino, found.st_mtime_ns, found.st_size)
+                if version != self.version:
+                    self._discard()
+                self.version = version
+            return super().start(key, source, expected_sha, review=review)
 
     def accept(self, record, expected_sha):
         if record['schema'] != SCHEMA or (expected_sha is not None and record['source_sha256'] != expected_sha):

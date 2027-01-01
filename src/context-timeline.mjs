@@ -151,7 +151,9 @@ export function buildContext(run, {movement = null, people = null, reviews = [],
   for (const lane of lanes) {
     const channel = personId(lane.track), times = {};
     measured[channel] = lane.measured.map(clip).filter(([a, b]) => b > a);
-    why[channel] = lane.gaps;
+    // Work that stopped early leaves the rest of a track unmeasured. That is not the person leaving.
+    const halt = people.record.seconds.at(-1), last = seconds[seen.get(`track-${lane.track}`).samples.at(-1)];
+    why[channel] = people.record.stopped && last > halt ? [...lane.gaps, {reason:people.record.stopped, start:halt, end:last}] : lane.gaps;
     for (const e of lane.found) add({id:`${channel}-${e.kind}-${times[e.kind] = (times[e.kind] || 0) + 1}`, channel, kind:e.kind,
       label:e.label, track:lane.track, start:clip([e.start, e.end])[0], end:clip([e.start, e.end])[1], sample:nearest(display, e.start)?.index ?? null});
   }

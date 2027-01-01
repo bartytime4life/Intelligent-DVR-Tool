@@ -164,6 +164,16 @@ class MovementTest(unittest.TestCase):
         self.assertEqual([t['joints'] for t in state['record']['tracks']], [t['joints'][:51] for t in self.record['tracks']])
         with self.assertRaises(CopyError):
             jobs.movement.status('b')
+        # The same results are returned at once. Results of a new analysis under the same key are measured again.
+        self.assertEqual(jobs.start_copy('movement', 'a', self.video, None, review=review)['state'], 'completed')
+        short['trace']['run_id'] = 'analyzed-again'
+        replaced = self.root / 'again.json'
+        replaced.write_text(json.dumps(short))
+        replaced.replace(review)
+        self.assertEqual(jobs.start_copy('movement', 'a', self.video, None, review=review)['state'], 'running')
+        while jobs.movement.running and time.monotonic() < deadline:
+            time.sleep(.1)
+        self.assertEqual(jobs.copy_call('movement', 'status', 'a')['record']['run_id'], 'analyzed-again')
 
 
 if __name__ == '__main__':

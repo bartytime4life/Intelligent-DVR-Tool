@@ -100,6 +100,17 @@ test('a stopped measurement says so, and joints are drawn only on their own fram
   assert.deepEqual(jointsAt(record, 1.03), []); assert.deepEqual(jointsAt(null, 1), []);
 });
 
+test('time after an early stop is not described as the person leaving', () => {
+  const stop = record => { record.stopped = 'limit'; record.seconds.length = 20; for (const t of record.tracks) t.joints.length = 20; };
+  const record = context(movement(stop)), gaps = id => record.entries.filter(e => e.kind === 'not-measured' && e.channel === id).map(e => e.label);
+  assert.deepEqual(gaps('person-1'), ['Person #1 movement: not measured (the measurement stopped at its limit)']);
+  assert.match(texts(record), /Person #1: movement not measured from 0:02\.0 to 0:06\.0\./);
+  // Track 2 had already left before this later stop.
+  const late = context(movement(v => { v.stopped = 'damaged'; v.seconds.length = 50; for (const t of v.tracks) t.joints.length = 50; }));
+  assert.match(late.entries.find(e => e.kind === 'not-measured' && e.channel === 'person-2').label, /not in view/);
+  assert.match(late.entries.find(e => e.kind === 'not-measured' && e.channel === 'person-1').label, /damaged/);
+});
+
 test('measuring follows progress, then checks the record it receives', async () => {
   const states = [{state:'running', frames:10}, {state:'running', frames:40}, {state:'completed', record:movement()}], calls = [], seen = [];
   const fetcher = async (url, init) => { calls.push([init.method, url, init.headers['X-DVR-Token']]); return new Response(JSON.stringify(states.shift())); };
