@@ -146,3 +146,11 @@ export function reportExport(report, generatedAt = new Date().toISOString()) {
   return JSON.stringify({...report, generated_at:generatedAt}, null, 2);
 }
 export const chapterRange = c => `${clock(c.start)} – ${clock(c.end)}`;
+
+/** What to say when the key-moment list is empty. It may only claim full coverage when no time was left unmeasured. */
+export function noMomentsText(report) {
+  const blind = report.chapters.filter(c => c.kind === 'not-measured');
+  if (!blind.length) return 'No key moments. Nothing was found, no rule was met and all of the time was measured.';
+  const seconds = blind.reduce((n, c) => n + c.end - c.start, 0);
+  return `No key moments. Nothing was found and no rule was met in the time that was measured. ${length(seconds)} was not measured, as the chapters show, and this says nothing about that time.`;
+}

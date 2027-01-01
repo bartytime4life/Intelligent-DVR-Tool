@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildContext } from '../src/context-timeline.mjs';
 import { joinParts } from '../src/recording-parts.mjs';
-import { buildChapters, reportExport, length, REPORT_SCHEMA, MAX_MOMENTS } from '../src/chapters.mjs';
+import { buildChapters, noMomentsText, reportExport, length, REPORT_SCHEMA, MAX_MOMENTS } from '../src/chapters.mjs';
 import { wholeFixture } from './fixtures/recording-parts.mjs';
 
 // Generated metadata only. These check the fixed rules, not accuracy on footage.
@@ -95,4 +95,16 @@ test('a recording with nothing in it is one quiet chapter with no key moments', 
   const report = buildChapters(timeline(() => []));
   assert.deepEqual(report.chapters.map(c => [c.kind, c.title]), [['quiet', 'Nothing found']]);
   assert.deepEqual(report.key_moments, []);
+});
+
+test('an empty key-moment list claims full coverage only when no time was left unmeasured', () => {
+  const whole = buildChapters(timeline(() => []));
+  assert.match(noMomentsText(whole), /all of the time was measured/);
+  // The first 40 s failed and the rest shows nothing: no key moment, but not all of the time was measured.
+  const report = buildChapters(timeline(() => [], {parts:[{first:0, end:400, state:'failed', reason:'failed'}, {first:400, end:1200}]}));
+  assert.deepEqual(report.chapters.map(c => c.kind), ['not-measured', 'quiet']);
+  assert.deepEqual(report.key_moments, []);
+  const text = noMomentsText(report);
+  assert.doesNotMatch(text, /all of the time was measured/);
+  assert.match(text, /40 seconds was not measured/);
 });

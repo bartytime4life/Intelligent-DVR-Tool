@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { clock } from './context-timeline.mjs';
-import { buildChapters, chapterRange, length, reportExport } from './chapters.mjs';
-import { captureStills } from './moment-stills.mjs';
+import { buildChapters, chapterRange, length, noMomentsText, reportExport } from './chapters.mjs';
+import { captureStills, stillKey } from './moment-stills.mjs';
 import { downloadBlob } from './clip-capture.mjs';
 
 const PAGE = 12;
@@ -15,6 +15,15 @@ export default function Chapters({record, live, matched, player, sourceKey, onOp
   const job = useRef(null);
   // Pictures belong to one recording. Drop them, and stop making them, when it changes or the page leaves.
   useEffect(() => { setStills({}); setWork(null); return () => job.current?.abort(); }, [sourceKey, record.source.sha256]);
+  // Settings can change the list while pictures are being made. Stills are kept by their time, so one can never
+  // move to another moment; a run for the old list is stopped so its count is not shown against the new one.
+  const listed = report.key_moments.map(stillKey).join(' ');
+  const listedBefore = useRef(listed);
+  useEffect(() => {
+    if (listedBefore.current === listed) return;
+    listedBefore.current = listed;
+    if (job.current && !job.current.signal.aborted) { job.current.abort(); setWork(null); }
+  }, [listed]);
   useEffect(() => {
     if (!printing) return;
     const done = () => setPrinting(false);
@@ -25,7 +34,7 @@ export default function Chapters({record, live, matched, player, sourceKey, onOp
   }, [printing]);
 
   const open = item => onOpen(item.sample, item.seconds ?? item.start);
-  const have = Object.values(stills).filter(Boolean).length;
+  const still = m => stills[stillKey(m)], have = report.key_moments.filter(still).length;
   async function makeStills() {
     job.current?.abort();
     const control = job.current = new AbortController();
@@ -33,7 +42,7 @@ export default function Chapters({record, live, matched, player, sourceKey, onOp
     try {
       let done = 0;
       await captureStills(player.current?.currentSrc, report.key_moments, {signal:control.signal,
-        onStill:(id, picture) => { setStills(old => ({...old, [id]:picture})); setWork({done:++done}); }});
+        onStill:(key, picture) => { setStills(old => ({...old, [key]:picture})); setWork({done:++done}); }});
       setWork({finished:true});
     } catch (error) { if (error.name !== 'AbortError') setWork({error:error.message}); else setWork(null); }
   }
@@ -60,12 +69,12 @@ export default function Chapters({record, live, matched, player, sourceKey, onOp
         {work && !work.finished && !work.error ? <button type="button" className="button" onClick={() => job.current?.abort()}>Stop</button> :
           <button type="button" className="button" disabled={!matched} onClick={makeStills}>{have ? 'Make stills again' : 'Add stills from the recording'}</button>}
       </div>}</div>
-    {moments.length === 0 ? <p>No key moments. Nothing was found, no rule was met and all of the time was measured.</p> : <>
+    {moments.length === 0 ? <p>{noMomentsText(report)}</p> : <>
       {!live && <p className="hint" role="status">{work?.error ? work.error : work?.finished ? `${have} of ${moments.length} stills made. They are kept in this page only: not saved, not in any download and never uploaded.` :
         work ? `Making stills… ${work.done} of ${moments.length}` : matched ? 'Stills are small pictures taken from the recording on this computer. They stay in this page and are never saved or uploaded.' : 'Match the original recording to add stills.'}</p>}
       <ol className="moment-list" aria-labelledby="moments-title">{moments.map(m => <li key={m.id}>
         <Row {...act(m)} className="moment-open" aria-label={live ? undefined : `Show video at ${clock(m.seconds)}: ${m.title}`}>
-          {stills[m.id] ? <img src={stills[m.id]} alt={`Still from the recording at ${clock(m.seconds)}`} /> : <i aria-hidden="true">{stills[m.id] === null ? 'No picture' : clock(m.seconds)}</i>}
+          {still(m) ? <img src={still(m)} alt={`Still from the recording at ${clock(m.seconds)}`} /> : <i aria-hidden="true">{still(m) === null ? 'No picture' : clock(m.seconds)}</i>}
           <span>{clock(m.seconds)} · {momentText[m.kind]}</span><strong>{m.title}</strong></Row>
         <button type="button" className="text-button" onClick={() => onList(m.refs)} aria-label={`List ${m.refs.length} ${m.refs.length === 1 ? 'entry' : 'entries'} for the key moment at ${clock(m.seconds)}`}>{m.refs.length === 1 ? '1 entry' : `${m.refs.length} entries`}</button>
       </li>)}</ol>
@@ -83,7 +92,7 @@ export default function Chapters({record, live, matched, player, sourceKey, onOp
         <tbody>{chapters.map(c => <tr key={c.id} className={c.kind}><td>{chapterRange(c)}</td><td>{c.title}</td><td>{c.detail} <small>({c.refs.length === 1 ? '1 entry' : `${c.refs.length} entries`})</small></td></tr>)}</tbody></table>
       <h2>Key moments</h2>
       {moments.length ? <div className="print-moments">{moments.map(m => <figure key={m.id}>
-        {stills[m.id] ? <img src={stills[m.id]} alt={`Still at ${clock(m.seconds)}`} /> : <div className="print-no-still">No still</div>}
+        {still(m) ? <img src={still(m)} alt={`Still at ${clock(m.seconds)}`} /> : <div className="print-no-still">No still</div>}
         <figcaption><b>{clock(m.seconds)}</b> · {momentText[m.kind]}<br />{m.title}</figcaption></figure>)}</div> : <p>No key moments.</p>}
       {report.key_moments_omitted > 0 && <p>{report.key_moments_omitted} lower-ranked moments are not shown.</p>}
       <h2>What this can and cannot tell you</h2>
