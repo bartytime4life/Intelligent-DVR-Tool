@@ -32,3 +32,25 @@ test('an H.265 transport stream is analyzed, then shown through a playable copy 
   await page.screenshot({path:'test-results/playable-copy.png', fullPage:true});
   expect(errors).toEqual([]);
 });
+
+test('opening another recording cancels an unfinished copy', async ({page}) => {
+  await page.goto('/#recognition');
+  await page.getByRole('button', {name:'Connect local analysis'}).click();
+  const choices = page.getByLabel('Recording to analyze');
+  await expect(choices).toBeEnabled();
+  const analyze = async name => {
+    await choices.selectOption(await choices.locator('option', {hasText:name}).getAttribute('value'));
+    await page.getByRole('button', {name:'Analyze recording', exact:true}).click();
+  };
+  await analyze('parking-h265.ts');
+  // Hold the copy in its running state.
+  await page.route(/\/playback$/, route => route.fulfill({json:{state:'running', frames:3}}));
+  const cancels = []; page.on('request', r => { if (r.url().endsWith('/playback/cancel')) cancels.push(r.method()); });
+  const copy = page.getByRole('region', {name:'Playable copy'});
+  await copy.getByRole('button', {name:'Make a playable copy'}).click();
+  await expect(copy.getByRole('button', {name:'Cancel copy'})).toBeVisible();
+  expect(cancels).toEqual([]);
+  await analyze('synthetic.webm');
+  await expect(copy).toHaveCount(0);
+  await expect.poll(() => cancels).toEqual(['POST']);
+});

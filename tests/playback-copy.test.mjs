@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { checkCopyRecord, makeCopy } from '../src/playback-copy.mjs';
+import { cancelCopy, checkCopyRecord, makeCopy, originalLength } from '../src/playback-copy.mjs';
 
 const parent = 'a'.repeat(64), expected = {parent, width:320, height:240};
 const bytes = Buffer.from('generated copy bytes'), sha = createHash('sha256').update(bytes).digest('hex');
@@ -36,4 +36,15 @@ test('cancelling stops following the copy', async () => {
   const controller = new AbortController();
   const fetcher = async () => { queueMicrotask(() => controller.abort()); return json({state:'running', frames:0}); };
   await assert.rejects(makeCopy(origin, expected, {fetcher, signal:controller.signal, interval:5000}), error => error.name === 'AbortError');
+});
+
+test('a copy that stopped early never sets the length of the original', () => {
+  assert.equal(originalLength(12.5, undefined), 12.5); assert.equal(originalLength(12.5, {complete:true}), 12.5);
+  assert.equal(originalLength(12.5, {complete:false}), null); assert.equal(originalLength(NaN, undefined), null);
+});
+
+test('abandoning a copy sends a cancel that outlives the page', async () => {
+  let sent;
+  await cancelCopy(origin, {keepalive:true, fetcher:async (url, options) => { sent = [url, options.method, options.keepalive]; return json({state:'cancelled'}); }});
+  assert.deepEqual(sent, [`/api/${origin.path}/playback/cancel`, 'POST', true]);
 });

@@ -6,7 +6,17 @@ import { downloadBlob } from './clip-capture.mjs';
 export default function PlaybackCopy({origin, expected, frames, onReady}) {
   const [done, setDone] = useState(null), [message, setMessage] = useState('');
   const job = useRef(null);
-  useEffect(() => () => job.current?.abort(), []);
+  // Leaving this recording or the page also stops the local work, which would otherwise
+  // block the next analysis with no control left to cancel it.
+  useEffect(() => {
+    const abandon = () => {
+      if (!job.current) return;
+      job.current.abort(); job.current = null;
+      cancelCopy(origin, {keepalive:true}).catch(() => {}); // Nobody is left to tell.
+    };
+    window.addEventListener('pagehide', abandon);
+    return () => { window.removeEventListener('pagehide', abandon); abandon(); };
+  }, [origin]);
   async function start() {
     const controller = job.current = new AbortController();
     setDone(0); setMessage('');

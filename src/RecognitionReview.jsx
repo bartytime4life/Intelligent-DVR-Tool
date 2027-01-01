@@ -1,6 +1,6 @@
 import { seekPresentedFrame } from './presented-frame.mjs';
 import AngleReview from './AngleReview.jsx';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { parseRecognition, frameSummary, canShowBoxes, matchRecording, trackRows, boxLabel, MAX_REVIEW_BYTES, mergeRecognitionEvents } from './recognition.mjs';
 import './recognition.css';
 import KinescopePanel from './KinescopePanel.jsx';
@@ -10,6 +10,7 @@ import BackupLibrary from './BackupLibrary.jsx';
 import AcceptanceReceipts from './AcceptanceReceipts.jsx';
 import RecognitionReport from './RecognitionReport.jsx';
 import ContextTimeline from './ContextTimeline.jsx';
+import { originalLength } from './playback-copy.mjs';
 import PlaybackCopy, { CopyNotice } from './PlaybackCopy.jsx';
 import { coverageLabel } from './media-coverage.mjs';
 import { saveObservationStills } from './local-images.mjs';
@@ -35,8 +36,6 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
   // The original stays the matched source. A copy is only what the player shows when it cannot play the original.
   const [unplayable, setUnplayable] = useState(null), [madeCopy, setMadeCopy] = useState(null);
   const copy = source && madeCopy?.source === source ? madeCopy : null, playUrl = copy?.url ?? source?.url;
-  const copySha = copy?.record.copy_sha256 ?? null;
-  const measured = useCallback(value => setMeasurements(value && copySha ? {...value, copySha} : value), [copySha]);
   const [threshold, setThreshold] = useState(0.5), [status, setStatus] = useState(''), [error, setError] = useState('');
   const [analysisBusy, setAnalysisBusy] = useState(false);
   const [recorderBusy, setRecorderBusy] = useState(false);
@@ -248,7 +247,7 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
     const moved = event?.type === 'seeking' || !el.paused || el.seeking;
     const state = { source, duration:el.duration, ready:el.readyState >= 2, paused:el.paused,
       seeking:el.seeking, seconds:el.currentTime, width:el.videoWidth, height:el.videoHeight };
-    if (Number.isFinite(el.duration) && source) setRecordingLength(previous =>
+    if (source && originalLength(el.duration, copy?.record) !== null) setRecordingLength(previous =>
       previous?.source === source && previous.seconds === el.duration ? previous : {source, seconds:el.duration});
     setMedia(previous => ({...previous, ...state,
       presentation:moved ? null : previous.presentation}));
@@ -432,7 +431,7 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
             if (picture?.paused && !picture.seeking && picture.currentTime === media.presentation?.position) onZoneStill(picture, `${run.receipt.camera} · +${target.seconds.toFixed(6)}s`);
           }}>Use this frame for zones</button>}
         </div>
-        {active && source && (copy || unplayable !== source) && <KinescopePanel onMeasurements={measured} key={playUrl} player={video} hash={run.receipt.source_sha256}
+        {active && source && (copy || unplayable !== source) && <KinescopePanel onMeasurements={setMeasurements} copySha={copy?.record.copy_sha256 ?? null} key={playUrl} player={video} hash={run.receipt.source_sha256}
           duration={media.duration} frames={displayFrames} index={index}
           scene={{counts:summary.counts,threshold,sharpened:detectionInput==='sharpened' && Boolean(frame.comparison)}}
           partial={run.receipt.state === 'partial'} onSeek={seek} />}

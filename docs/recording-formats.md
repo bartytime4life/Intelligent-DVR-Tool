@@ -50,7 +50,8 @@ picture on screen does.
 1. Analyze the recording in **Recognition**, or open an analyzed backup.
 2. If the browser cannot show it, **Make a playable copy** appears where the video
    would be. Nothing is converted until you press it.
-3. The copy is made on this computer. You can cancel it. Only one is made at a time,
+3. The copy is made on this computer. You can cancel it, and opening another recording
+   or leaving the page cancels it too. Only one is made at a time,
    and not while an analysis or the LAN recorder is running.
 4. The video and its boxes appear. **Showing a playable copy** under the video has both
    fingerprints, and buttons to save the copy and its record.
@@ -61,7 +62,8 @@ Detections, rules, reports and **Save analyzed recording** keep using the origin
 The copy is VP9 in MP4, without sound. It keeps the original size and the exact time of
 every picture, which is checked after writing. It is slightly compressed, so stills and
 movement measured while it is showing come from the copy; a context timeline made that
-way records the copy's fingerprint. The copy is held in a private temporary folder until
+way records the copy's fingerprint, and so do the movement and body measurement
+downloads (`measuredOnCopySha256`, or the last CSV column). The copy is held in a private temporary folder until
 another copy is made or the service stops. It can take up to ten minutes and 512 MiB.
 
 If you opened saved results without the local service, analyze the file on this computer

@@ -51,7 +51,8 @@ export function compareMotion(current, baseline) {
 
 export function motionReport(data, range, baselineRange = null) {
   return {schema:'kinescope.motion-report.v1', acceptance:'HOLD', reviewRequired:true,
-    source:{sha256:data.sourceHash ?? null, model:data.model ?? null,
+    // sha256 names the original. A measurement made on a converted viewing copy also names that copy.
+    source:{sha256:data.sourceHash ?? null, ...(data.measuredOnCopy ? {measuredOnCopySha256:data.measuredOnCopy} : {}), model:data.model ?? null,
       width:data.motion.width, height:data.motion.height, durationSeconds:data.duration,
       origin:data.generated?'local-measurement':'imported-unsigned-metadata'},
     limits:'Image coordinates only; camera motion, perspective and pose errors affect results. Coverage is not accuracy. Null means unknown. No speech or identity claims.',
@@ -64,6 +65,8 @@ export function motionCsv(report) {
   const header = ['schema','acceptance','source_sha256','origin','model','width_px','height_px',
     'range','clock','start_s','end_s','sample_count','joint','visible','missing','coverage',
     'segments','longest_run','adjacent_steps','path_px','measured_s','mean_px_s','peak_px_s'];
+  const copy = report.source.measuredOnCopySha256;
+  if (copy) header.push('measured_on_copy_sha256');
   const lines = [header];
   for (const key of ['current','baseline']) {
     const span = report[key];
@@ -72,7 +75,7 @@ export function motionCsv(report) {
       report.source.origin,report.source.model,report.source.width,report.source.height,
       key,span.clock,span.startSeconds,span.endSeconds,span.sampleCount,row.name,row.visible,
       row.missing,row.coverage,row.segments,row.longestRun,row.steps,row.pathPixels,
-      row.measuredSeconds,row.meanSpeed,row.peakSpeed]);
+      row.measuredSeconds,row.meanSpeed,row.peakSpeed,...(copy ? [copy] : [])]);
   }
   return lines.map(row => row.map(v => v === null ? '' : '"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n')+'\r\n';
 }

@@ -12,11 +12,14 @@ export function checkCopyRecord(record, {parent, width, height}) {
   return record;
 }
 
-async function call(origin, path, {body, signal, timeout = 15000, fetcher = fetch} = {}) {
+// The player's length describes the original, unless it is playing a copy that stopped at the frame limit.
+export const originalLength = (seconds, copy) => Number.isFinite(seconds) && copy?.complete !== false ? seconds : null;
+
+async function call(origin, path, {body, signal, timeout = 15000, keepalive = false, fetcher = fetch} = {}) {
   let response;
   try {
     response = await fetcher(`/api/${origin.path}/playback${path}`, {
-      method:body ? 'POST' : 'GET', cache:'no-store', credentials:'omit', redirect:'error',
+      method:body ? 'POST' : 'GET', cache:'no-store', credentials:'omit', redirect:'error', keepalive,
       signal:AbortSignal.any([signal, AbortSignal.timeout(timeout)].filter(Boolean)),
       headers:{'X-DVR-Token':origin.token, ...(body ? {'Content-Type':'application/json'} : {})},
       ...(body ? {body:JSON.stringify(body)} : {}),
