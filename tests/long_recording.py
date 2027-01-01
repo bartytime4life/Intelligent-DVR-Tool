@@ -17,11 +17,13 @@ def red_position(seconds):
     return .62 - .5 * min(1, max(0, (phase - 20) / 40))
 
 
-def draw(seconds, np):
+def draw(seconds, np, empty=None):
     width, height = SIZE
     image = np.empty((height, width, 3), np.uint8)
     image[:] = (196, 202, 205)
     image[int(height * .62):] = (125, 135, 143)
+    if empty and empty[0] <= seconds < empty[1]:
+        return image  # Nothing in the picture, for a stretch where nothing should be found.
     image[90:150, 150:196] = (160, 70, 40)  # Blue block (BGR).
     x = red_position(seconds)
     if x is not None:
@@ -30,7 +32,7 @@ def draw(seconds, np):
     return image
 
 
-def write(path, minutes, rate=6, keyframe=30, browser=False):
+def write(path, minutes, rate=6, keyframe=30, empty=None, browser=False):
     """H.264 in MP4 with a keyframe every `keyframe` frames and B-frames, as DVR exports commonly have.
     With `browser`, VP9 in MP4 instead: the Chromium that the browser checks install plays no H.264,
     and those checks look at the recording's own pictures."""
@@ -42,7 +44,7 @@ def write(path, minutes, rate=6, keyframe=30, browser=False):
         stream = output.add_stream(codec, rate=rate, options=options)
         stream.width, stream.height, stream.pix_fmt = *SIZE, 'yuv420p'
         for i in range(int(minutes * 60 * rate)):
-            frame = av.VideoFrame.from_ndarray(draw(i / rate, np), format='bgr24')
+            frame = av.VideoFrame.from_ndarray(draw(i / rate, np, empty), format='bgr24')
             frame.pts, frame.time_base = i, Fraction(1, rate)
             output.mux(stream.encode(frame))
         output.mux(stream.encode())

@@ -59,3 +59,46 @@
 .live-timelines { margin-top: 18px; } .live-timeline-choice { display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; font-size: 13px; color: #b4c1cb; }
 .live-timeline-choice p { margin: 0; flex: 1 1 320px; line-height: 1.6; }
 .live-ai-overlay.live-areas rect { stroke: #ffd479; stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: .8; } .live-ai-overlay.live-areas rect.draft { stroke-dasharray: 7 5; stroke-width: 2.5; opacity: 1; }
+
+.chapters { margin-top: 8px; }
+.chapters-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px 16px; flex-wrap: wrap; }
+.chapters-actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.chapters-actions .button { padding: 7px 14px; font-size: 12px; }
+.chapter-list, .moment-list { list-style: none; margin: 0 0 12px; padding: 0; }
+.chapter-list { max-height: 340px; overflow: auto; }
+.chapter-list li { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #2b3e49; border-left: 3px solid #55d8ca; }
+.chapter-list li.quiet { border-left-color: #3d5662; } .chapter-list li.not-measured { border-left: 3px dashed #7d8f9a; }
+.chapter-open { flex: 1; min-width: 0; display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 2px 12px; padding: 10px 8px; text-align: left; background: transparent; border: 0; color: #e0ebef; font: inherit; font-size: 13px; }
+.chapter-open span { color: #8be9d9; font-variant-numeric: tabular-nums; grid-row: span 2; } .chapter-open strong { font-weight: 600; overflow-wrap: anywhere; }
+.chapter-open small { color: #9fb1bb; line-height: 1.5; overflow-wrap: anywhere; }
+.chapter-list .not-measured strong, .chapter-list .quiet strong { font-weight: 500; color: #b4c1cb; } .chapter-list .not-measured strong { font-style: italic; }
+button.chapter-open, button.moment-open { cursor: pointer; } button.chapter-open:hover, button.moment-open:hover { background: #213741; }
+button.chapter-open:focus-visible, button.moment-open:focus-visible { outline: 2px solid #58dccd; outline-offset: -2px; }
+.chapter-list li > .text-button, .moment-list li > .text-button { padding: 8px; }
+.moment-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.moment-list li { display: flex; flex-direction: column; border: 1px solid #304450; border-radius: 8px; background: #101d27; min-width: 0; overflow: hidden; }
+.moment-open { display: grid; gap: 5px; padding: 0 0 8px; text-align: left; background: transparent; border: 0; color: #e0ebef; font: inherit; font-size: 13px; flex: 1; align-content: start; }
+.moment-open img, .moment-open i { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #0a141b; }
+.moment-open i { display: grid; place-items: center; font-style: normal; font-size: 12px; color: #6f838e; font-variant-numeric: tabular-nums; }
+.moment-open span { padding: 0 10px; font-size: 11px; color: #8be9d9; font-variant-numeric: tabular-nums; } .moment-open strong { padding: 0 10px; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
+.moment-list li > .text-button { align-self: start; padding: 2px 10px 10px; }
+@media (max-width: 600px) { .chapter-open { grid-template-columns: minmax(0, 1fr); } .chapter-open span { grid-row: auto; } .chapter-list li { flex-direction: column; align-items: stretch; } .chapter-list li > .text-button { text-align: left; padding-top: 0; } }
+
+/* The printed report is the only thing on the page while it prints. Plain black on white, no app chrome. */
+@media screen { .print-report { display: none; } }
+@media print {
+  html.printing-report, html.printing-report body { background: #fff !important; height: auto !important; overflow: visible !important; }
+  html.printing-report body > :not(.print-report) { display: none !important; }
+  .print-report { display: block; color: #111; font: 12px/1.5 system-ui, sans-serif; padding: 0; }
+  .print-report h1 { font-size: 20px; margin: 0 0 4px; color: #111; } .print-report h2 { font-size: 14px; margin: 18px 0 6px; color: #111; break-after: avoid; }
+  .print-report p, .print-report li, .print-report td, .print-report th, .print-report figcaption, .print-report small { color: #111; }
+  .print-report .print-notice { padding: 8px 10px; border-left: 3px solid #666; background: #f1f1f1; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .print-report table { width: 100%; border-collapse: collapse; } .print-report thead { display: table-header-group; }
+  .print-report th, .print-report td { text-align: left; vertical-align: top; padding: 5px 6px; border-bottom: 1px solid #bbb; overflow-wrap: anywhere; }
+  .print-report td:first-child { white-space: nowrap; } .print-report tr, .print-report figure, .print-report li { break-inside: avoid; }
+  .print-report tr.not-measured td { font-style: italic; }
+  .print-moments { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .print-report figure { margin: 0; border: 1px solid #bbb; } .print-report figure img, .print-no-still { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #eee; }
+  .print-no-still { display: grid; place-items: center; color: #555; } .print-report figcaption { padding: 5px 6px; overflow-wrap: anywhere; }
+  @page { margin: 14mm; }
+}

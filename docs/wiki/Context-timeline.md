@@ -20,6 +20,7 @@ live AI gets a [live timeline](https://github.com/bartytime4life/Intelligent-DVR
 4. Read the **Summary**. Every sentence has a **Show** button that opens the video
    at the entry behind it. **List all** shows every entry the sentence rests on.
 5. Check **At 0:07.0** to see what each source found at the moment on screen.
+   **Chapters** and **Key moments** under the summary are described in [Chapters and key moments](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Chapters-and-key-moments).
    **Zoom in** narrows the rows to the time around that moment, down to five seconds.
 6. Choose **Download timeline JSON** to keep the record. It contains no video,
    but movement and review decisions are private information.

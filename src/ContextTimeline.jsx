@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { buildContext, clock, contextAt, contextExport, channelLabel } from './context-timeline.mjs';
 import { downloadBlob } from './clip-capture.mjs';
 import { buildContextAsync, heavy } from './timeline-builder.mjs';
+import Chapters from './Chapters.jsx';
 import './context-timeline.css';
 
 const PATTERNS = ['areas', 'travel', 'near'];
@@ -126,10 +127,12 @@ export default function ContextTimeline({run, reviews, movement, people, pattern
       return <li key={i}><p>{text}</p>{first && <div>{!live && <button type="button" className="text-button" onClick={() => open(first)} aria-label={`Show video at ${clock(first.start)} for: ${text}`}>Show {clock(first.start)}</button>}
         {ids.length > 1 && <button type="button" className="text-button" onClick={() => { setRefs(new Set(ids)); setLimit(PAGE); }} aria-label={`List all ${ids.length} entries for: ${text}`}>List all {ids.length}</button>}</div>}</li>;
     })}</ol>
+    <Chapters record={record} live={live} matched={Boolean(matched)} player={player} sourceKey={sourceKey} onOpen={onOpen}
+      onList={ids => { setRefs(new Set(ids)); setLimit(PAGE); requestAnimationFrame(() => document.getElementById('context-entries-title')?.scrollIntoView({block:'nearest'})); }} />
     {children}
     {!movement && !live && <p className="hint">{matched ? 'To add mouth movement, use Measure movement or attach an export under Kinescope Intelligence. That works for one person in clips up to 12 seconds.' : 'Match the original recording to view these moments and to add movement.'}</p>}
 
-    <div className="context-filter"><h3>Entries</h3>{refs ? <button type="button" className="text-button" onClick={() => choose('all')}>Showing {refs.size} for one sentence · Show everything</button> :
+    <div className="context-filter"><h3 id="context-entries-title" tabIndex="-1">Entries</h3>{refs ? <button type="button" className="text-button" onClick={() => choose('all')}>Showing {refs.size} chosen {refs.size === 1 ? 'entry' : 'entries'} · Show everything</button> :
       <label>Show <select value={show} onChange={e => choose(e.target.value)}>
         <option value="all">Everything</option><option value="objects">People and objects</option><option value="rules">Rule observations</option>
         {patterns && <option value="patterns">Areas and patterns</option>}{!live && <option value="movement">Movement</option>}<option value="gaps">Not measured</option></select></label>}
