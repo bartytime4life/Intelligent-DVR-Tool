@@ -57,6 +57,7 @@ no camera, recording, backup or analysis. [Task map and keyboard controls](how-t
 | Measure tracking accuracy | [Offline tracking evaluation](tracking-evaluation.md) | [Detection evaluation](offline-evaluation.md), [field acceptance](field-acceptance.md) |
 | Analyze a recording | [Clip-to-report workflow](recording-workflow.md) | [Service configuration](local-analysis-service.md), [Recognition](recording-recognition.md), [coverage](recording-coverage.md) |
 | Check which video files work | [Recording formats](recording-formats.md) | [Recording coverage](recording-coverage.md), [OEM backup](oem-backup.md) |
+| Measure lip reading before trusting it | [Lip-reading test](lip-reading-test.md) | [Kinescope movement](kinescope.md) |
 | See everything found in one video | [Context timeline](context-timeline.md) | [Recognition](recording-recognition.md), [movement](kinescope.md) |
 | See entries, returns, direction and time in an area | [Areas and patterns](patterns.md) | [Context timeline](context-timeline.md), [Zones](zones.md) |
 | See what live AI saw and when it was not checking | [Live timeline](live-timeline.md) | [Live AI](live-detection.md), [Context timeline](context-timeline.md) |

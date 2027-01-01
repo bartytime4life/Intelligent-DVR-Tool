@@ -61,6 +61,8 @@ Our current body panel computes projected elbow/knee angles, excursion and paire
 
 ### Visual speech
 
+The [lip-reading test](lip-reading-test.md) is ready for consented recordings. It also records the use limits found for the model it expects.
+
 The [official LRS3 page](https://mm.kaist.ac.kr/datasets/lip_reading/) says downloads are no longer available there. It describes research use and retained original video copyrights. Do not make LRS3 an automatic dependency or replace it with an unverified mirror.
 
 [Auto-AVSR](https://github.com/mpc001/auto_avsr) is a reproducible model-comparison candidate. Its code is Apache 2.0, while pretrained model terms may depend on training datasets. Review the exact checkpoint separately. Its published LRS3 results are not expected performance on distant, compressed surveillance footage.
