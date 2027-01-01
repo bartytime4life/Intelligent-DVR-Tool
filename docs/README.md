@@ -58,6 +58,7 @@ no camera, recording, backup or analysis. [Task map and keyboard controls](how-t
 | Analyze a recording | [Clip-to-report workflow](recording-workflow.md) | [Service configuration](local-analysis-service.md), [Recognition](recording-recognition.md), [coverage](recording-coverage.md) |
 | Check which video files work | [Recording formats](recording-formats.md) | [Recording coverage](recording-coverage.md), [OEM backup](oem-backup.md) |
 | Measure lip reading before trusting it | [Lip-reading test](lip-reading-test.md) | [Kinescope movement](kinescope.md) |
+| Read a recording as chapters and key moments, and print a report | [Chapters and key moments](chapters.md) | [Context timeline](context-timeline.md), [Whole recordings](whole-recordings.md) |
 | Analyze a video longer than a few minutes | [Whole recordings](whole-recordings.md) | [Context timeline](context-timeline.md), [Recording formats](recording-formats.md) |
 | See everything found in one video | [Context timeline](context-timeline.md) | [Recognition](recording-recognition.md), [movement](kinescope.md) |
 | See entries, returns, direction and time in an area | [Areas and patterns](patterns.md) | [Context timeline](context-timeline.md), [Zones](zones.md) |
