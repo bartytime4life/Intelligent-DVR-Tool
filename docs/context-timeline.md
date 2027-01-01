@@ -70,7 +70,7 @@ field acceptance stays on **HOLD**.
 
 ## File format
 
-The download uses schema `intelligent-dvr.context-timeline.v6` and method
+The download uses schema `intelligent-dvr.context-timeline.v7` and method
 `joined-results-v1`. It is an unsigned summary and cannot be imported.
 
 | Field | Contents |
@@ -81,6 +81,7 @@ The download uses schema `intelligent-dvr.context-timeline.v6` and method
 | `source.kind`, `live` | `recording` or `live`, and the sessions and gaps of a [live timeline](live-timeline.md). New in v4 |
 | `whole` | For a [recording analyzed in parts](whole-recordings.md): its parts, gaps, breaks in track numbers and how numbers were linked; `source.kind` is then `recording-in-parts`. Null otherwise. New in v5 |
 | `picture_health` | Method, thresholds and definitions behind [picture health](picture-health.md), or null. The `patterns` method is `track-geometry-v2`, which adds objects with people and vehicles stopping. New in v6 |
+| `people.in_parts` | For a [full analysis](full-analysis.md) of a recording in parts: how many parts had movement measured, the budget, each stretch left out with its reason and person tracks, and tracks without a row. New in v7 |
 | `time` | Length, whether the full length is known, clock basis and sampling interval |
 | `coverage` | Measured and unmeasured seconds for each source |
 | `entries` | Ordered findings, followed by `measured` and `not-measured` intervals |

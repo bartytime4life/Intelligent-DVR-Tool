@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { cancelMovement, measureMovement } from './track-movement.mjs';
 import { clock } from './context-timeline.mjs';
+import { movementSummary } from './whole-movement.mjs';
 import { useAbandon } from './PlaybackCopy.jsx';
 import { downloadBlob } from './clip-capture.mjs';
 
@@ -48,5 +49,18 @@ export default function PersonMovement({origin, run, value, fixedCamera = false,
       <span>{Math.min(done, frames).toLocaleString()} of {frames.toLocaleString()} frames</span>
       <button type="button" className="button" onClick={cancel}>Cancel measurement</button></div>}
     {message && <p className="recognition-error" role="alert">{message}</p>}
+  </section>;
+}
+
+// Movement for a recording analyzed in parts. It is measured by the full analysis, part by part; this only reports it.
+export function WholeMovement({run, value, onChange}) {
+  const lines = value ? movementSummary(value.record, run) : [];
+  return <section className="person-movement" aria-label="Movement of each person">
+    <h3>Movement of each person</h3>
+    {value ? <>
+      {lines.map((line, i) => <p key={i}>{line}</p>)}
+      <p>Each measured person track has its own row above. Nothing is joined across the boundary between two parts.{value.record.budget_seconds ? ` One run may spend ${Math.max(1, Math.round(value.record.budget_seconds / 60))} ${Math.round(value.record.budget_seconds / 60) > 1 ? 'minutes' : 'minute'} measuring movement. The last run used about ${Math.max(1, Math.round(value.record.used_seconds / 60))}.` : ''}</p>
+      <label><input type="checkbox" checked={value.fixedCamera} onChange={e => onChange({...value, fixedCamera:e.target.checked})} /> This camera does not move or zoom. Adds direction, and sitting or standing changes.</label>
+    </> : <p>Movement was not measured for this recording. Choose Full analysis under Longer recordings to add it. Parts that are finished are not analyzed again.</p>}
   </section>;
 }

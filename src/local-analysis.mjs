@@ -2,6 +2,7 @@ import { MAX_REVIEW_BYTES, MAX_VIDEO_BYTES, parseRecognition, matchRecording } f
 import { keepParts } from './saved-timeline.mjs';
 import { parseManifest } from './recording-parts.mjs';
 import { joinPartsAsync } from './timeline-builder.mjs';
+import { joinMovement } from './whole-movement.mjs';
 
 export const localAnalysisOrigin = location => location?.protocol === 'http:' && location?.hostname === '127.0.0.1';
 export const activeJob = job => job && !['completed', 'cancelled', 'failed'].includes(job.state);
@@ -130,8 +131,15 @@ export async function openWholeRun(key, token, signal, { fetcher = fetch, onProg
     onProgress(`Reading part ${n + 1} of ${done.length}…`);
     reviews.set(part.index, JSON.parse(await (await get(`parts/${part.index}`, MAX_REVIEW_BYTES)).text()));
   }
+  const measured = manifest.parts.filter(part => part.movement?.state === 'completed'), movement = new Map();
+  for (const [n, part] of measured.entries()) {
+    onProgress(`Reading movement for part ${n + 1} of ${measured.length}…`);
+    // A part whose movement cannot be read stays "not measured"; the rest of the timeline still opens.
+    try { movement.set(part.index, JSON.parse(await (await get(`movement/${part.index}`, MAX_REVIEW_BYTES)).text())); }
+    catch (error) { if (error?.name === 'AbortError' || signal?.aborted) throw error; }
+  }
   onProgress('Joining the parts into one timeline…');
-  const bundle = keepParts(await joinPartsAsync(manifest, reviews), manifest, reviews);
+  const bundle = keepParts(await joinPartsAsync(manifest, reviews), manifest, reviews, movement);
   if (signal?.aborted) throw new DOMException('Result opening cancelled', 'AbortError');
   let file = null;
   if (manifest.parent.bytes <= MAX_VIDEO_BYTES) try {
@@ -140,5 +148,5 @@ export async function openWholeRun(key, token, signal, { fetcher = fetch, onProg
     await matchRecording(candidate, manifest.parent.sha256, {signal});
     file = candidate;
   } catch (error) { if (error?.name === 'AbortError' || signal?.aborted) throw error; /* The person can still choose the file. */ }
-  return { bundle, file, name: manifest.parent.name };
+  return { bundle, file, name: manifest.parent.name, people: joinMovement(bundle, manifest, reviews, movement) };
 }

@@ -26,12 +26,15 @@ from .fileops import replace, sync_directory
 from .playback_copy import ROOT, run_worker, worker
 
 SCHEMA = 'intelligent-dvr.whole-recording.v1'
+SCHEMA_MOVEMENT = 'intelligent-dvr.whole-recording.v2'  # The same, and a part may say whether its movement was measured.
 METHOD = 'keyframe-parts-v1'
 GIB = 1024**3
 # Per-part limits stay those of one ordinary analysis (6,000 frames, 512 MiB, 300 s).
 LIMITS = {'recording_bytes': 8 * GIB, 'parts': 80, 'part_frames': 4500, 'part_file_frames': 6000,
-          'part_bytes': 480 * 1024**2, 'lead_seconds': [2, 30], 'saved_runs': 8}
-PLAN_SECONDS, CUT_SECONDS = 1800, 600
+          'part_bytes': 480 * 1024**2, 'lead_seconds': [2, 30], 'saved_runs': 8,
+          # Movement of tracked people, when asked for, is measured part by part inside this much work for one recording.
+          'movement_seconds': 3600}
+PLAN_SECONDS, CUT_SECONDS, MOVEMENT_SECONDS = 1800, 600, 600
 FORMATS = {'.mp4': 'mp4', '.m4v': 'mp4', '.mov': 'mov', '.mkv': 'matroska', '.webm': 'webm', '.avi': 'avi',
            '.ts': 'mpegts', '.m2ts': 'mpegts', '.mts': 'mpegts'}
 REASONS = {
@@ -253,6 +256,14 @@ class Stopped(Exception):
         self.code = code
 
 
+def movement_counts(manifest):
+    """How many parts have movement, and how many were asked for and have none."""
+    states = [(part.get('movement') or {}).get('state') for part in manifest['parts']]
+    return {'movement_measured': states.count('completed'),
+            'movement_left_out': sum(state in ('failed', 'skipped') and (part.get('movement') or {}).get('reason') != 'no-people'
+                                     for state, part in zip(states, manifest['parts']))}
+
+
 def now():
     return time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
 
@@ -357,7 +368,7 @@ class WholeRuns:
             manifest = read_json(self._folder(key) / 'manifest.json', 1024**2)
         except (OSError, ValueError):
             return None
-        return manifest if isinstance(manifest, dict) and manifest.get('schema') == SCHEMA and manifest.get('key') == key \
+        return manifest if isinstance(manifest, dict) and manifest.get('schema') in (SCHEMA, SCHEMA_MOVEMENT) and manifest.get('key') == key \
             and isinstance(manifest.get('parts'), list) and len(manifest['parts']) <= self.limits['parts'] else None
 
     def manifest(self, key):
@@ -378,6 +389,7 @@ class WholeRuns:
                          'model_id': manifest['analysis']['model']['id'], 'rules_id': manifest['analysis']['rules']['id'],
                          'parts': len(states), 'parts_completed': states.count('completed'), 'parts_failed': states.count('failed'),
                          'parts_skipped': states.count('skipped'), 'finished': 'planned' not in states,
+                         'movement': bool(manifest.get('movement')), **movement_counts(manifest),
                          'updated_at': manifest['updated_at']})
         return sorted(rows, key=lambda row: row['updated_at'], reverse=True)
 
@@ -387,6 +399,13 @@ class WholeRuns:
         if not 0 <= index < len(manifest['parts']) or manifest['parts'][index]['state'] != 'completed':
             raise self.error('NOT_FOUND', 'This part has no result.', 404)
         return regular(self._folder(key) / f'part-{index:04d}.json', 32 * 1024**2).open('rb')
+
+    def open_movement(self, key, index):
+        from .local_service import regular
+        manifest = self.manifest(key)
+        if not 0 <= index < len(manifest['parts']) or (manifest['parts'][index].get('movement') or {}).get('state') != 'completed':
+            raise self.error('NOT_FOUND', 'Movement was not measured for this part.', 404)
+        return regular(self._folder(key) / f'movement-{index:04d}.json', 32 * 1024**2).open('rb')
 
     def open_source(self, key):
         """The original recording, only while it is unchanged and small enough to hand to the page in one piece."""
@@ -422,7 +441,8 @@ class WholeRuns:
     def start(self, request):
         from .local_service import signature
         jobs = self.jobs
-        if not isinstance(request, dict) or set(request) != {'recording', 'model', 'rules'} or any(not isinstance(v, str) for v in request.values()):
+        if (not isinstance(request, dict) or not {'recording', 'model', 'rules'} <= set(request) <= {'recording', 'model', 'rules', 'movement'}
+                or any(not isinstance(request[k], str) for k in ('recording', 'model', 'rules')) or type(request.get('movement', False)) is not bool):
             raise self.error('SELECTION', TEXTS['selection'], 400)
         with self.lock:
             if self.running:
@@ -442,6 +462,7 @@ class WholeRuns:
             self.stop = threading.Event()
             self.run = {'state': 'running', 'phase': 'planning', 'recording': path.name, 'model': model['name'], 'rules': rules['name'],
                         'saved': None, 'parts': 0, 'parts_completed': 0, 'parts_failed': 0, 'parts_skipped': 0, 'parts_reused': 0,
+                        'movement': bool(request.get('movement')), 'movement_measured': 0, 'movement_left_out': 0,
                         'part': None, 'frames': 0, 'elapsed_seconds': 0, 'error': None}
             self.thread = threading.Thread(target=self._work, args=(path, sig, request, model, rules), daemon=True)
             self.thread.start()
@@ -463,14 +484,14 @@ class WholeRuns:
         with self.lock:
             self.run.update(values)
 
-    def _child(self, kind, folder, arguments, seconds):
+    def _child(self, kind, folder, arguments, seconds, *, module='edge.whole_recording', codes=failures.WHOLE, failed=None):
         """Run one bounded child and return its record."""
         shutil.rmtree(folder, ignore_errors=True)
         folder.mkdir(mode=0o700, parents=True)
         (folder / 'args.json').write_text(json.dumps(arguments), encoding='utf-8')
         began, process = time.monotonic(), None
         try:
-            process = self.process_factory([sys.executable, '-m', 'edge.whole_recording', kind, str(folder)], cwd=ROOT,
+            process = self.process_factory([sys.executable, '-m', module, *([kind] if kind else []), str(folder)], cwd=ROOT,
                 stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 env={**os.environ, 'DVR_COPY_PARENT_PID': str(os.getpid())})
             while process.poll() is None:
@@ -481,8 +502,8 @@ class WholeRuns:
                 with contextlib.suppress(OSError, ValueError, KeyError, TypeError):
                     self._set(frames=int(json.loads((folder / 'progress.json').read_text(encoding='utf-8'))['frames']))
             if process.returncode != 0:
-                code = failures.read(folder, failures.WHOLE) or failures.exit_cause(process.returncode)
-                raise Stopped(code or 'FAILED', failures.WHOLE.get(code, TEXTS['failed']))
+                code = failures.read(folder, codes) or failures.exit_cause(process.returncode)
+                raise Stopped(code or 'FAILED', codes.get(code, failed or TEXTS['failed']))
             return json.loads((folder / 'record.json').read_text(encoding='utf-8'))
         finally:
             if process:
@@ -535,24 +556,34 @@ class WholeRuns:
                 for part in manifest['parts']:
                     if part['state'] == 'failed':
                         part.update(state='planned', error=None)
+                    # Movement that failed or ran out of budget before is tried again when it is asked for again.
+                    if request.get('movement') and (part.get('movement') or {}).get('state') in ('failed', 'skipped') and part['movement'].get('reason') != 'no-people':
+                        part.pop('movement')
+            wanted = bool(request.get('movement'))
+            if wanted:
+                # The budget is for one run. A later Continue starts it again for the parts still owed.
+                manifest['movement'] = {'method': 'track-crop-pose-v1', 'budget_seconds': self.limits['movement_seconds'], 'used_seconds': 0}
+                manifest['schema'] = SCHEMA_MOVEMENT  # Parts may now carry movement, which the first version does not describe.
             def save():
                 manifest['updated_at'] = now()
                 write_json(folder / 'manifest.json', manifest)
                 states = [part['state'] for part in manifest['parts']]
                 self._set(saved=key, parts=len(states), parts_completed=states.count('completed'),
-                          parts_failed=states.count('failed'), parts_skipped=states.count('skipped'))
+                          parts_failed=states.count('failed'), parts_skipped=states.count('skipped'), **movement_counts(manifest))
             save()
             self._set(parts_reused=sum(part['state'] == 'completed' for part in manifest['parts']))
             for part in manifest['parts']:
-                if part['state'] != 'planned':
+                owed = wanted and part['state'] in ('planned', 'completed') and 'movement' not in part
+                if part['state'] != 'planned' and not owed:
                     continue
                 tick()
                 self._set(part=part['index'], frames=0)
+                before = json.dumps(part, sort_keys=True)
                 try:
-                    self._part(folder, path, sig, request, part, tick)
+                    self._part(folder, path, sig, request, part, tick, manifest.get('movement') if wanted else None, save)
                 finally:
                     shutil.rmtree(folder / 'work', ignore_errors=True)
-                    if part['state'] != 'planned':
+                    if json.dumps(part, sort_keys=True) != before:
                         save()
             outcome = {'state': 'completed', 'phase': 'completed', 'part': None}
         except Cancelled:
@@ -571,7 +602,7 @@ class WholeRuns:
             self.jobs.release(self)
             self._set(**outcome, elapsed_seconds=round(time.monotonic() - began, 1))
 
-    def _part(self, folder, path, sig, request, part, tick):
+    def _part(self, folder, path, sig, request, part, tick, budget=None, saved=lambda: None):
         """Cut one part, analyze it as an ordinary recording and keep its result. A part that fails
         is recorded as not measured and the run goes on."""
         from .evaluation import read_json
@@ -584,6 +615,11 @@ class WholeRuns:
             record = self._child('cut', work, {'source': str(path), 'output': str(output), 'lead_pts': part['lead_pts'],
                                                'end_pts': part['end_pts'], 'frames': frames}, CUT_SECONDS)
             self._unchanged(path, sig)
+            if part['state'] == 'completed':  # Analyzed in an earlier run. The copy is made again only to measure movement.
+                if record['part_sha256'] != part['part_sha256']:
+                    raise Stopped('INTEGRITY', 'The part no longer matches the one that was analyzed.')
+                self._movement(folder, work, output, part, budget)
+                return
             self._set(phase='analyzing', frames=0)
             job = jobs.start({'recording': 'part', 'model': request['model'], 'rules': request['rules']}, owner=self, source=output,
                              expected_sha=record['part_sha256'], camera='local-recording', scratch_parent=work, model_cache=folder / 'work-model.onnx')
@@ -608,16 +644,53 @@ class WholeRuns:
             part.update(state='completed', error=None, part_sha256=record['part_sha256'], part_bytes=record['part_bytes'],
                         part_frames=frames, result_state=state.get('result_state'), made_with=record['made_with'],
                         review_sha256=hashlib.sha256(target.read_bytes()).hexdigest())
+            if budget is not None:
+                saved()  # The part's own result is kept before movement starts, so a cancel from here on loses nothing.
+                self._movement(folder, work, output, part, budget)
         except Cancelled:
             raise
         except Stopped as error:
             if error.code == 'SOURCE_CHANGED':
                 raise
-            part.update(state='failed', error={'code': error.code, 'message': str(error)})
+            if part['state'] == 'completed':  # The analysis stands. Only the copy for movement could not be made.
+                part['movement'] = {'state': 'failed', 'error': {'code': error.code, 'message': str(error)}}
+            else:
+                part.update(state='failed', error={'code': error.code, 'message': str(error)})
         except JobError as error:
             part.update(state='failed', error={'code': error.code, 'message': str(error)})
         finally:
             jobs.discard_managed_result(self)
+
+    def _movement(self, folder, work, output, part, budget):
+        """Measure movement of the people tracked in one finished part, from the copy that was just analyzed.
+        A part that cannot be measured keeps its analysis and says why its movement is missing."""
+        from .evaluation import read_json
+        from . import movement
+        index, left = part['index'], budget['budget_seconds'] - budget['used_seconds']
+        review = folder / f'part-{index:04d}.json'
+        chosen, _ = movement.choose(read_json(review, 32 * 1024**2)['trace'])
+        if not chosen:
+            part['movement'] = {'state': 'skipped', 'reason': 'no-people'}
+            return
+        if left < 30:  # Too little left to measure anything useful. Stated, never silently dropped.
+            part['movement'] = {'state': 'skipped', 'reason': 'budget'}
+            return
+        self._set(phase='measuring', frames=0)
+        began = time.monotonic()
+        try:
+            record = self._child(None, work / 'movement', {'source': str(output), 'review': str(review), 'work_seconds': min(movement.WORK_SECONDS, left)},
+                                 min(MOVEMENT_SECONDS, left + 60), module='edge.movement', codes=failures.MOVEMENT, failed=movement.MovementRuns.texts['failed'])
+            if record.get('schema') != movement.SCHEMA or record.get('source_sha256') != part['part_sha256']:
+                raise Stopped('INTEGRITY', 'The movement record does not match the part it was measured from.')
+            target = folder / f'movement-{index:04d}.json'
+            write_json(target, record)
+            part['movement'] = {'state': 'completed', 'sha256': hashlib.sha256(target.read_bytes()).hexdigest(), 'moments': len(record['seconds']),
+                                'tracks': len(record['tracks']), 'tracks_omitted': record['tracks_omitted'], 'stopped': record['stopped']}
+        except Stopped as error:
+            part['movement'] = {'state': 'failed', 'error': {'code': error.code, 'message': str(error)}}
+        finally:
+            budget['used_seconds'] = round(budget['used_seconds'] + time.monotonic() - began, 1)
+            shutil.rmtree(work / 'movement', ignore_errors=True)
 
     def _prune(self, keep):
         rows = [row for row in self.saved() if row['id'] != keep]

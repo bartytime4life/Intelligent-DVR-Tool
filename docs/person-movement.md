@@ -8,6 +8,9 @@ It runs on this computer and starts only when you press the button.
 
 ## Use it
 
+For a recording analyzed in parts, movement is measured by [Full analysis](full-analysis.md),
+part by part. The steps below are for one ordinary analysis.
+
 1. In **Recognition**, [analyze a recording](recording-workflow.md) on this computer, or
    open a saved backup result.
 2. Under the timeline summary, choose **Measure movement for … person tracks**. You can

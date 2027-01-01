@@ -272,7 +272,7 @@ def measure(source, review, progress=lambda frames: None, *, pose=None, max_pose
 @worker(failures.MOVEMENT, file_bytes=RESULT_BYTES)
 def work(directory, arguments, progress):
     review = json.loads(Path(arguments['review']).read_text(encoding='utf-8'))
-    return measure(arguments['source'], review, progress)
+    return measure(arguments['source'], review, progress, work_seconds=min(WORK_SECONDS, arguments.get('work_seconds', WORK_SECONDS)))
 
 
 class MovementRuns(PlaybackCopies):

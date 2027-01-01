@@ -166,3 +166,10 @@
 .whole-recording-saved strong { overflow-wrap: anywhere; } .whole-recording-saved span { font-size: 12px; color: #9fb1bb; }
 .recognition-choose-original { padding: 24px; text-align: center; color: #b4c1cb; display: grid; gap: 14px; justify-items: center; }
 .recognition-choose-original p { margin: 0; max-width: 46ch; line-height: 1.5; }
+.full-analysis{margin:12px 0;padding:12px 16px;border:1px solid rgba(94,234,212,.28);border-radius:10px;background:rgba(8,20,32,.55)}
+.full-analysis ol{margin:0 0 8px;padding-left:22px;display:grid;gap:4px}
+.full-analysis li span{color:#9fb3c8}
+.full-analysis li[data-state="running"] span{color:#5eead4}
+.full-analysis li[data-state="done"] span{color:#86efac}
+.full-analysis li[data-state="partial"] span,.full-analysis li[data-state="failed"] span{color:#fbbf24}
+.full-analysis progress{width:100%;max-width:420px;display:block;margin:4px 0 8px}

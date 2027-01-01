@@ -58,7 +58,7 @@ test('the timeline joins movement, opens moments and exports one record', async 
   const saved = page.waitForEvent('download');
   await timeline.getByRole('button', {name:'Download timeline JSON'}).click();
   const value = JSON.parse(await readFile(await (await saved).path(), 'utf8'));
-  expect(value.schema).toBe('intelligent-dvr.context-timeline.v6');
+  expect(value.schema).toBe('intelligent-dvr.context-timeline.v7');
   expect(value.source).toMatchObject({sha256:sha, fingerprint_matched:true});
   expect(value.entries.some(e => e.kind === 'mouth')).toBe(true);
 

@@ -1,3 +1,4 @@
+import { joinMovement, WHOLE_MOVEMENT_SCHEMA } from './whole-movement.mjs';
 import { parseRecognition } from './recognition.mjs';
 import { joinParts, parseManifest } from './recording-parts.mjs';
 import { checkArea, checkSettings, defaultSettings, MAX_OWN_AREAS } from './patterns.mjs';
@@ -15,8 +16,8 @@ const fail = message => { throw Error(message); };
 
 // A joined run keeps what it was joined from here. Not enumerable, so copies made for the
 // background builder do not carry every part a second time.
-export function keepParts(run, manifest, reviews) {
-  Object.defineProperty(run, 'joinedFrom', {value:{manifest, reviews}, enumerable:false, configurable:true});
+export function keepParts(run, manifest, reviews, movement = null) {
+  Object.defineProperty(run, 'joinedFrom', {value:{manifest, reviews, movement}, enumerable:false, configurable:true});
   return run;
 }
 
@@ -32,10 +33,16 @@ export function saveTimeline(run, {patterns = null, people = null, health = null
     const from = run.joinedFrom;
     if (!from) fail('This joined timeline cannot be saved from here. Open it from its saved run and try again.');
     const reviews = from.reviews instanceof Map ? [...from.reviews] : Object.entries(from.reviews).map(([i, r]) => [Number(i), r]);
-    body = {...base, kind:'recording-in-parts', whole:{manifest:from.manifest, parts:reviews.sort((a, b) => a[0] - b[0]).map(([index, review]) => ({index, review}))}, movement:null};
+    body = {...base, kind:'recording-in-parts', whole:{manifest:from.manifest, parts:reviews.sort((a, b) => a[0] - b[0]).map(([index, review]) => ({index, review})),
+      // Movement measured part by part, when there is any. Left out first if the file would be too large.
+      ...(people?.record?.schema === WHOLE_MOVEMENT_SCHEMA ? {movement:people.record.parts.filter(p => p.state === 'measured' && p.record).map(p => ({index:p.index, record:p.record}))} : {})}, movement:null};
   } else body = {...base, kind:'recording', review:{schema:REVIEW, receipt:run.receipt, trace:run.trace}, movement:people?.record ?? null};
   let text = JSON.stringify(body), dropped = false;
   if (new Blob([text]).size > MAX_SAVED_BYTES && body.movement) { text = JSON.stringify({...body, movement:null}); dropped = true; }
+  if (new Blob([text]).size > MAX_SAVED_BYTES && body.whole?.movement) {
+    // Without its records a part reads as asked for and not checked, which is what a reader of the file can know.
+    const {movement:_, ...rest} = body.whole; text = JSON.stringify({...body, whole:rest}); dropped = true;
+  }
   if (new Blob([text]).size > MAX_SAVED_BYTES) fail('This timeline is larger than 64 MiB, so it cannot be saved as one file.');
   return {text, movementLeftOut:dropped, file:`dvr-${run.receipt.source_sha256.slice(0, 12)}-timeline.json`};
 }
@@ -48,14 +55,16 @@ export function saveTimeline(run, {patterns = null, people = null, health = null
 export function openSavedTimeline(value) {
   if (value?.schema !== SAVED_SCHEMA) fail('This is not a saved timeline from this app.');
   if (!hash(value.recording?.sha256)) fail('The saved timeline does not name its recording.');
-  let run;
+  let run, wholeMoved = null;
   if (value.kind === 'recording') run = parseRecognition(value.review);
   else if (value.kind === 'recording-in-parts') {
     const manifest = parseManifest(value.whole?.manifest), parts = value.whole.parts;
     if (!Array.isArray(parts) || parts.length > manifest.parts.length || parts.some(p => !Number.isInteger(p?.index) || !manifest.parts[p.index]) ||
         new Set(parts.map(p => p.index)).size !== parts.length) fail('The saved timeline does not list its parts.');
     const reviews = new Map(parts.map(p => [p.index, p.review]));
-    run = keepParts(joinParts(manifest, reviews), manifest, reviews);
+    const moved = Array.isArray(value.whole.movement) ? new Map(value.whole.movement.filter(m => Number.isInteger(m?.index)).map(m => [m.index, m.record])) : new Map();
+    run = keepParts(joinParts(manifest, reviews), manifest, reviews, moved);
+    wholeMoved = joinMovement(run, manifest, reviews, moved);
   } else fail('This saved timeline is of a kind this version cannot open.');
   // The results inside must be for the recording the file names. Otherwise a file could be matched to the wrong video.
   if (run.receipt.source_sha256 !== value.recording.sha256) fail('The saved timeline names a different recording than its results. It was not opened.');
@@ -68,7 +77,7 @@ export function openSavedTimeline(value) {
   // A file saved before a threshold existed does not have it: that one takes its usual value, and the saved ones are kept and checked.
   try { settings = checkSettings(Object.fromEntries(Object.keys(defaultSettings).map(k => [k, p.settings?.[k] === undefined ? defaultSettings[k] : p.settings[k]]))); }
   catch { notes.push('The saved thresholds were not valid, so the usual ones are used.'); }
-  let people = null;
+  let people = wholeMoved ? {record:wholeMoved, fixedCamera:p.fixed_camera === true} : null;
   if (value.movement != null) {
     try { checkMovement(value.movement, run); people = {record:value.movement, fixedCamera:p.fixed_camera === true}; }
     catch { notes.push('The saved movement did not belong to these results and was left out.'); }

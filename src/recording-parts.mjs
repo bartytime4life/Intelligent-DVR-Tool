@@ -4,6 +4,8 @@ import { parseRecognition } from './recognition.mjs';
 // This joins the finished parts into one record on the recording's own clock. It runs no
 // model. A part that is missing, failed or cannot be verified becomes a stated gap.
 export const WHOLE_SCHEMA = 'intelligent-dvr.whole-recording.v1';
+// The same run, where a part may also say whether movement of its tracked people was measured.
+export const WHOLE_SCHEMA_MOVEMENT = 'intelligent-dvr.whole-recording.v2';
 export const JOIN_METHOD = 'parts-joined-v1';
 export const LINK_IOU = .5;      // Least overlap of two boxes for one track number to carry on.
 export const LINK_SAMPLES = 5;   // Shared samples compared before each boundary, at most.
@@ -28,7 +30,9 @@ export const wholeGaps = {
 };
 
 export function parseManifest(value) {
-  require(value?.schema === WHOLE_SCHEMA && /^[a-f0-9]{32}$/.test(value.key), 'This is not a whole-recording run from this app.');
+  require([WHOLE_SCHEMA, WHOLE_SCHEMA_MOVEMENT].includes(value?.schema) && /^[a-f0-9]{32}$/.test(value.key), 'This is not a whole-recording run from this app.');
+  const moves = value.schema === WHOLE_SCHEMA_MOVEMENT;
+  require(value.movement == null || (moves && finite(value.movement.budget_seconds) && value.movement.budget_seconds >= 0 && finite(value.movement.used_seconds) && value.movement.used_seconds >= 0), 'The run does not describe its movement budget.');
   const {parent, analysis, parts} = value;
   require(hash(parent?.sha256) && text(parent.name, 160) && whole(parent.bytes, 1, MAX_WHOLE_BYTES) && whole(parent.frames_read, 1, 1e7) &&
     (parent.duration_seconds === null || (finite(parent.duration_seconds) && parent.duration_seconds > 0)) &&
@@ -42,6 +46,9 @@ export function parseManifest(value) {
       finite(p.start_seconds) && finite(p.end_seconds) && p.end_seconds > p.start_seconds && Math.abs(p.start_seconds - seconds) < 1e-6 &&
       finite(p.offset_seconds) && p.offset_seconds >= 0 && p.offset_seconds <= p.start_seconds, 'The parts of the run do not follow each other.');
     require(p.state !== 'completed' || (hash(p.part_sha256) && whole(p.part_frames, 1, 6000) && p.part_frames === p.end_frame - p.lead_frame), 'A finished part is not described.');
+    const m = p.movement;
+    require(m == null || (moves && p.state === 'completed' && ((m.state === 'completed' && hash(m.sha256)) || (m.state === 'skipped' && ['budget', 'no-people'].includes(m.reason)) ||
+      (m.state === 'failed' && text(m.error?.message, 400)))), 'A part does not describe its movement.');
     at = p.end_frame; seconds = p.end_seconds;
   }
   return value;
@@ -77,7 +84,7 @@ export function joinParts(manifest, reviews) {
   parseManifest(manifest);
   const get = i => reviews instanceof Map ? reviews.get(i) : reviews?.[i];
   const frames = [], timeline = [], receiptEvents = [], events = [], eventFrames = [], gaps = [], breaks = [], partRows = [];
-  const tracks = new Map(), seenEvents = new Set();
+  const tracks = new Map(), seenEvents = new Set(), partTracks = {};
   let nextTrack = 1, links = 0, dropped = 0, first = null, previous = null, stride = null;
 
   for (const part of manifest.parts) {
@@ -137,6 +144,7 @@ export function joinParts(manifest, reviews) {
     for (const [id, row] of alive) if (row.after && !local.has(id)) local.set(id, nextTrack++);
     for (const b of breaks) if (b.part === part.index && b.track === undefined) { b.track = local.get(b.local); delete b.local; }
 
+    partTracks[part.index] = Object.fromEntries(local);
     const indexOf = new Map(), tail = [];
     run.trace.frames.forEach((f, i) => {
       if (!owned[i]) return;
@@ -202,7 +210,8 @@ export function joinParts(manifest, reviews) {
       decoded_duration_seconds:parent.duration_seconds, status:complete ? 'parts-verified' : 'parts-incomplete'}};
   const trace = {schema:'intelligent-dvr.detection-trace.v1', origin:'offline-analyzer', ...shared, run_id:manifest.key,
     rules:first.trace.rules, frames, ...(tracking ? {tracking:{...tracking, byId:undefined}} : {})};
-  return {receipt, trace, events, eventFrames, enhancement:null, coverage:receipt.media_coverage, tracking, timeline,
+  // partTracks: for each measured part, its own track numbers → the numbers used on this joined timeline.
+  return {receipt, trace, events, eventFrames, enhancement:null, coverage:receipt.media_coverage, tracking, timeline, partTracks,
     whole:{schema:WHOLE_SCHEMA, method:JOIN_METHOD, key:manifest.key, recording:{name:parent.name, bytes:parent.bytes, sha256:parent.sha256},
       extent_seconds:extent, length_known:parent.duration_seconds !== null, interval_seconds:steps.length ? median(steps) : stride / r.fps_metadata,
       parts:partRows, parts_measured:partRows.filter(p => p.state === 'measured').length,

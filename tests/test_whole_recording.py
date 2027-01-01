@@ -207,6 +207,67 @@ class RecordingTest(unittest.TestCase):
         self.assertEqual({name: after[name] for name in first}, first)  # Finished results were not rewritten.
         self.assertTrue(again.whole.saved()[0]['finished'])
 
+    def test_movement_is_measured_part_by_part_and_added_later_without_analyzing_again(self):
+        """The whole picture in one run: parts first, then movement of the tracked people in each part."""
+        jobs = self.service()
+        jobs.whole.start(self.request(jobs))  # An ordinary run first, with no movement.
+        state = self.finish(jobs)
+        key = state['saved']
+        self.assertEqual((state['movement'], state['movement_measured'], jobs.whole.manifest(key)['schema']), (False, 0, whole.SCHEMA))
+        first = {p.name: p.stat().st_mtime_ns for p in (self.state / f'run-{key}').glob('part-*.json')}
+        started, real = [], jobs.start
+        jobs.start = lambda *a, **k: (started.append(1), real(*a, **k))[1]
+        jobs.whole.start({**self.request(jobs), 'movement': True})
+        state = self.finish(jobs, 300)
+        self.assertEqual((state['state'], state['saved'], state['parts_completed'], state['movement'], state['movement_left_out']), ('completed', key, 4, True, 0))
+        self.assertEqual(started, [])  # Nothing was analyzed again.
+        self.assertEqual({p.name: p.stat().st_mtime_ns for p in (self.state / f'run-{key}').glob('part-*.json')}, first)
+        manifest = jobs.whole.manifest(key)
+        self.assertEqual(manifest['schema'], whole.SCHEMA_MOVEMENT)
+        self.assertEqual([p['movement']['state'] for p in manifest['parts']], ['completed'] * 4)
+        self.assertEqual(state['movement_measured'], 4)
+        self.assertLessEqual(manifest['movement']['used_seconds'], manifest['movement']['budget_seconds'])
+        for part in manifest['parts']:
+            with jobs.whole.open_movement(key, part['index']) as stream:
+                record = json.loads(stream.read())
+            self.assertEqual((record['schema'], record['source_sha256']), ('intelligent-dvr.movement.v1', part['part_sha256']))
+            self.assertEqual(len(record['tracks']), part['movement']['tracks'])
+        self.assertEqual(list(self.state.glob('run-*/work*')), [])  # No part of the video is kept.
+        self.assertEqual(jobs.whole.saved()[0]['movement_measured'], 4)
+
+    def test_movement_stops_at_its_budget_and_says_which_parts_were_left_out(self):
+        jobs = self.service(limits={**SMALL, 'movement_seconds': 0})
+        jobs.whole.start({**self.request(jobs), 'movement': True})
+        state = self.finish(jobs)
+        manifest = jobs.whole.manifest(state['saved'])
+        self.assertEqual([p['state'] for p in manifest['parts']], ['completed'] * 4)  # The analysis stands.
+        self.assertEqual([p['movement'] for p in manifest['parts']], [{'state': 'skipped', 'reason': 'budget'}] * 4)
+        self.assertEqual((state['movement_measured'], state['movement_left_out']), (0, 4))
+        from edge.local_service import JobError
+        with self.assertRaises(JobError):
+            jobs.whole.open_movement(state['saved'], 0)
+        # Asked again with room in the budget, only the movement is done.
+        jobs.whole.limits['movement_seconds'] = 3600
+        jobs.whole.start({**self.request(jobs), 'movement': True})
+        state = self.finish(jobs, 300)
+        self.assertEqual((state['movement_measured'], state['movement_left_out'], state['parts_reused']), (4, 0, 4))
+
+    def test_movement_that_fails_leaves_the_analysis_of_that_part_standing(self):
+        jobs = self.service()
+        real = jobs.whole.process_factory
+        def broken(command, **kwargs):
+            if 'edge.movement' in command:
+                command = [command[0], '-c', 'import sys; sys.exit(3)']
+            return real(command, **kwargs)
+        jobs.whole.process_factory = broken
+        jobs.whole.start({**self.request(jobs), 'movement': True})
+        state = self.finish(jobs)
+        manifest = jobs.whole.manifest(state['saved'])
+        self.assertEqual((state['state'], state['parts_completed'], state['parts_failed'], state['movement_left_out']), ('completed', 4, 0, 4))
+        self.assertTrue(all(p['movement']['state'] == 'failed' and p['movement']['error']['message'] for p in manifest['parts']))
+        with jobs.whole.open_part(state['saved'], 2) as stream:
+            self.assertEqual(json.loads(stream.read())['receipt']['state'], 'completed')
+
     def test_a_part_that_fails_is_kept_as_not_measured_and_tried_again_on_continue(self):
         jobs = self.service()
         real, calls = jobs.start, []
