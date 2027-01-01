@@ -10,6 +10,7 @@
 .context-scale { grid-column: 2; display: flex; justify-content: space-between; font-size: 11px; color: #9fb1bb; }
 .context-objects { fill: #55d8ca; } .context-rules { fill: #f5b94e; }
 .context-mouth { fill: #8be9a9; } .context-arms { fill: #bdabff; } .context-posture { fill: #7fb8ff; } .context-person { fill: #ff9f7a; }
+.context-together { fill: #c9a0ff; } .context-vehicles { fill: #9be07a; } .context-picture { fill: #ff7a6b; }
 .context-areas { fill: #ffd479; } .context-travel { fill: #7fe0ff; } .context-near { fill: #ff8fb8; }
 .person-movement { margin-top: 20px; padding: 2px 16px 16px; border: 1px solid #304450; border-radius: 8px; background: #101d27; }
 .person-movement label { display: block; margin: 12px 0; font-size: 13px; line-height: 1.5; color: #dce7ec; }
@@ -121,3 +122,9 @@ button.chapter-open:focus-visible, button.moment-open:focus-visible { outline: 2
 .find-ask h4 { font-size: 12px; margin: 14px 0 6px; color: #b4c6cf; font-weight: 600; }
 @media print { .find-ask { display: none; } }
 .context-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.picture-health-list { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 4px; font-size: 13px; color: #dce7ec; }
+.picture-health-list li { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; } .picture-health-list .text-button { font-variant-numeric: tabular-nums; }
+.context-timeline .picture-health-warning { padding: 10px 12px; border: 1px solid #6b5a33; border-left: 3px solid #f5b94e; border-radius: 8px; background: #1c1a12; color: #f1e4c4; }
+.picture-health dt { font-size: 13px; font-weight: 600; margin-top: 10px; } .picture-health dd { margin: 2px 0 0; font-size: 13px; line-height: 1.5; color: #b4c1cb; }
+.picture-health details { margin-top: 14px; } .picture-health summary { cursor: pointer; font-size: 13px; }

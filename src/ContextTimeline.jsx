@@ -6,7 +6,7 @@ import Chapters from './Chapters.jsx';
 import FindAsk from './FindAsk.jsx';
 import './context-timeline.css';
 
-const PATTERNS = ['areas', 'travel', 'near'];
+const PATTERNS = ['areas', 'travel', 'near', 'together', 'vehicles'];
 const PAGE = 40, WIDTH = 1000, LANE = 22, CLOSEST = 5; // The closest view spans five seconds.
 const statusText = {'nothing-found':'Nothing found', 'not-measured':'Not measured'};
 const range = e => e.end > e.start ? `${clock(e.start)} – ${clock(e.end)}` : clock(e.start);
@@ -22,23 +22,23 @@ function merged(intervals, least) {
   return out;
 }
 
-export default function ContextTimeline({run, reviews, movement, people, patterns, duration, matched, player, sourceKey, seconds, onOpen, onSave, children}) {
+export default function ContextTimeline({run, reviews, movement, people, patterns, health, duration, matched, player, sourceKey, seconds, onOpen, onSave, children}) {
   // A long recording is built in the background, so the page keeps responding. Short ones are built at once.
   const slow = heavy(run);
   const direct = useMemo(() => {
     if (slow) return null;
-    try { return {record:buildContext(run, {movement, people, patterns, reviews, duration, sourceMatched:matched})}; }
+    try { return {record:buildContext(run, {movement, people, patterns, health, reviews, duration, sourceMatched:matched})}; }
     catch (error) { return {error:error.message}; }
-  }, [slow, run, movement, people, patterns, reviews, duration, matched]);
+  }, [slow, run, movement, people, patterns, health, reviews, duration, matched]);
   const [built, setBuilt] = useState(null);
   useEffect(() => {
     if (!slow) { setBuilt(null); return; }
     let current = true;
     setBuilt(old => old?.run === run && old.record ? {...old, updating:true} : {run, building:true});
-    buildContextAsync(run, {movement, people, patterns, reviews, duration, sourceMatched:matched})
+    buildContextAsync(run, {movement, people, patterns, health, reviews, duration, sourceMatched:matched})
       .then(record => { if (current) setBuilt({run, record}); }, error => { if (current) setBuilt({run, error:error.message}); });
     return () => { current = false; };
-  }, [slow, run, movement, people, patterns, reviews, duration, matched]);
+  }, [slow, run, movement, people, patterns, health, reviews, duration, matched]);
   const value = slow ? (built?.run === run ? built : {building:true}) : direct;
   // The part of the recording the lanes show, in seconds. Null shows all of it.
   const [view, setView] = useState(null), [inView, setInView] = useState(false);
@@ -81,7 +81,7 @@ export default function ContextTimeline({run, reviews, movement, people, pattern
   const slide = share => showSpan(from + (to - from) * share, to + (to - from) * share);
   const live = Boolean(record.live), open = entry => onOpen(entry.sample, entry.start); // A live timeline has nothing to open.
   const listed = record.entries.filter(e => refs ? refs.has(e.id) : e.kind !== 'measured' &&
-    (!inView || !zoomed || (e.end >= from && e.start <= to)) && (show === 'all' || (show === 'gaps' ? e.kind === 'not-measured' : e.kind !== 'not-measured' && (show === 'movement' ? !['objects', 'rules', ...PATTERNS].includes(e.channel) : show === 'patterns' ? PATTERNS.includes(e.channel) : e.channel === show))))
+    (!inView || !zoomed || (e.end >= from && e.start <= to)) && (show === 'all' || (show === 'gaps' ? e.kind === 'not-measured' : e.kind !== 'not-measured' && (show === 'movement' ? !['objects', 'rules', 'picture', ...PATTERNS].includes(e.channel) : show === 'patterns' ? PATTERNS.includes(e.channel) : e.channel === show))))
     .sort((a, b) => a.start - b.start);
   const Row = live ? 'div' : 'button';
   const choose = value => { setShow(value); setRefs(null); setLimit(PAGE); };
@@ -137,7 +137,7 @@ export default function ContextTimeline({run, reviews, movement, people, pattern
     <div className="context-filter"><h3 id="context-entries-title" tabIndex="-1">Entries</h3>{refs ? <button type="button" className="text-button" onClick={() => choose('all')}>Showing {refs.size} chosen {refs.size === 1 ? 'entry' : 'entries'} · Show everything</button> :
       <label>Show <select value={show} onChange={e => choose(e.target.value)}>
         <option value="all">Everything</option><option value="objects">People and objects</option><option value="rules">Rule observations</option>
-        {patterns && <option value="patterns">Areas and patterns</option>}{!live && <option value="movement">Movement</option>}<option value="gaps">Not measured</option></select></label>}
+        {patterns && <option value="patterns">Areas and patterns</option>}{health && <option value="picture">Picture health</option>}{!live && <option value="movement">Movement</option>}<option value="gaps">Not measured</option></select></label>}
       {zoomed && <label className="context-in-view"><input type="checkbox" checked={inView} onChange={e => { setInView(e.target.checked); setLimit(PAGE); }} /> Only the part shown above</label>}</div>
     {listed.length ? <ul className="context-entries">{listed.slice(0, limit).map(e => <li key={e.id}><Row {...(live ? {} : {type:'button', onClick:() => open(e)})} className={e.kind === 'not-measured' ? 'gap' : undefined}>
       <span>{range(e)}</span><strong>{e.label}</strong><small>{mark(e) || channelLabel(record, e.channel)}</small></Row></li>)}</ul> : <p>No entries of this kind.</p>}

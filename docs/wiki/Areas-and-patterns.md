@@ -39,6 +39,17 @@ is inside, as in the [zone rules](https://github.com/bartytime4life/Intelligent-
 | Return | The same track number was seen to leave, and seen to enter again after the time away | Each visit |
 | Direction of travel | The center moved the travel distance one way without moving back by as much | The track |
 | People near each other | Both boxes were within the near distance, neither was more than 1.5 times as tall as the other, for the near time | Both tracks |
+| Object arrives with a person and stays | An object's track began with a person box beside it, and the last earlier picture that showed its place had no box of that kind there. Later it stood still in view with no person beside it for the time set | The object's track and the person's |
+| Object gone after being beside a person | An object stood still with no person beside it for the time set. Later its track ended beside a person, and afterwards its place was in view, without a box of that kind, for the time set | The object's track and the person's |
+| Vehicle stops and later moves | A car, truck, bus, motorcycle or bicycle track stood still for the stop time, then moved more than twice the standing-still distance. It says whether the vehicle was seen arriving first | The vehicle's track |
+
+The last three need **This camera does not move or zoom**, because "standing still" and
+"its place" are positions in the picture. "Beside" means the boxes touch, or their
+centers are within the beside distance. An object is any tracked class that is not a
+person or a vehicle.
+
+These describe what was seen. They never say an object was left behind on purpose,
+forgotten, taken or stolen, whose it is, or who put it there.
 
 | Threshold | Standard value | Range |
 | --- | --- | --- |
@@ -48,6 +59,10 @@ is inside, as in the [zone rules](https://github.com/bartytime4life/Intelligent-
 | Travel distance | 0.15 of the picture's width or height | 0.02 to 1 |
 | Near distance | 1 average box height | 0.1 to 5 |
 | Time near | 2 seconds | 0 to 600 |
+| Beside distance | 1 of the person's box heights | 0.1 to 5 |
+| Time with nobody beside it | 10 seconds | 1 to 3,600 |
+| Standing still | 0.03 of the picture | 0.005 to 0.5 |
+| Vehicle stop | 10 seconds | 1 to 3,600 |
 
 The standard values are starting points chosen for this app. They were not tuned on real footage.
 
@@ -61,6 +76,17 @@ The standard values are starting points chosen for this app. They were not tuned
 | The track gets a new number | It counts as another track. It is never a return |
 
 Direction is never joined across a break either.
+
+### Objects and vehicles
+
+| What happened | What is listed |
+| --- | --- |
+| Someone walks in front of an object for a moment | Nothing new. A box missing for up to the longest break is the same track |
+| An object's box is lost and found with a new number | No arrival and no departure: a box of that kind was at that place before, and is there after |
+| A person stays standing over the place where an object was | Nothing. The place must be back in view before anything is said |
+| The recording ends before the place has been in view for the time set | Nothing |
+| An object was in the first picture | It is never listed as arriving with anyone |
+| The picture shifted ([picture health](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Picture-health)) | Standing still and places are not compared across the shift |
 
 ## Limits
 
@@ -81,7 +107,7 @@ Accuracy on real footage is unmeasured, and field acceptance stays on **HOLD**.
 
 ## Saved record
 
-The timeline download (`intelligent-dvr.context-timeline.v5`) has a `patterns` field with
+The timeline download (`intelligent-dvr.context-timeline.v6`) has a `patterns` field with
 the method, every threshold, the definitions and the areas used. Each pattern entry
 names the entries it came from in `refs`.
 

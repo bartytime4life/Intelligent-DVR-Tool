@@ -1,13 +1,14 @@
 import { mergeRecognitionEvents } from './recognition.mjs';
 import { nearest } from './kinescope.mjs';
-import { findPatterns, patternDefinitions, PATTERN_METHOD, defaultSettings, ruleAreas } from './patterns.mjs';
+import { findPatterns, patternDefinitions, PATTERN_METHOD, defaultSettings, ruleAreas, VEHICLES } from './patterns.mjs';
 import { liveGaps, liveTrackName } from './live-timeline.mjs';
 import { wholeGaps } from './recording-parts.mjs';
 import { checkMovement, gapReasons, movementKinds, movementLanes } from './track-movement.mjs';
+import { checkHealth, checkHealthSettings, defaultHealthSettings, healthDefinitions, healthIntervals, healthLabels, HEALTH_METHOD } from './picture-health.mjs';
 
 // One account of one recording. Joins results the app already has; it runs no
 // model and infers nothing between the pieces. Speech guesses never enter it.
-export const CONTEXT_SCHEMA = 'intelligent-dvr.context-timeline.v5';
+export const CONTEXT_SCHEMA = 'intelligent-dvr.context-timeline.v6';
 export const CONTEXT_METHOD = 'joined-results-v1';
 export const SIGHTING_SCORE = .5;
 export const MAX_ENTRIES = 5000;
@@ -25,11 +26,16 @@ const patternChannels = [
   {id:'areas', label:'Time in areas'},
   {id:'travel', label:'Direction of travel'},
   {id:'near', label:'People near each other'},
+  {id:'together', label:'Objects with people'},
+  {id:'vehicles', label:'Vehicles stopping'},
 ];
+const pictureChannel = {id:'picture', label:'Picture health'};
+// Patterns that compare positions in the picture, so they need a camera that stays put.
+const PLACED = ['travel', 'together', 'vehicles'];
 const personId = track => `person-${track}`, personLabel = track => `Person #${track} movement`;
 // Measured channels only. Rules are decided on the same samples as objects.
 const measuredName = {objects:'People and objects', mouth:'Mouth movement', arms:'Raised wrists', posture:'Posture and reach',
-  areas:'Time in areas', travel:'Direction of travel', near:'People near each other'};
+  areas:'Time in areas', travel:'Direction of travel', near:'People near each other', together:'Objects with people', vehicles:'Vehicles stopping', picture:'Picture health'};
 
 export function clock(seconds) {
   const tenths = Math.round(Math.max(0, seconds) * 10);
@@ -68,9 +74,10 @@ const without = (intervals, holes) => intervals.flatMap(([a, b]) =>
  * movement: {hash, data} from the movement panel, or null.
  * people: {record, fixedCamera} with movement measured for each tracked person, or null.
  * patterns: {areas, settings, fixedCamera} to work out patterns over time, or null.
+ * health: {record, settings} from a picture health check of the same recording, or null.
  * duration: length the player reported for the matched file, if known.
  */
-export function buildContext(run, {movement = null, people = null, patterns = null, reviews = [], duration = null, sourceMatched = false} = {}) {
+export function buildContext(run, {movement = null, people = null, patterns = null, health = null, reviews = [], duration = null, sourceMatched = false} = {}) {
   const {receipt, trace, tracking, timeline, live = null, whole = null} = run, trackName = live ? liveTrackName : String;
   // Stretches with no result and a stated reason: a live pause, or a part of a long recording that was not analyzed.
   const holes = [...(live?.gaps ?? whole?.gaps ?? [])], holeText = {...liveGaps, ...wholeGaps};
@@ -78,6 +85,11 @@ export function buildContext(run, {movement = null, people = null, patterns = nu
   if (movement && (movement.hash !== source || (movement.data?.sourceHash && movement.data.sourceHash !== source)))
     throw Error('These movement measurements belong to a different recording.');
   if (people) checkMovement(people.record, run);
+  if (health) checkHealth(health.record, run);
+  const healthUsed = health && checkHealthSettings({...defaultHealthSettings, ...health.settings});
+  const sick = health ? healthIntervals(health.record, healthUsed) : [];
+  // Where the picture itself moved or changed everywhere. Positions before and after cannot be compared.
+  const shifts = sick.filter(e => e.kind === 'moved' || e.kind === 'changed').map(e => [e.start, e.end]);
   const seconds = trace.frames.map((f, i) => timeline ? timeline[i].seconds : f.seconds);
   const verified = Boolean(timeline) || receipt.decision_clock === 'source-pts-v1';
 
@@ -185,18 +197,26 @@ export function buildContext(run, {movement = null, people = null, patterns = nu
   // Patterns over time come from the same tracks, so they cover no more time than objects do.
   const areas = patterns ? [...ruleAreas(trace), ...(patterns.areas || [])] : [];
   const settings = {...defaultSettings, ...patterns?.settings}, fixedCamera = Boolean(patterns?.fixedCamera);
-  const found = patterns && findPatterns(trace.frames, seconds, {settings, areas, fixedCamera, trackName, cuts:live?.gaps.map(g => [g.start, g.end])}), withheld = {};
+  const found = patterns && findPatterns(trace.frames, seconds, {settings, areas, fixedCamera, trackName, cuts:live?.gaps.map(g => [g.start, g.end]), shifts}), withheld = {};
   if (found) {
     const whole = without(measured.objects, [...found.breaks, ...(found.full === null ? [] : [[found.full, extent]])]);
     const untrackedRun = tracking ? null : 'these results have no tracks';
     withheld.areas = untrackedRun || (areas.length ? null : 'no area is set');
     withheld.travel = untrackedRun || (fixedCamera ? null : 'the camera was not declared fixed');
     withheld.near = untrackedRun;
-    for (const {id} of patternChannels) measured[id] = withheld[id] ? [] : id === 'near' ? without(whole, found.crowded) : whole;
+    withheld.together = withheld.vehicles = withheld.travel;
+    for (const {id} of patternChannels) measured[id] = withheld[id] ? [] : id === 'near' ? without(whole, found.crowded) : PLACED.includes(id) ? without(whole, shifts) : whole;
     for (const {segments, ...e} of found.entries) add(segments ? {...e, segments:segments.map(s => s.map(round))} : e);
   }
+  // Picture health, from the pictures it looked at. A stopped check leaves the rest not measured.
+  if (health) {
+    const rows = health.record.samples, last = rows.at(-1).t + health.record.interval_seconds;
+    measured.picture = [[rows[0].t, Math.min(extent, health.record.stopped ? last : Math.max(last, extent))]].filter(([a, b]) => b > a);
+    sick.forEach((e, n) => add({id:`picture-${e.kind}-${n + 1}`, channel:'picture', kind:`picture-${e.kind}`, label:healthLabels[e.kind], start:Math.min(e.start, extent), end:Math.min(e.end, extent),
+      sample:nearest(display, e.start)?.index ?? null, ...(e.detail ? {detail:e.detail} : {})}));
+  }
   const liveGap = (a, b) => [...new Set(holes.filter(g => g.start < b - 1e-6 && g.end > a + 1e-6).map(g => holeText[g.reason]))].join(', ') || null;
-  const patternGap = (channel, a, b) => withheld[channel] || liveGap(a, b) || (found.breaks.some(([x, y]) => a >= x - 1e-3 && a < y) ? 'no picture was checked often enough' :
+  const patternGap = (channel, a, b) => withheld[channel] || liveGap(a, b) || (PLACED.includes(channel) && shifts.some(([x, y]) => a >= x - 1e-3 && a < y + 1e-3) ? 'the picture shifted or changed' : null) || (found.breaks.some(([x, y]) => a >= x - 1e-3 && a < y) ? 'no picture was checked often enough' :
     found.full !== null && a >= found.full - 1e-3 ? 'the list is full' : found.crowded.some(([x, y]) => a >= x - 1e-3 && a < y) ? 'too many people to compare' : null);
 
   // One short entry per reason a stretch was not measured, taken from the measurement itself.
@@ -247,13 +267,15 @@ export function buildContext(run, {movement = null, people = null, patterns = nu
       stopped:people.record.stopped, linked_to_track:true} : null,
     patterns:found ? {method:PATTERN_METHOD, settings, definitions:patternDefinitions, fixed_camera_declared:fixedCamera,
       areas:areas.map(a => ({name:a.name, rect:a.rect, classes:a.labels ?? null, from:a.from ?? 'reviewer'})), entries_omitted:found.omitted} : null,
+    picture_health:health ? {method:HEALTH_METHOD, settings:healthUsed, definitions:healthDefinitions, moments:health.record.samples.length, interval_seconds:health.record.interval_seconds,
+      stopped:health.record.stopped, shifted_while_declared_fixed:fixedCamera && shifts.length > 0} : null,
     live:live && {started_at:live.started_at, running:live.running, window_seconds:live.window_seconds, sessions:live.sessions, dropped_frames:live.dropped_frames,
       gaps:live.gaps.map(g => ({start:round(g.start), end:round(g.end), reason:g.reason}))},
     whole:whole && {method:whole.method, run:whole.key, recording:whole.recording, length_known:whole.length_known, link_iou:whole.link_iou, track_links:whole.links,
       parts:whole.parts, gaps:whole.gaps, breaks:whole.breaks},
     // With a lane for each person, the rows for one unlinked person appear only when that was measured too.
     channels:[...channels.filter(c => !live || ['objects', 'rules'].includes(c.id)).filter(c => !people || movement || !['arms', 'posture'].includes(c.id)),
-      ...(patterns ? patternChannels : []),
+      ...(patterns ? patternChannels : []), ...(health ? [pictureChannel] : []),
       ...lanes.map(l => ({id:personId(l.track), label:personLabel(l.track)}))],
     coverage:coverageRows, entries, entries_omitted:dropped.size,
   };
@@ -277,6 +299,12 @@ export function buildContext(run, {movement = null, people = null, patterns = nu
       'Entries, exits and returns follow one track number. Somebody who was lost and found again has a new number, so returns are undercounted.',
       'Near means close in the picture. People at different distances from the camera can look close, and being near does not show that they know each other.'] : []),
     ...(found && areas.length ? ['Areas are fixed rectangles on the picture. They are wrong if the camera moved.'] : []),
+    ...(found && fixedCamera ? ['Objects with people and vehicles stopping are positions of boxes. An object “beside” a person is near them in the picture, which does not show whose it is, who put it there or who took it.',
+      'An object whose box was lost and found again has a new number, so its arrival is not known and it is not listed as staying. An object hidden behind something reads the same as one that is gone, so a place must be back in view before anything is said.'] : []),
+    ...(health ? ['Picture health looks at one small picture every ' + health.record.interval_seconds + ' seconds. A shorter change between two of them is missed.',
+      'Dark, no detail and no change are measurements of the picture. Night, fog, a blank wall or a still scene read the same as a failed or covered camera.',
+      'A shift is found by comparing whole pictures. Something large moving across most of the view can read as a shift, and a slow drift can be missed.'] : []),
+    ...(health && fixedCamera && shifts.length ? ['“This camera does not move” was ticked, but the picture shifted or changed. Direction of travel, objects with people and vehicles stopping are not measured during those stretches, and nothing is followed across them. Areas drawn before a shift may no longer fit.'] : []),
     ...(found?.omitted ? [`The pattern list is full. ${found.omitted} later ${found.omitted === 1 ? 'entry was' : 'entries were'} left out and that time is marked not measured.`] : []),
     'Mouth movement does not show that anyone spoke. Movements do not show emotion, intent or identity.',
     'Time marked not measured says nothing about what happened then. Not finding something does not show it was absent.',
@@ -341,6 +369,7 @@ export function summarize(record) {
   if (rules.size > 6) say(`${plural(rules.size - 6, 'other rule')} also had observations.`, [...rules.values()].slice(6).flat());
 
   if (record.patterns) describePatterns(record, say);
+  if (record.picture_health) describePicture(record, say);
 
   for (const [id, kinds] of live ? [] : [['mouth', ['mouth']], ['arms', ['left-wrist', 'right-wrist', 'wrist']],
     ['posture', ['standing', 'seated', 'reach', 'rise', 'lower', 'right', 'left']]]) {
@@ -411,6 +440,33 @@ function describePatterns({entries, coverage, patterns, live}, say) {
   if (near.length) say(`People were near each other in the picture ${times(near.length)}. The longest is person #${trackName(near[0].tracks[0])} and person #${trackName(near[0].tracks[1])}, ${stay(near[0]).toFixed(1)} seconds ${when(near[0])}.`, near);
   else if (open('near') && new Set(entries.filter(e => e.kind === 'track' && e.class === 'person').map(e => e.track)).size > 1)
     say(`No two people were near each other for ${patterns.settings.near_seconds} seconds in the part that was checked.`, of('near', 'measured'));
+  // Objects with people and vehicles stopping. Each sentence is the entry's own wording.
+  const things = entries.filter(e => e.kind === 'track' && e.class !== 'person');
+  for (const [channel, none] of [['together', 'No object was seen to come into view beside a person and stay, or to be gone from its place after being beside one, in the part that was checked.'],
+    ['vehicles', `No vehicle was seen to stand still for ${patterns.settings.stop_seconds} seconds and then move in the part that was checked.`]]) {
+    const list = of(channel).filter(e => !['measured', 'not-measured'].includes(e.kind));
+    for (const e of list.slice(0, 4)) say(`${big(e.label)}.`, [e, ...e.refs.map(id => byId.get(id)).filter(Boolean)]);
+    if (list.length > 4) say(`${plural(list.length - 4, 'more entry').replace('entrys', 'entries')} under ${channel === 'together' ? 'objects with people' : 'vehicles stopping'}.`, list.slice(4));
+    const own = things.filter(e => (channel === 'vehicles') === VEHICLES.includes(e.class));
+    if (!list.length && open(channel) && own.length) say(none, of(channel, 'measured'));
+  }
+}
+
+// What the picture itself did, when that was checked.
+function describePicture({entries, coverage, picture_health:health, patterns}, say) {
+  const row = coverage.find(c => c.channel === 'picture'), looked = entries.filter(e => e.channel === 'picture' && e.kind === 'measured');
+  if (!row || row.status === 'not-measured') return;
+  const words = {'picture-dark':'was dark', 'picture-covered':'had almost no detail (covered or blank)', 'picture-frozen':'did not change at all', 'picture-moved':'shifted as a whole (the camera moved)', 'picture-changed':'changed everywhere at once (a zoom, a cut or the light)'};
+  let any = false;
+  for (const [kind, text] of Object.entries(words)) {
+    const list = entries.filter(e => e.kind === kind); if (!list.length) continue;
+    any = true;
+    say(`The picture ${text} ${times(list.length)}${list.length > 1 ? ', first' : ''} ${when(list[0])}.`, list);
+  }
+  if (!any) say(`Picture health: nothing dark, blank, unchanging or shifted at the ${health.moments} moments checked, one every ${health.interval_seconds} seconds.`, looked);
+  if (health.shifted_while_declared_fixed) say('“This camera does not move” is ticked, but the picture shifted or changed. Direction of travel, objects with people and vehicles stopping are not measured there, and areas may no longer fit.',
+    entries.filter(e => e.kind === 'picture-moved' || e.kind === 'picture-changed'));
+  if (health.stopped) say('The picture health check stopped early. The rest is not measured.', entries.filter(e => e.channel === 'picture' && e.kind === 'not-measured'));
 }
 
 // Largest number of tracks sharing one moment. Ends are inclusive: both endpoints were observed.

@@ -62,3 +62,11 @@ test('a saved file is checked again, and a file that names another recording is 
   assert.equal(opened.notes.length, 3);
   assert.throws(() => saveTimeline({...single(), live:{}}), /live timeline has no recording/);
 });
+
+test('a file saved before a threshold existed keeps its own thresholds and takes the usual value for the new ones', () => {
+  const saved = JSON.parse(saveTimeline(single(), {patterns:{...patterns, settings:{...defaultSettings, max_gap_seconds:8, travel_share:.4, near_seconds:15}}}).text);
+  for (const added of ['beside_heights', 'alone_seconds', 'still_share', 'stop_seconds']) delete saved.patterns.settings[added];
+  const opened = openSavedTimeline(saved);
+  assert.deepEqual(opened.patterns.settings, {...defaultSettings, max_gap_seconds:8, travel_share:.4, near_seconds:15});
+  assert.deepEqual(opened.notes, []);
+});

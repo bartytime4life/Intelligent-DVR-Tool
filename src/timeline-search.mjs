@@ -28,19 +28,22 @@ export const groups = [
   {id:'stay', label:'Stays (in view or in an area)', noun:['stay', 'stays'], test:e => e.kind === 'visit' || (e.channel === 'objects' && (e.kind === 'track' || e.kind === 'sighting')), channels:r => r.patterns?.areas.length ? ['objects', 'areas'] : ['objects']},
   {id:'travel', label:'Direction of travel', noun:['movement across the picture', 'movements across the picture'], test:e => e.channel === 'travel' && found(e), channels:() => ['travel']},
   {id:'near', label:'People near each other', noun:['time near each other', 'times near each other'], test:e => e.kind === 'near', channels:() => ['near']},
+  {id:'together', label:'Objects with people', noun:['object entry', 'object entries'], test:e => e.channel === 'together' && found(e), channels:() => ['together']},
+  {id:'vehicles', label:'Vehicles stopping', noun:['vehicle stop', 'vehicle stops'], test:e => e.kind === 'vehicle-stop', channels:() => ['vehicles']},
+  {id:'picture', label:'Picture health', noun:['picture health entry', 'picture health entries'], test:e => e.channel === 'picture' && found(e), channels:() => ['picture']},
   {id:'movement', label:'Body movement', noun:['movement entry', 'movement entries'], test:e => found(e) && (['mouth', 'arms', 'posture'].includes(e.channel) || e.channel.startsWith('person-')),
     channels:r => r.channels.map(c => c.id).filter(id => ['mouth', 'arms', 'posture'].includes(id) || id.startsWith('person-'))},
   {id:'gap', label:'Not measured', noun:['stretch that was not measured', 'stretches that were not measured'], test:e => e.kind === 'not-measured', channels:() => []},
 ];
 const groupOf = id => groups.find(g => g.id === id);
-export const emptyQuery = {group:null, label:null, area:null, track:null, way:null, from:null, to:null, longer:null, shorter:null};
+export const emptyQuery = {group:null, label:null, area:null, track:null, way:null, picture:null, from:null, to:null, longer:null, shorter:null};
 
 /** Entries that match a filter, and what is known about the time the filter covers. */
 export function searchTimeline(record, query = {}) {
   const q = {...emptyQuery, ...query}, group = q.group ? groupOf(q.group) : null, extent = record.time.extent_seconds;
   if (q.group && !group) throw Error('Unknown kind of entry.');
   const entries = record.entries.filter(e => (group ? group.test(e) : found(e)) &&
-    (!q.label || e.class === q.label) && (!q.area || e.area === q.area) && (!q.way || e.kind === `travel-${q.way}` || e.kind === q.way) &&
+    (!q.label || e.class === q.label) && (!q.area || e.area === q.area) && (!q.way || e.kind === `travel-${q.way}` || e.kind === q.way) && (!q.picture || e.kind === `picture-${q.picture}` || (q.picture === 'moved' && e.kind === 'picture-changed')) &&
     (q.track === null || e.track === q.track || e.tracks?.includes(q.track) || e.channel === `person-${q.track}`) &&
     (q.from === null || e.start >= q.from - 1e-6) && (q.to === null || e.start <= q.to + 1e-6) &&
     (q.longer === null || span(e) > q.longer) && (q.shorter === null || span(e) < q.shorter))
@@ -64,6 +67,7 @@ export function describeQuery(record, query) {
   const q = {...emptyQuery, ...query}, group = q.group ? groupOf(q.group) : null, parts = [group ? group.label.toLowerCase() : 'every kind of entry'];
   if (q.label) parts.push(`of “${q.label}”`);
   if (q.way) parts.push(`toward screen ${q.way}`);
+  if (q.picture) parts.push({dark:'dark', covered:'covered or blank', frozen:'not changing', moved:'shifted or changed everywhere'}[q.picture]);
   if (q.area) parts.push(`at ${q.area}`);
   if (q.track !== null) parts.push(`for track #${q.track}`);
   if (q.from !== null && q.to !== null) parts.push(`starting from ${clock(q.from)} to ${clock(q.to)}`);
@@ -106,6 +110,9 @@ const moment = (m, i) => m[i] !== undefined ? clockSeconds(m[i]) : Number(m[i + 
 const kindWords = [
   ['travel', /\b(mov(ed|es|ing)|walk(s|ed|ing)?|going|went|head(ed|ing)?)\s+(to(ward)?s?\s+)?(the\s+)?(screen\s+)?(left|right|up|down)\b/],
   ['gap', /\b(not measured|unmeasured|gaps?|missing|not checked|blind)\b/],
+  ['picture', /\b(picture health|camera (moved|shifted|move|shift)|picture (moved|shifted|dark|frozen|covered|blank)|dark|frozen|covered|zoom(ed)?)\b/],
+  ['vehicles', /\b(vehicles? (stop\w*|park\w*)|stopp?(ed|ing|s)?|parked|parking)\b/],
+  ['together', /\b(objects? with (people|a person)|left behind|on its own|unattended|objects? (stay\w*|left|gone|missing))\b/],
   ['return', /\b(returns?|returned|returning|came back|come back|comes back|coming back)\b/],
   ['enter', /\b(entr(y|ies)|enters?|entered|entering|went into|go(es)? into|came into|arriv(e|es|ed|als?))\b/],
   ['exit', /\b(exits?|exited|exiting|leaves?|left|leaving|went out|departures?)\b/],
@@ -173,6 +180,8 @@ export function readQuestion(record, text) {
   // A track number, with or without its class in front.
   take(/(?:\b(?:track|person|number|no\.?)\s*#?\s*|#\s*)(\d{1,6})\b/, m => { query.track = Number(m[1]); });
   take(/\b(?:to(?:ward)?s?\s+)?(?:the\s+)?(?:screen\s+)?(left|right)\b(?=.*$)/, m => { if (/\b(mov\w+|walk\w*|going|went|head\w*|direction|travel\w*|toward\w*)\b/.test(rest + m[0])) { query.way = m[1]; query.group = 'travel'; } else rest += ` ${m[1]} `; });
+  for (const [kind, pattern] of [['moved', /\b(camera|picture) (moved|shifted|move|shift|turned|zoom(ed)?)\b|\bzoom(ed)?\b/], ['dark', /\b(picture )?(went )?dark\b/], ['frozen', /\b(picture )?(frozen|froze|stuck)\b/], ['covered', /\b(picture |camera |lens )?(covered|blank|blocked)\b/]])
+    if (take(pattern)) { query.picture = kind; query.group = 'picture'; break; }
   for (const [id, pattern] of kindWords) while (take(pattern)) query.group ??= id;
   // A detector class by its own name, such as "car".
   const labels = [...new Set(record.entries.filter(e => e.class && e.channel === 'objects').map(e => e.class))].sort((a, b) => b.length - a.length);
@@ -181,7 +190,7 @@ export function readQuestion(record, text) {
   }
   // A question about people is about the class "person", whether or not any person was detected and whatever kind of entry
   // is asked for. Body movement and unmeasured time have no class of their own, so they are left as they are.
-  if (query.label === null && /\b(people|persons?|anyone|anybody|someone|somebody)\b/.test(text.toLowerCase()) && !['movement', 'gap'].includes(query.group)) query.label = 'person';
+  if (query.label === null && /\b(people|persons?|anyone|anybody|someone|somebody)\b/.test(text.toLowerCase()) && !['movement', 'gap', 'together'].includes(query.group)) query.label = 'person';
   // An area was asked for but nothing more specific: time in that area.
   if (query.area && (!query.group || query.group === 'objects')) query.group = 'visit';
   if (query.area && query.group === 'stay') query.group = 'visit';

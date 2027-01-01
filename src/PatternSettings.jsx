@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { checkArea, checkSettings, defaultSettings, MAX_OWN_AREAS, patternDefinitions, patternSettings } from './patterns.mjs';
 
-const names = {visit:'Time in an area', enter:'Entry', exit:'Exit', return:'Return', travel:'Direction of travel', near:'People near each other'};
+const names = {visit:'Time in an area', enter:'Entry', exit:'Exit', return:'Return', travel:'Direction of travel', near:'People near each other', 'object-stays':'Object arrives with a person and stays', 'object-leaves':'Object gone after being beside a person', 'vehicle-stop':'Vehicle stops and later moves'};
 const empty = {name:'', left:'25', top:'25', width:'50', height:'50'};
 const sides = [['left', 'Left edge'], ['top', 'Top edge'], ['width', 'Width'], ['height', 'Height']];
 const areaOf = f => ({name:f.name.trim(), rect:[f.left, f.top, f.width, f.height].map(v => v.trim() === '' ? NaN : Number(v) / 100)});

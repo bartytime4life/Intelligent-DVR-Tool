@@ -6,7 +6,7 @@ import { captureStills, stillKey } from './moment-stills.mjs';
 import { downloadBlob } from './clip-capture.mjs';
 
 const PAGE = 12;
-const momentText = {rule:'Rule met', most:'Most in view', pattern:'Pattern', arrival:'Comes into view', gap:'Not measured'};
+const momentText = {object:'Object or vehicle', picture:'Picture health', rule:'Rule met', most:'Most in view', pattern:'Pattern', arrival:'Comes into view', gap:'Not measured'};
 
 // Chapters and key moments for one timeline. Fixed rules only; see chapters.mjs.
 export default function Chapters({record, live, matched, player, sourceKey, onOpen, onList}) {
