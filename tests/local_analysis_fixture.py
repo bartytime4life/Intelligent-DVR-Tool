@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 
-def build(root, *, training_model=False, formats=False):
+def build(root, *, training_model=False, formats=False, people=0):
     import cv2
     import numpy as np
     import onnx
@@ -55,6 +55,13 @@ def build(root, *, training_model=False, formats=False):
         from recording_formats import ROWS, write
         write(recordings / 'parking-h265.ts', **ROWS['h265.ts'])
         (recordings / 'gate.dav').write_bytes(b'DHAV' + bytes(60))
+    if people:
+        import two_people
+        two_people.detector(root / 'two-figures.onnx')
+        models.append({'id': 'two-figures', 'name': 'Synthetic two-figure model', 'path': 'two-figures.onnx',
+                       'labels': 'labels.json', 'profile': 'yolov8-raw-640',
+                       'sha256': hashlib.sha256((root / 'two-figures.onnx').read_bytes()).hexdigest()})
+        two_people.write(recordings / 'two-people.webm', people, codec='libvpx', options={'deadline': 'realtime', 'cpu-used': '8', 'b': '2000000'})
     (root / 'labels.json').write_text('["person"]')
     (root / 'rules.json').write_text('[{"name":"whole frame","label":"person","rect":[0,0,1,1],"dwell":1}]')
     (root / 'config.json').write_text(json.dumps({'models': models,
@@ -67,5 +74,6 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--training-model', action='store_true', help='Include the input-dependent light-response fixture')
     parser.add_argument('--formats', action='store_true', help='Include an H.265 transport stream and a maker-only file')
+    parser.add_argument('--people', type=int, default=0, metavar='SECONDS', help='Include a drawn two-person recording and its detector')
     args = parser.parse_args()
-    build(args.output, training_model=args.training_model, formats=args.formats)
+    build(args.output, training_model=args.training_model, formats=args.formats, people=args.people)

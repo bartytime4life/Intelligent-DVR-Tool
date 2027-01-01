@@ -53,6 +53,7 @@
 .recognition-stage video { width: 100%; height: 100%; display: block; object-fit: contain; }
 .recognition-stage > p { padding: 24px; text-align: center; color: #9baebb; }
 .recognition-boxes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.recognition-joints line { stroke: #ff9f7a; stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .recognition-boxes rect { fill: #36d9c40d; stroke: #56eedb; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .recognition-box-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .recognition-box-labels span { position: absolute; background: #073a37e8; color: #a4fff1; font-size: 11px; padding: 3px 5px; border-radius: 2px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -11,6 +11,9 @@ import AcceptanceReceipts from './AcceptanceReceipts.jsx';
 import RecognitionReport from './RecognitionReport.jsx';
 import ContextTimeline from './ContextTimeline.jsx';
 import { originalLength } from './playback-copy.mjs';
+import PersonMovement from './PersonMovement.jsx';
+import { jointsAt } from './track-movement.mjs';
+import { bones } from './kinescope-motion.mjs';
 import PlaybackCopy, { CopyNotice } from './PlaybackCopy.jsx';
 import { coverageLabel } from './media-coverage.mjs';
 import { saveObservationStills } from './local-images.mjs';
@@ -36,6 +39,9 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
   // The original stays the matched source. A copy is only what the player shows when it cannot play the original.
   const [unplayable, setUnplayable] = useState(null), [madeCopy, setMadeCopy] = useState(null);
   const copy = source && madeCopy?.source === source ? madeCopy : null, playUrl = copy?.url ?? source?.url;
+  // Movement of each tracked person, kept only for the run it was measured from.
+  const [personMovement, setPersonMovement] = useState(null);
+  const people = personMovement?.run === run ? personMovement?.value ?? null : null;
   const [threshold, setThreshold] = useState(0.5), [status, setStatus] = useState(''), [error, setError] = useState('');
   const [analysisBusy, setAnalysisBusy] = useState(false);
   const [recorderBusy, setRecorderBusy] = useState(false);
@@ -400,6 +406,8 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
                 onError={cannotPlay} />
               {boxesVisible && <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" className="recognition-boxes" aria-label="Detections on verified sampled frame">
                 {displayed.map((d, i) => <rect key={i} x={d.box[0]*1000} y={d.box[1]*1000} width={d.box[2]*1000} height={d.box[3]*1000}><title>{d.label} · score {d.score.toFixed(2)}</title></rect>)}
+                {people && jointsAt(people.record, target.seconds).map(({track, joints}) => <g key={track} className="recognition-joints">{bones.filter(([a, b]) => joints[a] && joints[b]).map(([a, b]) =>
+                  <line key={`${a}-${b}`} x1={joints[a][0] / frame.width * 1000} y1={joints[a][1] / frame.height * 1000} x2={joints[b][0] / frame.width * 1000} y2={joints[b][1] / frame.height * 1000} />)}</g>)}
               </svg>}
               {boxesVisible && <div className="recognition-box-labels" aria-hidden="true">{displayed.map((d, i) => {
                 const m = boxMatch(d), state = m && matches.decided[matchKey(m)];
@@ -425,7 +433,9 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
           <ContextTimeline key={run.receipt.source_sha256 + run.receipt.rules_sha256} run={run} reviews={reviews} matched={Boolean(source)}
             movement={measurements?.hash === run.receipt.source_sha256 ? measurements : null}
             duration={recordingLength?.source === source ? recordingLength?.seconds ?? null : null}
-            player={video} sourceKey={playUrl} seconds={(target ?? frame).seconds} onOpen={openMoment} />
+            player={video} sourceKey={playUrl} people={people} seconds={(target ?? frame).seconds} onOpen={openMoment}>
+            <PersonMovement key={source?.url} origin={source?.playback} run={run} value={people} onChange={value => setPersonMovement({run, value})} />
+          </ContextTimeline>
           {onZoneStill && source && <button className="text-button recognition-zone-still" disabled={!boxesVisible} onClick={() => {
             const picture = video.current;
             if (picture?.paused && !picture.seeking && picture.currentTime === media.presentation?.position) onZoneStill(picture, `${run.receipt.camera} · +${target.seconds.toFixed(6)}s`);

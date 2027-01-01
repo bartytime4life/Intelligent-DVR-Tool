@@ -1,9 +1,10 @@
 import { mergeRecognitionEvents } from './recognition.mjs';
 import { nearest } from './kinescope.mjs';
+import { checkMovement, gapReasons, movementKinds, movementLanes } from './track-movement.mjs';
 
 // One account of one recording. Joins results the app already has; it runs no
 // model and infers nothing between the pieces. Speech guesses never enter it.
-export const CONTEXT_SCHEMA = 'intelligent-dvr.context-timeline.v1';
+export const CONTEXT_SCHEMA = 'intelligent-dvr.context-timeline.v2';
 export const CONTEXT_METHOD = 'joined-results-v1';
 export const SIGHTING_SCORE = .5;
 export const MAX_ENTRIES = 5000;
@@ -17,7 +18,7 @@ export const channels = [
   {id:'arms', label:'Raised wrists'},
   {id:'posture', label:'Posture and reach'},
 ];
-const channelName = Object.fromEntries(channels.map(c => [c.id, c.label]));
+const personId = track => `person-${track}`, personLabel = track => `Person #${track} movement`;
 // Measured channels only. Rules are decided on the same samples as objects.
 const measuredName = {objects:'People and objects', mouth:'Mouth movement', arms:'Raised wrists', posture:'Posture and reach'};
 
@@ -52,13 +53,15 @@ function outside(intervals, end) {
 /**
  * run: value returned by parseRecognition.
  * movement: {hash, data} from the movement panel, or null.
+ * people: {record, fixedCamera} with movement measured for each tracked person, or null.
  * duration: length the player reported for the matched file, if known.
  */
-export function buildContext(run, {movement = null, reviews = [], duration = null, sourceMatched = false} = {}) {
+export function buildContext(run, {movement = null, people = null, reviews = [], duration = null, sourceMatched = false} = {}) {
   const {receipt, trace, tracking, timeline} = run;
   const source = receipt.source_sha256;
   if (movement && (movement.hash !== source || (movement.data?.sourceHash && movement.data.sourceHash !== source)))
     throw Error('These movement measurements belong to a different recording.');
+  if (people) checkMovement(people.record, run);
   const seconds = trace.frames.map((f, i) => timeline ? timeline[i].seconds : f.seconds);
   const verified = Boolean(timeline) || receipt.decision_clock === 'source-pts-v1';
 
@@ -142,6 +145,19 @@ export function buildContext(run, {movement = null, reviews = [], duration = nul
     }
   }
 
+  // Movement of each tracked person. The number ties it to that track's own boxes.
+  const lanes = people ? movementLanes(people.record, people) : [], why = {};
+  const clip = ([a, b]) => [Math.min(a, extent), Math.min(b, extent)];
+  for (const lane of lanes) {
+    const channel = personId(lane.track), times = {};
+    measured[channel] = lane.measured.map(clip).filter(([a, b]) => b > a);
+    why[channel] = lane.gaps;
+    for (const e of lane.found) add({id:`${channel}-${e.kind}-${times[e.kind] = (times[e.kind] || 0) + 1}`, channel, kind:e.kind,
+      label:e.label, track:lane.track, start:clip([e.start, e.end])[0], end:clip([e.start, e.end])[1], sample:nearest(display, e.start)?.index ?? null});
+  }
+  // One short entry per reason a stretch was not measured, taken from the measurement itself.
+  const reasonsIn = (channel, a, b) => [...new Set((why[channel] || []).filter(g => g.start < b - 1e-3 && g.end > a + 1e-3).map(g => gapReasons[g.reason]))];
+
   entries.sort((a, b) => a.start - b.start || a.end - b.end || (a.id < b.id ? -1 : 1));
   // Only flickering results without tracks can exceed the bound. Stop claiming
   // coverage where the list stops, so later moments never read as empty.
@@ -153,13 +169,16 @@ export function buildContext(run, {movement = null, reviews = [], duration = nul
   }
 
   // State where each channel looked, and where it did not, as entries of their own.
-  const coverageRows = [];
+  const coverageRows = [], tracked = new Map(lanes.map(l => [personId(l.track), l.track]));
+  const name = channel => tracked.has(channel) ? personLabel(tracked.get(channel)) : measuredName[channel];
+  const because = (channel, a, b) => { const list = reasonsIn(channel, a, b); return list.length ? ` (${list.join(', ')})` : tracked.has(channel) ? ' (not in view)' : ''; };
+  if (people && !movement) { delete measured.arms; delete measured.posture; }
   for (const [channel, intervals] of Object.entries(measured)) {
     const gaps = outside(intervals, extent), sum = list => round(list.reduce((n, [a, b]) => n + b - a, 0));
     coverageRows.push({channel, status:!intervals.length ? 'not-measured' : gaps.length ? 'partial' : 'measured',
       measured_seconds:sum(intervals), unmeasured_seconds:sum(gaps)});
     const put = (kind, list) => list.forEach(([a, b], n) => entries.push({id:`${kind}-${channel}-${n + 1}`, channel, kind,
-      label:`${measuredName[channel]}: ${kind === 'measured' ? 'measured here' : 'not measured'}`, start:round(a), end:round(b),
+      label:name(channel) + (kind === 'measured' ? ': measured here' : ': not measured' + because(channel, a, b)), start:round(a), end:round(b),
       // Without a close sample the player opens the interval's own time.
       sample:nearest(display, a)?.index ?? null}));
     put('measured', intervals); put('not-measured', gaps);
@@ -176,13 +195,24 @@ export function buildContext(run, {movement = null, reviews = [], duration = nul
     movement:data ? {model:data.model ?? null, samples:data.samples.length, samples_per_second:RATE,
       fixed_camera_declared:Boolean(data.motion?.fixedCamera), linked_to_track:false,
       ...(movement.copySha ? {measured_on_copy_sha256:movement.copySha} : {})} : null,
+    people:people ? {model:people.record.model.name, method:people.record.method, moments:people.record.seconds.length,
+      fixed_camera_declared:Boolean(people.fixedCamera), tracks:lanes.map(l => l.track), tracks_omitted:people.record.tracks_omitted,
+      stopped:people.record.stopped, linked_to_track:true} : null,
+    // With a lane for each person, the rows for one unlinked person appear only when that was measured too.
+    channels:[...channels.filter(c => !people || movement || !['arms', 'posture'].includes(c.id)),
+      ...lanes.map(l => ({id:personId(l.track), label:personLabel(l.track)}))],
     coverage:coverageRows, entries, entries_omitted:dropped.size,
   };
   record.summary = summarize(record);
   record.limits = [
     'Joined from sampled detections, rules and movement estimates. Each needs human review; accuracy is unmeasured.',
     'A track follows one box. It is not a person, and one person can have several tracks.',
-    'Movement is measured for one person in view and is not linked to a track.',
+    ...(movement || !people ? ['Movement measured in the browser covers one person in view and is not linked to a track.'] : []),
+    ...(people ? ['Each person lane follows one track number. After people overlap, a number can continue on the other person.'] : []),
+    ...(people ? ['The pose model was made for one person within about 4 meters, and its maker lists surveillance and identity recognition as unintended uses. Do not act on these lanes without watching the video.'] : []),
+    ...(people && !people.fixedCamera ? ['The camera was not declared fixed, so direction and sitting or standing changes are left out.'] : []),
+    ...(people?.record.stopped ? [`Movement was not measured to the end: ${gapReasons[people.record.stopped]}.`] : []),
+    ...(people?.record.tracks_omitted ? [`${plural(people.record.tracks_omitted, 'shorter person track')} ${people.record.tracks_omitted === 1 ? 'was' : 'were'} not measured for movement.`] : []),
     'Mouth movement does not show that anyone spoke. Movements do not show emotion, intent or identity.',
     'Time marked not measured says nothing about what happened then. Not finding something does not show it was absent.',
     ...(dropped.size ? [`The list is full. ${plural(dropped.size, 'later sighting')} were left out and that time is marked not measured.`] : []),
@@ -231,11 +261,12 @@ export function summarize(record) {
 
   for (const [id, kinds] of [['mouth', ['mouth']], ['arms', ['left-wrist', 'right-wrist', 'wrist']],
     ['posture', ['standing', 'seated', 'reach', 'rise', 'lower', 'right', 'left']]]) {
+    if (!row(id)) continue;
     const where = pick('measured', id), missing = pick('not-measured', id);
     if (!where.length) { say(`${measuredName[id]}: not measured anywhere in this recording.`, missing); continue; }
     let any = false;
     for (const kind of kinds) {
-      const list = pick(kind); if (!list.length) continue;
+      const list = pick(kind, id); if (!list.length) continue;
       any = true;
       say(`${list[0].label} ${times(list.length)}${list.length > 1 ? ', first' : ''} ${when(list[0])}.` +
         (kind === 'mouth' ? ' This does not show that anyone was speaking.' : ''), list);
@@ -243,6 +274,18 @@ export function summarize(record) {
     if (!any) say(`${measuredName[id]}: nothing found in the ${row(id).measured_seconds.toFixed(1)} seconds that could be measured.`, where);
     if (missing.length) say(`${measuredName[id]}: not measured for ${row(id).unmeasured_seconds.toFixed(1)} of ${time.extent_seconds.toFixed(1)} seconds.`, missing);
   }
+  const followed = (record.people?.tracks || []).map(track => [track, personId(track)]);
+  for (const [track, id] of followed.slice(0, 6)) {
+    const own = entries.filter(e => e.channel === id), where = own.filter(e => e.kind === 'measured');
+    if (!where.length) { say(`Person #${track}: movement could not be measured.`, own); continue; }
+    const followedFor = entries.find(e => e.id === `track-${track}`), blind = own.filter(e => e.kind === 'not-measured' && !e.label.endsWith('(not in view)'));
+    const parts = movementKinds.map(kind => own.filter(e => e.kind === kind)).filter(list => list.length);
+    for (const list of parts) say(`Person #${track}: ${list[0].label.toLowerCase()} ${times(list.length)}${list.length > 1 ? ', first' : ''} ${when(list[0])}.`, list);
+    if (!parts.length) say(`Person #${track}: no listed movement found in the ${row(id).measured_seconds.toFixed(1)} seconds that could be measured.`, where);
+    if (followedFor && blind.length) say(`Person #${track}: movement not measured ${blind.slice(0, 3).map(when).join(', ')}${blind.length > 3 ? ` and ${blind.length - 3} more times` : ''}.`, blind);
+  }
+  if (followed.length > 6) say(`${plural(followed.length - 6, 'more person lane')} also measured.`,
+    followed.slice(6).map(([, id]) => entries.find(e => e.channel === id)));
   const mouths = pick('mouth'), wrists = entries.filter(e => e.channel === 'arms' && e.kind.endsWith('wrist'));
   const pairs = mouths.flatMap(m => wrists.filter(w => w.start <= m.end && m.start <= w.end).map(w => [m, w]));
   const overlap = pairs.length && Math.max(pairs[0][0].start, pairs[0][1].start);
@@ -264,7 +307,7 @@ function most(list) {
 // What the record says about one moment, keeping "not measured" separate from "nothing found".
 export function contextAt(record, seconds) {
   const near = .5 / RATE, inside = (a, b) => seconds >= a - near && seconds <= b + near;
-  return channels.filter(c => c.id !== 'rules' || record.entries.some(e => e.kind === 'rule')).map(({id, label}) => {
+  return record.channels.filter(c => c.id !== 'rules' || record.entries.some(e => e.kind === 'rule')).map(({id, label}) => {
     const source = id === 'rules' ? 'objects' : id;
     const blind = record.entries.some(e => e.kind === 'not-measured' && e.channel === source && seconds >= e.start && seconds < e.end);
     const found = record.entries.filter(e => e.channel === id && !['measured', 'not-measured'].includes(e.kind) &&
@@ -276,4 +319,4 @@ export function contextAt(record, seconds) {
 export function contextExport(record, generatedAt = new Date().toISOString()) {
   return JSON.stringify({...record, generated_at:generatedAt}, null, 2);
 }
-export const channelLabel = id => channelName[id];
+export const channelLabel = (record, id) => record.channels.find(c => c.id === id)?.label ?? id;
