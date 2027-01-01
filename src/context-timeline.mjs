@@ -68,16 +68,20 @@ export function buildContext(run, {movement = null, reviews = [], duration = nul
   const coverage = receipt.media_coverage;
   const decoded = coverage?.termination === 'source-end' && finite(coverage.decoded_duration_seconds)
     ? coverage.decoded_duration_seconds : null;
-  const reported = finite(duration) && duration >= lastSample ? duration : null;
+  const reported = finite(duration) && duration > 0 && duration >= lastSample ? duration : null;
   const moved = movement ? movement.data.duration : 0;
   // Movement data was already matched to the player's length for this file.
   const length = decoded ?? reported ?? (movement ? moved : null);
-  const extent = Math.max(length ?? 0, lastSample, moved);
-  // The frames skipped after the final sample belong to its sampling interval.
-  const reached = decoded !== null || extent - lastSample <= interval + .05 ? extent : lastSample;
+  // End of the last frame the analysis is known to have read. Always after zero.
+  const readEnd = trace.frames[count - 1].source_end_seconds ??
+    (timeline ? lastSample + 1 / receipt.fps_metadata : receipt.frames_read / receipt.fps_metadata);
+  const extent = length === null ? Math.max(readEnd, lastSample) : Math.max(length, lastSample, moved);
+  // A finished analysis covers the few frames after its final sample. One that
+  // stopped at a limit does not, however close to the end it stopped.
+  const stopped = receipt.state === 'partial' && coverage?.termination !== 'source-end';
+  const reached = decoded !== null || (!stopped && extent - lastSample <= interval + .05) ? extent : Math.min(extent, readEnd);
 
   const entries = [];
-  const sampleAt = t => { let best = 0; seconds.forEach((s, i) => { if (Math.abs(s - t) < Math.abs(seconds[best] - t)) best = i; }); return best; };
   const add = entry => entries.push({...entry, start:round(entry.start), end:round(entry.end)});
 
   // People and objects. Older results without tracks fall back to runs of samples per class.
@@ -155,7 +159,9 @@ export function buildContext(run, {movement = null, reviews = [], duration = nul
     coverageRows.push({channel, status:!intervals.length ? 'not-measured' : gaps.length ? 'partial' : 'measured',
       measured_seconds:sum(intervals), unmeasured_seconds:sum(gaps)});
     const put = (kind, list) => list.forEach(([a, b], n) => entries.push({id:`${kind}-${channel}-${n + 1}`, channel, kind,
-      label:`${measuredName[channel]}: ${kind === 'measured' ? 'measured here' : 'not measured'}`, start:round(a), end:round(b), sample:sampleAt(a)}));
+      label:`${measuredName[channel]}: ${kind === 'measured' ? 'measured here' : 'not measured'}`, start:round(a), end:round(b),
+      // Without a close sample the player opens the interval's own time.
+      sample:nearest(display, a)?.index ?? null}));
     put('measured', intervals); put('not-measured', gaps);
   }
 

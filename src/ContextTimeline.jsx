@@ -84,8 +84,8 @@ export default function ContextTimeline({run, reviews, movement, duration, match
     <h3>Summary</h3>
     <ol className="context-summary">{record.summary.map(({text, refs:ids}, i) => {
       const first = byId.get(ids[0]);
-      return <li key={i}><p>{text}</p><div><button type="button" className="text-button" onClick={() => open(first)} aria-label={`Show video at ${clock(first.start)} for: ${text}`}>Show {clock(first.start)}</button>
-        {ids.length > 1 && <button type="button" className="text-button" onClick={() => { setRefs(new Set(ids)); setLimit(PAGE); }} aria-label={`List all ${ids.length} entries for: ${text}`}>List all {ids.length}</button>}</div></li>;
+      return <li key={i}><p>{text}</p>{first && <div><button type="button" className="text-button" onClick={() => open(first)} aria-label={`Show video at ${clock(first.start)} for: ${text}`}>Show {clock(first.start)}</button>
+        {ids.length > 1 && <button type="button" className="text-button" onClick={() => { setRefs(new Set(ids)); setLimit(PAGE); }} aria-label={`List all ${ids.length} entries for: ${text}`}>List all {ids.length}</button>}</div>}</li>;
     })}</ol>
     {!movement && <p className="hint">{matched ? 'To add movement, use Measure movement or attach an export under Kinescope Intelligence. Clips up to 12 seconds are supported.' : 'Match the original recording to view these moments and to add movement.'}</p>}
 

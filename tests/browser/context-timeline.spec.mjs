@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { trackingRecognitionFixture } from '../fixtures/recognition.mjs';
+import { recognitionFixture, trackingRecognitionFixture } from '../fixtures/recognition.mjs';
 import { timedVideo, withSourceTimes } from '../fixtures/timed-recording.mjs';
 
 const sha = createHash('sha256').update(timedVideo).digest('hex');
@@ -65,6 +65,17 @@ test('the timeline joins movement, opens moments and exports one record', async 
   // Clearing movement returns the record to not measured.
   await page.getByRole('button', {name:'Clear metadata'}).click();
   await expect(timeline.getByText('Mouth movement: not measured anywhere in this recording.')).toBeVisible();
+});
+
+test('results with a single sample open before the recording is matched', async ({page}) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const value = recognitionFixture();
+  value.receipt.frames_read = value.trace.frames_read = value.receipt.frames_analyzed = 1; value.trace.frames.length = 1;
+  await page.goto('/#recognition');
+  await page.getByRole('button', {name:/^Open saved results/}).click();
+  await page.getByLabel('Open recognition results').setInputFiles(upload(value));
+  await expect(page.getByRole('region', {name:'Context timeline'}).getByText('Mouth movement: not measured anywhere in this recording.')).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 test('the timeline fits a phone and brings the video back into view', async ({page}) => {

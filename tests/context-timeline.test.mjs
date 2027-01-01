@@ -82,13 +82,37 @@ test('a stopped analysis leaves the rest of the recording unmeasured', () => {
   const run = tracked(Array.from({length:20}, () => [1]), {state:'partial'});
   const record = buildContext(run, {duration:10});
   const gap = record.entries.find(e => e.kind === 'not-measured' && e.channel === 'objects');
-  assert.deepEqual([gap.start, gap.end, gap.sample], [1.9, 10, 19]);
-  assert.match(texts(record), /were not measured from 0:01\.9 to 0:10\.0\./);
+  assert.deepEqual([gap.start, gap.end, gap.sample], [2, 10, 19]);
+  assert.match(texts(record), /were not measured from 0:02\.0 to 0:10\.0\./);
   assert.equal(contextAt(record, 5)[0].status, 'not-measured');
   // With no known length the record says so instead of implying full coverage.
   assert.match(texts(buildContext(run)), /full length of the recording is not known/);
   // A wrong, shorter or infinite player length cannot hide analyzed samples.
   for (const duration of [Infinity, NaN, .5]) assert.equal(buildContext(run, {duration}).time.length_known, false);
+});
+
+test('a limit close to the end still leaves its tail unmeasured', () => {
+  const value = recognitionFixture(); value.receipt.state = value.trace.state = 'partial';
+  const record = buildContext(parseRecognition(value), {duration:1}); // Six frames read at 10 FPS, every fifth analyzed.
+  assert.deepEqual(record.coverage[0], {channel:'objects', status:'partial', measured_seconds:.6, unmeasured_seconds:.4});
+  assert.equal(contextAt(record, .9)[0].status, 'not-measured');
+  // The same samples from a finished analysis cover the whole second.
+  assert.equal(buildContext(parseRecognition(recognitionFixture()), {duration:1}).coverage[0].status, 'measured');
+});
+
+test('a gap far from any analyzed sample opens at its own time', () => {
+  const run = parseRecognition(recognitionFixture()); // Samples at 0 and 0.5 seconds only.
+  const record = buildContext(run, {duration:10, movement:movement({duration:10, change:s => s.forEach((p, i) => { if (i >= 72) p.gap = null; })})});
+  const gap = record.entries.find(e => e.kind === 'not-measured' && e.channel === 'mouth');
+  assert.deepEqual([gap.start, gap.end, gap.sample], [6, 10, null]);
+});
+
+test('one sample at time zero still gives every sentence an entry', () => {
+  const value = recognitionFixture();
+  for (const part of [value.receipt, value.trace]) part.frames_read = 1;
+  value.receipt.frames_analyzed = 1; value.trace.frames.length = 1;
+  const record = buildContext(parseRecognition(value));
+  assert.ok(record.time.extent_seconds > 0); assert.ok(record.summary.every(s => s.refs.length));
 });
 
 test('a lost track keeps its gap', () => {
