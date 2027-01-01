@@ -3,10 +3,11 @@ import { buildContext, clock, contextAt, contextExport, channelLabel } from './c
 import { downloadBlob } from './clip-capture.mjs';
 import './context-timeline.css';
 
+const PATTERNS = ['areas', 'travel', 'near'];
 const PAGE = 40, WIDTH = 1000, LANE = 22;
 const statusText = {'nothing-found':'Nothing found', 'not-measured':'Not measured'};
 const range = e => e.end > e.start ? `${clock(e.start)} – ${clock(e.end)}` : clock(e.start);
-const mark = e => e.kind === 'not-measured' ? 'Gap' : e.review && e.review !== 'pending' ? e.review : e.samples_missed ? `lost for ${e.samples_missed} samples` : '';
+const mark = e => e.kind === 'not-measured' ? 'Gap' : e.review && e.review !== 'pending' ? e.review : e.kind === 'track' && e.samples_missed ? `lost for ${e.samples_missed} samples` : '';
 
 // Union of overlapping intervals, so thousands of tracks draw as a few bars.
 function merged(intervals, least) {
@@ -18,11 +19,11 @@ function merged(intervals, least) {
   return out;
 }
 
-export default function ContextTimeline({run, reviews, movement, people, duration, matched, player, sourceKey, seconds, onOpen, children}) {
+export default function ContextTimeline({run, reviews, movement, people, patterns, duration, matched, player, sourceKey, seconds, onOpen, children}) {
   const value = useMemo(() => {
-    try { return {record:buildContext(run, {movement, people, reviews, duration, sourceMatched:matched})}; }
+    try { return {record:buildContext(run, {movement, people, patterns, reviews, duration, sourceMatched:matched})}; }
     catch (error) { return {error:error.message}; }
-  }, [run, movement, people, reviews, duration, matched]);
+  }, [run, movement, people, patterns, reviews, duration, matched]);
   const [show, setShow] = useState('all'), [limit, setLimit] = useState(PAGE), [refs, setRefs] = useState(null);
   const [playing, setPlaying] = useState(null);
   // Follow playback; when paused on a sample the selected sample's own time is used.
@@ -54,7 +55,7 @@ export default function ContextTimeline({run, reviews, movement, people, duratio
   const now = Math.min(playing ?? seconds, extent);
   const open = entry => onOpen(entry.sample, entry.start);
   const listed = record.entries.filter(e => refs ? refs.has(e.id) : e.kind !== 'measured' &&
-    (show === 'all' || (show === 'gaps' ? e.kind === 'not-measured' : e.kind !== 'not-measured' && (show === 'movement' ? !['objects', 'rules'].includes(e.channel) : e.channel === show))))
+    (show === 'all' || (show === 'gaps' ? e.kind === 'not-measured' : e.kind !== 'not-measured' && (show === 'movement' ? !['objects', 'rules', ...PATTERNS].includes(e.channel) : show === 'patterns' ? PATTERNS.includes(e.channel) : e.channel === show))))
     .sort((a, b) => a.start - b.start);
   const choose = value => { setShow(value); setRefs(null); setLimit(PAGE); };
   return <section className="context-timeline" aria-label="Context timeline">
@@ -97,7 +98,7 @@ export default function ContextTimeline({run, reviews, movement, people, duratio
     <div className="context-filter"><h3>Entries</h3>{refs ? <button type="button" className="text-button" onClick={() => choose('all')}>Showing {refs.size} for one sentence · Show everything</button> :
       <label>Show <select value={show} onChange={e => choose(e.target.value)}>
         <option value="all">Everything</option><option value="objects">People and objects</option><option value="rules">Rule observations</option>
-        <option value="movement">Movement</option><option value="gaps">Not measured</option></select></label>}</div>
+        {patterns && <option value="patterns">Areas and patterns</option>}<option value="movement">Movement</option><option value="gaps">Not measured</option></select></label>}</div>
     {listed.length ? <ul className="context-entries">{listed.slice(0, limit).map(e => <li key={e.id}><button type="button" onClick={() => open(e)} className={e.kind === 'not-measured' ? 'gap' : undefined}>
       <span>{range(e)}</span><strong>{e.label}</strong><small>{mark(e) || channelLabel(record, e.channel)}</small></button></li>)}</ul> : <p>No entries of this kind.</p>}
     {listed.length > limit && <button type="button" className="button" onClick={() => setLimit(n => n + PAGE)}>Show {Math.min(PAGE, listed.length - limit)} more of {listed.length - limit}</button>}

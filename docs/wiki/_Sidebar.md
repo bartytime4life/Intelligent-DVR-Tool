@@ -43,6 +43,7 @@
 - [Recording formats](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Recording-formats)
 - [Context timeline](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Context-timeline)
 - [Person movement](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Person-movement)
+- [Areas and patterns](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Areas-and-patterns)
 - [Kinescope](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Kinescope)
 - [Multi angle review](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Multi-angle-review)
 - [Local analysis service](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Local-analysis-service)

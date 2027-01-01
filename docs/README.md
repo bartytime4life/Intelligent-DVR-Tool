@@ -58,6 +58,7 @@ no camera, recording, backup or analysis. [Task map and keyboard controls](how-t
 | Analyze a recording | [Clip-to-report workflow](recording-workflow.md) | [Service configuration](local-analysis-service.md), [Recognition](recording-recognition.md), [coverage](recording-coverage.md) |
 | Check which video files work | [Recording formats](recording-formats.md) | [Recording coverage](recording-coverage.md), [OEM backup](oem-backup.md) |
 | See everything found in one video | [Context timeline](context-timeline.md) | [Recognition](recording-recognition.md), [movement](kinescope.md) |
+| See entries, returns, direction and time in an area | [Areas and patterns](patterns.md) | [Context timeline](context-timeline.md), [Zones](zones.md) |
 | Measure several people's movement | [Movement of each person](person-movement.md) | [Context timeline](context-timeline.md) |
 | Make and export review decisions | [Review desk and Events](review-and-events.md) | [Recognition reports](recording-workflow.md), [optional sharpening comparison](enhancement-comparison.md) |
 | Record one LAN camera | [LAN recording](lan-recording.md) | [Field runbook](field-acceptance.md), [coverage](recording-coverage.md) |

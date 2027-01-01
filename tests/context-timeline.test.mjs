@@ -178,3 +178,38 @@ test('a full list marks the rest as unmeasured instead of empty', () => {
 test('clock reads minutes, seconds and tenths without rounding to sixty', () => {
   assert.deepEqual([0, 9.96, 59.97, 61.25, 600].map(clock), ['0:00.0', '0:10.0', '1:00.0', '1:01.3', '10:00.0']);
 });
+
+// Person 1 crosses the door twice; person 2 stands beside it. Two samples would be too few, so 10 a second.
+const crossing = (options = {}) => {
+  const run = tracked([...'1111111111555555555511111111115555555555'].map(() => [1, 2]), options);
+  run.trace.frames.forEach((f, i) => { f.detections[0].box = [Math.floor(i / 10) % 2 ? .5 : .1, .2, .1, .5]; f.detections[1].box = [.55, .2, .1, .5]; });
+  return run;
+};
+const patterns = {areas:[{name:'Door', rect:[.45, 0, .12, 1]}], fixedCamera:true, settings:{away_seconds:1}};
+
+test('patterns join the record with their definitions, thresholds and evidence', () => {
+  const record = buildContext(crossing(), {patterns, duration:4}), ids = new Set(record.entries.map(e => e.id));
+  assert.match(texts(record), /Door: 1 track, 2 visits\. The longest is person #1, 0\.9 seconds from 0:01\.0 to 0:01\.9\./);
+  assert.match(texts(record), /Door was entered twice, first at 0:01\.0, by person #1\./);
+  assert.match(texts(record), /Person #1 came back to Door once after leaving, next at 0:03\.0\./);
+  assert.match(texts(record), /Movement toward screen right twice, first/);
+  for (const e of record.entries) for (const id of e.refs || []) assert.ok(ids.has(id), `${e.id} -> ${id}`);
+  for (const s of record.summary) assert.ok(s.refs.length && s.refs.every(id => ids.has(id)), s.text);
+  assert.equal(record.patterns.settings.away_seconds, 1); assert.ok(record.patterns.definitions.return);
+  // The time outside between two visits is not shown as time inside.
+  assert.equal(contextAt(record, 2.5).find(c => c.channel === 'areas').status, 'nothing-found');
+  assert.ok(record.limits.some(l => /does not show that they know each other/.test(l)));
+});
+
+test('patterns that could not be worked out say so', () => {
+  const state = (run, value) => Object.fromEntries(buildContext(run, {patterns:value, duration:2}).coverage.map(c => [c.channel, c.status]));
+  const plain = {areas:[], fixedCamera:false};
+  assert.deepEqual((({areas, travel, near}) => [areas, travel, near])(state(twoSeconds([1]), plain)), ['not-measured', 'not-measured', 'measured']);
+  const old = buildContext(parseRecognition(recognitionFixture()), {patterns});
+  assert.ok(old.entries.some(e => e.channel === 'near' && /these results have no tracks/.test(e.label)));
+  // A stopped analysis and a hole in the samples are both unmeasured time.
+  const sparse = twoSeconds([1]); sparse.trace.frames.forEach((f, i) => { if (i > 9) f.seconds += 5; });
+  const gaps = buildContext(sparse, {patterns}).entries.filter(e => e.kind === 'not-measured' && e.channel === 'areas');
+  assert.ok(gaps.some(e => e.start === .9 && e.end === 6 && /no picture was checked often enough/.test(e.label)), JSON.stringify(gaps));
+  assert.equal(buildContext(twoSeconds([1])).patterns, null);
+});

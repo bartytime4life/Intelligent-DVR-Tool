@@ -152,3 +152,6 @@
 .playback-copy-notice summary, .local-analysis-unsupported summary { cursor: pointer; }
 .local-analysis-unsupported { margin: 12px 0; font-size: 13px; }
 .local-analysis-unsupported li { margin: 8px 0; color: #b4c1cb; line-height: 1.6; overflow-wrap: anywhere; }
+.recognition-areas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.recognition-areas rect { fill: none; stroke: #ffd479; stroke-width: 1.5; opacity: .75; vector-effect: non-scaling-stroke; }
+.recognition-areas rect.draft { stroke-dasharray: 7 5; stroke-width: 2.5; opacity: 1; }
