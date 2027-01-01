@@ -20,6 +20,7 @@ live AI gets a [live timeline](live-timeline.md) in the same format.
 4. Read the **Summary**. Every sentence has a **Show** button that opens the video
    at the entry behind it. **List all** shows every entry the sentence rests on.
 5. Check **At 0:07.0** to see what each source found at the moment on screen.
+   **Zoom in** narrows the rows to the time around that moment, down to five seconds.
 6. Choose **Download timeline JSON** to keep the record. It contains no video,
    but movement and review decisions are private information.
 
@@ -66,7 +67,7 @@ field acceptance stays on **HOLD**.
 
 ## File format
 
-The download uses schema `intelligent-dvr.context-timeline.v4` and method
+The download uses schema `intelligent-dvr.context-timeline.v5` and method
 `joined-results-v1`. It is an unsigned summary and cannot be imported.
 
 | Field | Contents |
@@ -75,6 +76,7 @@ The download uses schema `intelligent-dvr.context-timeline.v4` and method
 | `people`, `channels` | How the movement of each track was measured, if it was, and the rows in this record. New in v2 |
 | `patterns` | Method, thresholds, definitions and areas behind the [patterns](patterns.md), or null. New in v3 |
 | `source.kind`, `live` | `recording` or `live`, and the sessions and gaps of a [live timeline](live-timeline.md). New in v4 |
+| `whole` | For a [recording analyzed in parts](whole-recordings.md): its parts, gaps, breaks in track numbers and how numbers were linked; `source.kind` is then `recording-in-parts`. Null otherwise. New in v5 |
 | `time` | Length, whether the full length is known, clock basis and sampling interval |
 | `coverage` | Measured and unmeasured seconds for each source |
 | `entries` | Ordered findings, followed by `measured` and `not-measured` intervals |

@@ -42,6 +42,7 @@
 - [Live GPU](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Live-GPU)
 - [Recording workflow](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Recording-workflow)
 - [Recording formats](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Recording-formats)
+- [Whole recordings](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Whole-recordings)
 - [Context timeline](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Context-timeline)
 - [Person movement](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Person-movement)
 - [Areas and patterns](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Areas-and-patterns)

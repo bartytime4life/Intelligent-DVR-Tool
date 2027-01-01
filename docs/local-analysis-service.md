@@ -156,6 +156,13 @@ Delete such a directory only after confirming its service/worker has stopped.
 Original recordings are never altered. This is a single-user local application,
 not a multi-user or remotely exposed server or a sandbox for hostile models.
 
+### Longer recordings
+
+A recording longer than one job may read is analyzed in parts and joined into one
+timeline. See [Whole recordings](whole-recordings.md). Finished parts are kept in
+`.whole-recordings` beside the catalog, or in the folder given with `--whole-state-dir`,
+on every operating system. A run continues only when you choose **Continue**.
+
 ### Optional Linux restart recovery
 
 Add `--state-dir /absolute/path/to/private-analysis-state` to the normal Linux

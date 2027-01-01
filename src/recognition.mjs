@@ -173,7 +173,8 @@ export function trackRows(tracking, frames, limit = 100) {
     .map(track => ({ ...track, frame: first.get(track.id) ?? null }));
 }
 
-export function mergeRecognitionEvents(existing, added) {
+// limit: how many events the saved queue may hold. Reading decisions for a timeline admits nothing, so it passes Infinity.
+export function mergeRecognitionEvents(existing, added, {limit = 1000} = {}) {
   // Repeat imports preserve saved human decisions and notes for the same observation.
   const previous = new Map(existing.map(e => [e.id, e]));
   require(previous.size === existing.length && new Set(added.map(e => e.id)).size === added.length, 'Duplicate observation IDs are not allowed.');
@@ -203,7 +204,7 @@ export function mergeRecognitionEvents(existing, added) {
     return saved.presentationFrame === undefined && target.presentationFrame !== undefined
       ? {...saved, presentationFrame:target.presentationFrame, presentationSeconds:target.presentationSeconds} : saved;
   }), ...existing.filter(e => !ids.has(e.id))];
-  require(merged.length <= 1000, 'The review queue would exceed 1,000 events. Export and clear earlier reviews before importing this run.');
+  require(merged.length <= limit, 'The review queue would exceed 1,000 events. Export and clear earlier reviews before importing this run.');
   return merged;
 }
 
@@ -232,9 +233,10 @@ const recordingWorker = () => typeof Worker === 'function'
 
 // Streams 4 MiB slices (no whole-recording buffer, no secure-context requirement). An
 // aborted options.signal rejects with its reason and stops reading.
-export async function matchRecording(file, expectedHash, { signal, createWorker = recordingWorker } = {}) {
+export async function matchRecording(file, expectedHash, { signal, createWorker = recordingWorker, maxBytes = MAX_VIDEO_BYTES } = {}) {
   require(hash(expectedHash), 'Invalid source fingerprint.');
-  require(file && file.size > 0 && file.size <= MAX_VIDEO_BYTES, 'Choose a nonempty recording up to 512 MiB; split larger recordings before analysis.');
+  require(file && file.size > 0 && file.size <= maxBytes, maxBytes === MAX_VIDEO_BYTES ? 'Choose a nonempty recording up to 512 MiB; split larger recordings before analysis.'
+    : `Choose the original recording. It is no larger than ${(maxBytes / 1024 ** 3).toFixed(0)} GiB.`);
   const actual = await sha256File(file, { signal, createWorker });
   require(actual === expectedHash, 'This recording does not match the analyzed source. Choose the original file.');
   return actual;

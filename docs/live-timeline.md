@@ -70,7 +70,7 @@ acceptance stays on **HOLD**.
 
 ## File format
 
-The download uses `intelligent-dvr.context-timeline.v4`, the
+The download uses `intelligent-dvr.context-timeline.v5`, the
 [same schema as a recording](context-timeline.md#file-format). `source.kind` is `live`,
 `source.sha256` is null, and `live` holds the sessions, the reason for each gap and the
 number of dropped pictures.

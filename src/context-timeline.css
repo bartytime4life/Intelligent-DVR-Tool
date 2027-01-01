@@ -39,7 +39,12 @@
   .context-summary li { flex-direction: column; }
   .context-entries li > * { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 }
-@media print { .context-lanes svg { cursor: default; } }
+@media print { .context-lanes svg { cursor: default; } .context-zoom { display: none; } }
+.context-zoom { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; font-size: 12px; color: #9fb1bb; }
+.context-zoom .button { padding: 6px 12px; font-size: 12px; }
+.context-zoom span { margin-left: 4px; }
+.context-in-view { display: flex; gap: 6px; align-items: center; color: #b4c1cb; }
+.context-timeline .context-building { padding: 18px 0; color: #dce7ec; }
 .context-timeline .text-button { color: #8be9d9; white-space: nowrap; }
 
 .pattern-areas { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 6px; font-size: 13px; color: #b4c6cf; }

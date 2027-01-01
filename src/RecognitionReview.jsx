@@ -20,6 +20,7 @@ import PlaybackCopy, { CopyNotice } from './PlaybackCopy.jsx';
 import { coverageLabel } from './media-coverage.mjs';
 import { saveObservationStills } from './local-images.mjs';
 import { analysisRequest } from './local-analysis.mjs';
+import { MAX_WHOLE_BYTES, wholeLabel } from './recording-parts.mjs';
 import {createReviewOpening, createReviewTransfer} from './review-transfer.mjs';
 import { FileVideo, HardDrives, VideoCamera, FolderOpen } from '@phosphor-icons/react';
 
@@ -147,7 +148,7 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
     confirmation.current?.abort(); setMedia({});
     setError(''); setStatus('Verifying recording fingerprint…');
     try {
-      await matchRecording(file, run.receipt.source_sha256);
+      await matchRecording(file, run.receipt.source_sha256, run.whole ? {maxBytes:MAX_WHOLE_BYTES} : {});
       if (ticket !== generation.current || sourceTicket !== sourceGeneration.current || !reviewOpening.current.isCurrent(intent)) return;
       transfer.current.cancel();
       setMedia({}); setSource({ url: URL.createObjectURL(file), name: file.name });
@@ -160,9 +161,10 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
     if (!reviewOpening.current.isCurrent(intent)) return false;
     transfer.current.cancel();
     generation.current++; sourceGeneration.current++;
-    setRun(bundle); setDetectionInput('original'); setIndex(0); setSource({ url: URL.createObjectURL(file), name, playback });
+    // A long recording can be too large to hand over with its results. Its file is then chosen below.
+    setRun(bundle); setDetectionInput('original'); setIndex(0); setSource(file ? { url: URL.createObjectURL(file), name, playback } : null);
     setMedia({}); setError(''); setLocal(origin?.people?.enabled ? origin : null); setMatches(null);
-    setStatus('Recording fingerprint matched. Analysis is ready for human review.');
+    setStatus(file ? 'Recording fingerprint matched. Analysis is ready for human review.' : 'Timeline loaded. Choose the original recording to verify it and view its moments.');
     return true;
   }
   async function checkPeople() {
@@ -374,7 +376,7 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
       <div className="recognition-facts">
         <span><strong>{run.receipt.camera}</strong> · {run.receipt.runtime?.backend_id === 'onnxruntime-cuda' ? 'CUDA analysis' : run.receipt.runtime?.backend_id === 'opencv-cpu' ? 'CPU analysis' : 'Backend unspecified'}</span>
         <span>{run.trace.frames.length.toLocaleString()} sampled frames · every {run.receipt.stride} source frames</span>
-        <span className={run.receipt.state === 'partial' ? 'recognition-error' : ''}>{coverageLabel(run.receipt)}</span>
+        <span className={run.receipt.state === 'partial' ? 'recognition-error' : ''}>{run.whole ? wholeLabel(run) : coverageLabel(run.receipt)}</span>
         <span>{source ? 'Result loaded · recording fingerprint matched' : 'Recording not matched'}</span>
       </div>
       {run.receipt.decision_replay && <p className="hint">Replayed saved detections. Rules and tracks were recalculated without running the detector again.</p>}
@@ -428,7 +430,9 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
                 return <span key={i} className={m ? `possible ${state || ''}` : undefined} style={{left:`${d.box[0]*100}%`, top:`${d.box[1]*100}%`}}>
                   {m ? `${state === 'confirmed' ? 'Confirmed' : 'Possible'}: ${m.name} ${m.similarity.toFixed(2)}` : boxLabel(d)}</span>;
               })}</div>}
-            </> : <p>Match the original recording to view this scene.</p>}
+            </> : run.whole ? <div className="recognition-choose-original"><p>Choose <strong>{run.whole.recording.name}</strong> from this computer to view these moments. Its fingerprint is checked first, which can take a minute for a large file.</p>
+              <label className="button">Choose the original recording<input type="file" accept="video/*,.avi,.mkv,.ts,.m2ts,.mts" onChange={loadVideo} aria-label="Choose the original recording" /></label></div>
+              : <p>Match the original recording to view this scene.</p>}
           </div>
           {active && source && (copy || unplayable !== source) && <AngleReview reference={measurements?.hash === run.receipt.source_sha256 ? measurements.data : null} key={playUrl} player={video} hash={run.receipt.source_sha256}
             events={run.receipt.events.map((e,i) => ({...e, seconds:displayFrames[run.eventFrames[i]].seconds}))} onEvent={i => { setDetectionInput('original'); seek(run.eventFrames[i]); }} />}
@@ -448,9 +452,10 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
             movement={measurements?.hash === run.receipt.source_sha256 ? measurements : null}
             duration={recordingLength?.source === source ? recordingLength?.seconds ?? null : null}
             player={video} sourceKey={playUrl} people={people} patterns={patterns} seconds={(target ?? frame).seconds} onOpen={openMoment}>
-            <PersonMovement key={source?.url} origin={source?.playback} run={run} value={people} fixedCamera={patterns.fixedCamera} onChange={value => {
+            {run.whole ? <p className="hint">Movement of each person is measured on one ordinary analysis at a time. It is not available for a recording analyzed in parts.</p>
+              : <PersonMovement key={source?.url} origin={source?.playback} run={run} value={people} fixedCamera={patterns.fixedCamera} onChange={value => {
               setPersonMovement({run, value}); if (value) setPatternState({...patterns, run, fixedCamera:value.fixedCamera});
-            }} />
+            }} />}
             {run.tracking && <PatternSettings key={run.trace.run_id} value={patterns} areas={analysisAreas} onChange={setPatterns} onDraft={setDraftArea} />}
           </ContextTimeline>
           {onZoneStill && source && <button className="text-button recognition-zone-still" disabled={!boxesVisible} onClick={() => {

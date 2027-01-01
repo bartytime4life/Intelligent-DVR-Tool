@@ -39,7 +39,8 @@ export default function RecognitionReport({ run, threshold, reviews, source, onS
       <button className="button" onClick={()=>save(JSON.stringify(r,null,2),'application/json',`${prefix}-report.json`)}>Download report JSON</button>
       <button className="button" onClick={()=>save(reportCSV(r),'text/csv',`${prefix}-observations.csv`)}>Download observations CSV</button>
       {r.enhancement_comparison && <button className="button" onClick={()=>save(comparisonCSV(r),'text/csv',`${prefix}-sharpening.csv`)}>Download sharpening CSV</button>}
-      <button className="button" onClick={()=>save(JSON.stringify({schema:'intelligent-dvr.recognition-review.v1',receipt:run.receipt,trace:run.trace}),'application/json',`${prefix}-recognition.json`)}>Save recognition results</button>
+      {/* A joined run is not one review file. Its parts stay with the local service and reopen from there. */}
+      {!run.whole && <button className="button" onClick={()=>save(JSON.stringify({schema:'intelligent-dvr.recognition-review.v1',receipt:run.receipt,trace:run.trace}),'application/json',`${prefix}-recognition.json`)}>Save recognition results</button>}
       {source && <a className="button" href={source.url} download={source.name}>Save analyzed recording</a>}
     </div><p className="hint">Reports contain source hashes and review notes, without video. The printable report opens offline and can be printed to PDF. Save recognition results plus the exact recording to reopen overlays later.</p>
   </section>;

@@ -67,6 +67,10 @@ export function validateRule(r) {
 }
 const decisionClocks = ['source-pts-v1', 'nominal-unverified-v1'];
 const frameNumber = n => Number.isSafeInteger(n) && n >= 0 && n < 100000;
+// One job reads under 100,000 pictures. A recording analyzed in parts numbers its pictures from the start of the
+// whole file, up to the bound its manifest allows, and its observations must survive a reload of the queue.
+export const MAX_QUEUE_FRAME = 1e7;
+const queueFrame = n => Number.isSafeInteger(n) && n >= 0 && n <= MAX_QUEUE_FRAME;
 const digest = s => typeof s === 'string' && /^[a-f0-9]{64}$/.test(s);
 const frameLabel = (clock, index, seconds) =>
   `${clock === 'source-pts-v1' ? 'Clip' : 'Estimated'} +${seconds.toFixed(6)}s · frame ${index}`;
@@ -78,11 +82,11 @@ function validReviewTiming(e) {
       (!digest(e.replayReviewSha) || e.decisionClock !== 'source-pts-v1')) return false;
   if (e.decisionClock !== undefined || e.frameIndex !== undefined) {
     if (e.mode !== 'offline-model' || !decisionClocks.includes(e.decisionClock) ||
-        !frameNumber(e.frameIndex) || !Number.isFinite(e.seconds) ||
+        !queueFrame(e.frameIndex) || !Number.isFinite(e.seconds) ||
         e.time !== frameLabel(e.decisionClock, e.frameIndex, e.seconds)) return false;
   }
   if (e.presentationFrame === undefined && e.presentationSeconds === undefined) return true;
-  return e.mode === 'offline-model' && frameNumber(e.presentationFrame) &&
+  return e.mode === 'offline-model' && queueFrame(e.presentationFrame) &&
     Number.isFinite(e.seconds) && Number.isFinite(e.presentationSeconds) && e.presentationSeconds >= 0 &&
     (e.presentationFrame === 0) === (e.presentationSeconds === 0) &&
     (e.decisionClock === undefined || (e.decisionClock === 'source-pts-v1' &&
