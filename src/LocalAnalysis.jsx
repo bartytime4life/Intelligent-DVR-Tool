@@ -179,7 +179,8 @@ export default function LocalAnalysis({ onResult, onBusy, clip, onClip, recorder
         return;
       }
       // The job id lets Recognition ask this service for enrolled-people suggestions on these frames.
-      if (resultHandler.current({ ...value, local: { job: job.id, token: token.current, people: catalog?.people || null } }, intent) === false) return;
+      if (resultHandler.current({ ...value, local: { job: job.id, token: token.current, people: catalog?.people || null },
+        playback: { path: `analysis/jobs/${job.id}`, token: token.current } }, intent) === false) return;
       setMessage('Analysis opened. Recording fingerprint matched; review the sampled detections below.');
     }).catch(err => {
       if (transfers.current.isCurrent(operation) && ticket === version.current) setError(`${err.message} Your previous review has been preserved. Use Open results again to retry.`);
@@ -213,7 +214,7 @@ export default function LocalAnalysis({ onResult, onBusy, clip, onClip, recorder
     </div>}
     {catalog && <>
       <div className="recording-import">
-        {catalog.recording_import?.enabled ? <><label className="button">Import recording from this computer<input type="file" accept="video/*,.avi,.mkv" disabled={busy || !connected} aria-label="Import local recording" onChange={e => { const file=e.target.files?.[0]; e.target.value=''; void addRecording(file); }} /></label>
+        {catalog.recording_import?.enabled ? <><label className="button">Import recording from this computer<input type="file" accept="video/*,.avi,.mkv,.ts,.m2ts,.mts" disabled={busy || !connected} aria-label="Import local recording" onChange={e => { const file=e.target.files?.[0]; e.target.value=''; void addRecording(file); }} /></label>
           <p>Copies your selected file to this local app’s recording folder. Up to 64 MiB per file; 20 imports / 512 MiB total. Originals stay unchanged. Saved imports remain until you move or delete them locally.</p></> :
           <p>Recording import is disabled. The local launcher’s <code>--allow-recording-import</code> option enables explicit same-computer file copies. You can still use the configured folder below.</p>}
       </div>
@@ -226,7 +227,9 @@ export default function LocalAnalysis({ onResult, onBusy, clip, onClip, recorder
         <label><input type="checkbox" checked={compareEnhancement} disabled={busy || !connected} onChange={e => setCompareEnhancement(e.target.checked)} /> Compare mild sharpening (experimental)</label>
         <p>Runs the same detector on original and sharpened samples. Extra processing shares the five-minute job limit. Original footage stays unchanged; rule observations use original detections. Detection accuracy is unqualified.</p>
       </div>}
-      {!catalog.recordings.length && <p>No supported recordings found. Add an MP4/MOV, WebM/MKV or AVI file up to 512 MiB to the configured folder, then refresh choices.</p>}
+      {!catalog.recordings.length && <p>No supported recordings found. Add an MP4/MOV, WebM/MKV, AVI or .ts file up to 512 MiB to the configured folder, then refresh choices.</p>}
+      {catalog.unsupported?.length > 0 && <details className="local-analysis-unsupported"><summary>{catalog.unsupported.length} file{catalog.unsupported.length === 1 ? '' : 's'} in this folder can’t be analyzed yet</summary>
+        <ul>{catalog.unsupported.map(file => <li key={file.name}><strong>{file.name}</strong> {file.message}</li>)}</ul></details>}
       {catalog.rules.find(r => r.id === rules)?.summary.map((line, i) => <p className="local-analysis-rule" key={i}>{line}</p>)}
       {!catalog.rules.length ? <p className="recognition-error">No rule sets are configured. Add a rules file to the local application’s configuration, then refresh choices.</p>
         : !compatible && <p className="recognition-error">Choose rules whose labels are available in this model.</p>}

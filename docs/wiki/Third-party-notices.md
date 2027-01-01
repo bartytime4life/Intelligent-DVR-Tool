@@ -19,6 +19,7 @@
   The assignment adapter reuses the application's Hungarian solver.
 - Optional PyAV recording validator: https://github.com/PyAV-Org/PyAV — see its
   BSD-3-Clause license and the FFmpeg/library notices supplied in each installed wheel.
+  Its bundled libvpx (BSD-3-Clause) encodes the optional viewing copies.
   The PC runtime pins 19.0.2; no native runtime binaries are vendored in this repository.
 - Optional ONNX (synthetic integration tests only): https://onnx.ai/ — Apache-2.0.
 

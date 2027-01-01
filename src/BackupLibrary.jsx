@@ -125,7 +125,7 @@ export default function BackupLibrary({onResult, onBusy, onStatus, blocked = fal
     try {
       const result = await openLibraryItem(item, token.current, operation.signal);
       if (!transfers.current.isCurrent(operation)) return;
-      if (!reviewOpening.isCurrent(intent) || onResult(result, intent) === false) {
+      if (!reviewOpening.isCurrent(intent) || onResult({...result, playback:{path:`library/items/${item.id}`, token:token.current}}, intent) === false) {
         setMessage('A newer review was requested. Your newer review stays open. Choose Review backup again when ready.');
         return;
       }

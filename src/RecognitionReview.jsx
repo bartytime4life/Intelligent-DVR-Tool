@@ -1,6 +1,6 @@
 import { seekPresentedFrame } from './presented-frame.mjs';
 import AngleReview from './AngleReview.jsx';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { parseRecognition, frameSummary, canShowBoxes, matchRecording, trackRows, boxLabel, MAX_REVIEW_BYTES, mergeRecognitionEvents } from './recognition.mjs';
 import './recognition.css';
 import KinescopePanel from './KinescopePanel.jsx';
@@ -10,6 +10,7 @@ import BackupLibrary from './BackupLibrary.jsx';
 import AcceptanceReceipts from './AcceptanceReceipts.jsx';
 import RecognitionReport from './RecognitionReport.jsx';
 import ContextTimeline from './ContextTimeline.jsx';
+import PlaybackCopy, { CopyNotice } from './PlaybackCopy.jsx';
 import { coverageLabel } from './media-coverage.mjs';
 import { saveObservationStills } from './local-images.mjs';
 import { analysisRequest } from './local-analysis.mjs';
@@ -31,6 +32,11 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
   const [recordingLength, setRecordingLength] = useState(null);
   const [run, setRun] = useState(null), [index, setIndex] = useState(0);
   const [source, setSource] = useState(null), [media, setMedia] = useState({});
+  // The original stays the matched source. A copy is only what the player shows when it cannot play the original.
+  const [unplayable, setUnplayable] = useState(null), [madeCopy, setMadeCopy] = useState(null);
+  const copy = source && madeCopy?.source === source ? madeCopy : null, playUrl = copy?.url ?? source?.url;
+  const copySha = copy?.record.copy_sha256 ?? null;
+  const measured = useCallback(value => setMeasurements(value && copySha ? {...value, copySha} : value), [copySha]);
   const [threshold, setThreshold] = useState(0.5), [status, setStatus] = useState(''), [error, setError] = useState('');
   const [analysisBusy, setAnalysisBusy] = useState(false);
   const [recorderBusy, setRecorderBusy] = useState(false);
@@ -76,6 +82,8 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
     return () => {lifetime.current.abort(); transfer.current.cancel(); reviewOpening.current.invalidate(); generation.current++; sourceGeneration.current++;};
   }, []);
   useEffect(() => () => { if (source) URL.revokeObjectURL(source.url); }, [source]);
+  useEffect(() => () => { if (madeCopy) URL.revokeObjectURL(madeCopy.url); }, [madeCopy]);
+  useEffect(() => { setMadeCopy(previous => previous && previous.source !== source ? null : previous); }, [source]);
   useEffect(() => {
     if (!active) {
       reviewOpening.current.invalidate(); transfer.current.cancel(); video.current?.pause(); setMedia({});
@@ -133,11 +141,11 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
       if (ticket === generation.current && sourceTicket === sourceGeneration.current && reviewOpening.current.isCurrent(intent)) { setError(err.message); setStatus(''); }
     }
   }
-  function openLocalResult({ bundle, file, name, local: origin = null }, intent) {
+  function openLocalResult({ bundle, file, name, local: origin = null, playback = null }, intent) {
     if (!reviewOpening.current.isCurrent(intent)) return false;
     transfer.current.cancel();
     generation.current++; sourceGeneration.current++;
-    setRun(bundle); setDetectionInput('original'); setIndex(0); setSource({ url: URL.createObjectURL(file), name });
+    setRun(bundle); setDetectionInput('original'); setIndex(0); setSource({ url: URL.createObjectURL(file), name, playback });
     setMedia({}); setError(''); setLocal(origin?.people?.enabled ? origin : null); setMatches(null);
     setStatus('Recording fingerprint matched. Analysis is ready for human review.');
     return true;
@@ -226,7 +234,7 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
     try {
       if (onValidateImport?.(sent.events) === false) {setStatus('Nothing was sent. Check the Events queue warning, then try again.'); return;}
       mergeRecognitionEvents(reviews, sent.events);
-      if (from) await saveObservationStills(from.url, sent, {signal:operation.signal});
+      if (from) await saveObservationStills(copy?.url ?? from.url, sent, {signal:operation.signal});
       if (!transfer.current.isCurrent(operation) || ticket !== generation.current || sourceTicket !== sourceGeneration.current) return;
       // Navigation can render before its cancellation effect runs.
       if (!activeRef.current) {transfer.current.cancel(); return;}
@@ -245,6 +253,12 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
     setMedia(previous => ({...previous, ...state,
       presentation:moved ? null : previous.presentation}));
   }
+  function cannotPlay() {
+    confirmation.current?.abort(); setMedia({}); setUnplayable(source);
+    if (copy) { setMadeCopy(null); setError('The playable copy could not be opened. Try making it again.'); }
+  }
+  // A file with sound and an unknown picture format loads without an error and shows nothing.
+  function checkPicture(event) { if (event.currentTarget.videoWidth === 0) cannotPlay(); }
   function seek(i) {
     confirmation.current?.abort();
     setIndex(i); setMedia({}); setRetry(n => n + 1);
@@ -294,7 +308,7 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
     } else if (el.readyState >= 1) select();
     else el.addEventListener('loadedmetadata', select, {once:true});
     return () => { controller.abort(); el.removeEventListener('loadedmetadata', select); };
-  }, [active, source, frame, target, retry]);
+  }, [active, source, playUrl, frame, target, retry]);
   return <section className="content-page recognition-page" aria-label="Recording recognition review">
     <p className="eyebrow">LOCAL RECORDING · MODEL OBSERVATIONS</p>
     <h1>Recognition</h1>
@@ -325,7 +339,7 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
     {evidence && <div className="recognition-evidence-request"><div><strong>Review the source observation</strong><p>{evidence.camera ? `${evidence.camera} · ` : ''}{evidence.time}. {evidencePhase === 'results' ? 'Open its results file, then match its original recording. Any other loaded review stays available below.' : evidencePhase === 'recording' ? 'The matching results are loaded. Choose the original recording to verify and view this observation.' : boxesVisible && index === run.eventFrames[requestedEvent] ? 'The original recording is matched. The requested sampled frame is ready below.' : 'Recording matched. Check the frame status below before using this observation.'}</p><details><summary>Recording and model fingerprints</summary><p>Recording: <code>{evidence.sha}</code></p><p>Model: <code>{evidence.model}</code></p></details></div><button className="text-button" onClick={clearSourceRequest}>Close source request</button></div>}
     <div className="recognition-loaders">
       <label className="button">1. Open recognition results<input type="file" accept=".json,application/json" onChange={loadRun} disabled={analysisBusy || libraryBusy} aria-label="Open recognition results" /></label>
-      <label className={`button ${!run ? 'disabled' : ''}`}>2. Match original recording<input ref={recordingInput} type="file" accept="video/*,.avi,.mkv" disabled={!run || analysisBusy || libraryBusy} onChange={loadVideo} aria-label="Match original recording" /></label>
+      <label className={`button ${!run ? 'disabled' : ''}`}>2. Match original recording<input ref={recordingInput} type="file" accept="video/*,.avi,.mkv,.ts,.m2ts,.mts" disabled={!run || analysisBusy || libraryBusy} onChange={loadVideo} aria-label="Match original recording" /></label>
     </div>
     </div>
     {(run || task === 'import') && <ol className="recognition-progress" aria-label="Recording review progress">
@@ -378,11 +392,13 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
         <div>
           <div className="ar-wall">
           <div className="recognition-stage" style={{ aspectRatio: `${frame.width}/${frame.height}` }}>
-            {source ? <>
-              <video key={source.url} ref={video} src={source.url} controls preload="metadata" playsInline
+            {source && unplayable === source && !copy ? <PlaybackCopy key={source.url} origin={source.playback} frames={run.receipt.frames_read}
+              expected={{parent:run.receipt.source_sha256, width:frame.width, height:frame.height}}
+              onReady={({record, file}) => { setError(''); setMedia({}); setMadeCopy({source, record, file, url:URL.createObjectURL(file)}); }} /> : source ? <>
+              <video key={playUrl} ref={video} src={playUrl} controls onLoadedMetadata={checkPicture} preload="metadata" playsInline
                 onLoadedData={readMedia} onSeeked={readMedia} onSeeking={readMedia}
                 onTimeUpdate={readMedia} onPlay={readMedia} onPause={readMedia} onEnded={readMedia}
-                onError={() => { confirmation.current?.abort(); setMedia({}); setError('The browser cannot play this recording. Use a browser-compatible source and analyze it again; converted files have a different fingerprint.'); }} />
+                onError={cannotPlay} />
               {boxesVisible && <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" className="recognition-boxes" aria-label="Detections on verified sampled frame">
                 {displayed.map((d, i) => <rect key={i} x={d.box[0]*1000} y={d.box[1]*1000} width={d.box[2]*1000} height={d.box[3]*1000}><title>{d.label} · score {d.score.toFixed(2)}</title></rect>)}
               </svg>}
@@ -393,13 +409,15 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
               })}</div>}
             </> : <p>Match the original recording to view this scene.</p>}
           </div>
-          {active && source && <AngleReview reference={measurements?.hash === run.receipt.source_sha256 ? measurements.data : null} key={source.url} player={video} hash={run.receipt.source_sha256}
+          {active && source && (copy || unplayable !== source) && <AngleReview reference={measurements?.hash === run.receipt.source_sha256 ? measurements.data : null} key={playUrl} player={video} hash={run.receipt.source_sha256}
             events={run.receipt.events.map((e,i) => ({...e, seconds:displayFrames[run.eventFrames[i]].seconds}))} onEvent={i => { setDetectionInput('original'); seek(run.eventFrames[i]); }} />}
           </div>
           <p className="recognition-caption">{run.enhancement && `Original footage · ${detectionInput === 'sharpened' ? 'sharpened-input' : 'original-input'} detections. `}{!source ? 'No recording attached. Results alone are unverified metadata.' :
+            unplayable === source && !copy ? 'No picture to check yet. The samples and results below are still available.' :
             !target ? 'Frame timing unavailable. Positions are approximate. Reanalyze this recording before using boxes or stills.' :
             boxesVisible ? 'Displayed frame confirmed against the sample time.' :
-            media.checking ? 'Checking the displayed frame…' : (media.failure || 'Boxes hidden during playback or manual seeking.')} {source && target && !boxesVisible && !media.checking && <button type="button" className="text-button" onClick={() => seek(index)}>Retry selected frame</button>}</p>
+            media.checking ? 'Checking the displayed frame…' : (media.failure || 'Boxes hidden during playback or manual seeking.')} {source && (copy || unplayable !== source) && target && !boxesVisible && !media.checking && <button type="button" className="text-button" onClick={() => seek(index)}>Retry selected frame</button>}</p>
+          {copy && <CopyNotice copy={copy} name={source.name} />}
           <div className="recognition-timeline">
             <button className="button" disabled={index === 0} onClick={() => seek(index-1)}>Previous sample</button>
             <label>Sample {index+1} of {run.trace.frames.length}<input aria-label="Analyzed sample" type="range" min="0" max={run.trace.frames.length-1} value={index} onChange={e => seek(Number(e.target.value))} /></label>
@@ -408,13 +426,13 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
           <ContextTimeline key={run.receipt.source_sha256 + run.receipt.rules_sha256} run={run} reviews={reviews} matched={Boolean(source)}
             movement={measurements?.hash === run.receipt.source_sha256 ? measurements : null}
             duration={recordingLength?.source === source ? recordingLength?.seconds ?? null : null}
-            player={video} sourceKey={source?.url} seconds={(target ?? frame).seconds} onOpen={openMoment} />
+            player={video} sourceKey={playUrl} seconds={(target ?? frame).seconds} onOpen={openMoment} />
           {onZoneStill && source && <button className="text-button recognition-zone-still" disabled={!boxesVisible} onClick={() => {
             const picture = video.current;
             if (picture?.paused && !picture.seeking && picture.currentTime === media.presentation?.position) onZoneStill(picture, `${run.receipt.camera} · +${target.seconds.toFixed(6)}s`);
           }}>Use this frame for zones</button>}
         </div>
-        {active && source && <KinescopePanel onMeasurements={setMeasurements} key={source.url} player={video} hash={run.receipt.source_sha256}
+        {active && source && (copy || unplayable !== source) && <KinescopePanel onMeasurements={measured} key={playUrl} player={video} hash={run.receipt.source_sha256}
           duration={media.duration} frames={displayFrames} index={index}
           scene={{counts:summary.counts,threshold,sharpened:detectionInput==='sharpened' && Boolean(frame.comparison)}}
           partial={run.receipt.state === 'partial'} onSeek={seek} />}

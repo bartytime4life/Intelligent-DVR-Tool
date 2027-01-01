@@ -23,8 +23,8 @@ delayed frames, including B-frames.
 
 The original file is not rewritten. Source/model/labels/rules hashes are checked
 before and after analysis, including receipt-only and trace-only calls. Native
-validation reads a binary local file with an explicit AVI, Matroska/WebM or
-MOV/MP4 demuxer, file-only protocol access and disabled external MOV references.
+validation reads a binary local file with an explicit AVI, Matroska/WebM,
+MOV/MP4 or MPEG transport-stream demuxer, file-only protocol access and disabled external MOV references.
 Exactly one video track is required; audio is ignored. Container duration is not
 used as a video-duration anchor when another track might run longer. Resolution
 and source-byte bounds remain 4K pixels and 512 MiB.
@@ -33,6 +33,11 @@ Container-only duration is also ignored when the first presentation timestamp
 is nonzero or its basis is unknown. A valid WebM can report the timeline extent
 rather than the video span; guessing a normalization would misclassify it. If
 no frame-count anchor remains, that case is explicitly unverified/partial.
+
+Transport streams declare neither a frame count nor a duration, so they always stay
+explicitly unverified/partial. Reordered MP4 pictures of uneven length may end up to
+one picture away from the declared duration when the frame count and summed picture
+lengths both match. See [recording formats](recording-formats.md).
 
 This is an inventory/decoder agreement check, **not proof that every byte is
 intact, metadata is truthful, or all original camera footage was captured**.

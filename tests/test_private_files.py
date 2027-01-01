@@ -39,7 +39,7 @@ class PrivateFileTests(unittest.TestCase):
             'custom/trained/trained-000000000000.rules.json', 'local-analysis/catalog.json',
             'custom/job-' + '0' * 32 + '/review.json', 'custom/diagnostics/service.log.1',
             'outcomes.sqlite3-wal', 'custom/library.sqlite3', 'inbox/model.onnx',
-            'saved/clip.webm', 'clip.MKV', 'clip.Mp4', 'clip.avi', 'clip.dav',
+            'saved/clip.webm', 'clip.MKV', 'clip.Mp4', 'clip.avi', 'clip.dav', 'clip.M2TS', 'clip.mts',
             'dvr-facilities-backup.json', 'dvr-events.csv', 'dvr-site-installer-sheet.html',
             'dvr-000000000000-report.html', 'facility-frame-A.png', 'facility-planar-calibration.json',
             'training-calibration-000000000000.json', 'host-snapshot.json',

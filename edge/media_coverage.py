@@ -20,6 +20,15 @@ class CoverageError(ValueError):
         super().__init__(MESSAGES[code])
 
 
+HEADER_BYTES = 1024  # Enough for five transport-stream packets, with or without 4-byte arrival times.
+
+
+def transport_stream(header):
+    """MPEG transport streams have no magic number, only a 0x47 byte every 188 (or 192) bytes."""
+    return any(len(header) > first + 4 * size and all(header[first + n * size] == 0x47 for n in range(5))
+               for first, size in ((0, 188), (4, 192)))
+
+
 def container_format(header):
     if header[:4] == b'RIFF' and header[8:12] == b'AVI ':
         return 'avi'
@@ -27,7 +36,23 @@ def container_format(header):
         return 'matroska'
     if header[4:8] == b'ftyp':
         return 'mov'
+    if transport_stream(header):
+        return 'mpegts'
     raise CoverageError('MEDIA_UNSUPPORTED')
+
+
+def open_strict(av, data, fmt=None):
+    """Open one already-open local file; refuse other protocols, references and damaged packets."""
+    fmt = fmt or container_format(data.read(HEADER_BYTES)); data.seek(0)
+    return av.open(data, format=fmt, options={'protocol_whitelist': 'file',
+        'enable_drefs': '0', 'use_absolute_path': '0',
+        'err_detect': 'crccheck+bitstream+buffer+explode'})
+
+
+def display_size(frame):
+    """Size after the rotation stored in the file, which players and the analyzer both apply."""
+    size = (frame.width, frame.height)
+    return size[::-1] if round(getattr(frame, 'rotation', 0) / 90) % 2 else size
 
 
 def unchecked(source_hash, frames, termination):
@@ -66,11 +91,9 @@ def verify(source, source_hash, observed_frames, progress=None, *, sampled_pts=N
     except ImportError:
         raise CoverageError('MEDIA_DEPENDENCY') from None
     with source.open('rb') as data:
-        fmt = container_format(data.read(16)); data.seek(0)
+        fmt = container_format(data.read(HEADER_BYTES))
         try:
-            with av.open(data, format=fmt, options={'protocol_whitelist': 'file',
-                    'enable_drefs': '0', 'use_absolute_path': '0',
-                    'err_detect': 'crccheck+bitstream+buffer+explode'}) as container:
+            with open_strict(av, data, fmt) as container:
                 if len(container.streams.video) != 1 or len(container.streams) > 16:
                     raise CoverageError('MEDIA_UNSUPPORTED')
                 video = container.streams.video[0]
@@ -83,7 +106,10 @@ def verify(source, source_hash, observed_frames, progress=None, *, sampled_pts=N
                 declared_frames = video.frames if video.frames > 0 else None
                 duration = None
                 container_duration = False
-                if video.duration is not None and video.time_base is not None:
+                streamed = fmt == 'mpegts'
+                if streamed:
+                    pass  # No inventory: FFmpeg only estimates this length from the last timestamps.
+                elif video.duration is not None and video.time_base is not None:
                     duration = float(video.duration * video.time_base)
                 elif len(container.streams) == 1 and container.duration is not None:
                     # Container duration can include longer audio; never use it for mixed tracks.
@@ -91,7 +117,8 @@ def verify(source, source_hash, observed_frames, progress=None, *, sampled_pts=N
                     container_duration = True
                 if duration is not None and (not math.isfinite(duration) or duration <= 0):
                     duration = None
-                first = last_end = None
+                first = last_end = shown = None
+                packet_ticks = longest_packet = 0
                 count = 0
                 timing_valid = True
                 previous = None
@@ -99,11 +126,18 @@ def verify(source, source_hash, observed_frames, progress=None, *, sampled_pts=N
                 for packet in container.demux(video):
                     if packet.is_corrupt:
                         raise CoverageError('MEDIA_CORRUPT')
+                    if packet.size and packet.duration:
+                        packet_ticks += packet.duration
+                        longest_packet = max(longest_packet, packet.duration)
                     for frame in packet.decode():
                         count += 1
                         if count > observed_frames:
                             raise CoverageError('MEDIA_INCOMPLETE')
                         if frame.is_corrupt or (frame.width, frame.height) != size:
+                            raise CoverageError('MEDIA_CORRUPT')
+                        if shown is None:
+                            shown = display_size(frame)
+                        elif shown != display_size(frame):
                             raise CoverageError('MEDIA_CORRUPT')
                         if (type(frame.pts) is not int or abs(frame.pts) > MAX_SAFE_INTEGER or
                                 frame.time_base is None or frame.time_base <= 0 or
@@ -132,11 +166,21 @@ def verify(source, source_hash, observed_frames, progress=None, *, sampled_pts=N
                 # normalization for nonzero/unknown origins (e.g. valid WebM).
                 if container_duration and (not timing_valid or first is None or abs(first) > tick / 2 + .000001):
                     duration = None
+                # Transport streams give start times only. The last picture is taken to last
+                # as long as the one before it; completeness stays unverified either way.
+                if streamed and timing_valid and last_end is None and len(ticks) > 1:
+                    last_end = 2 * ticks[-1] - ticks[-2]
                 # Subtract ticks before conversion to avoid cancellation at large origins.
                 decoded_duration = (float((last_end - ticks[0]) * time_base)
                                     if timing_valid and ticks and last_end is not None else None)
                 duration_checked = duration is not None and decoded_duration is not None
                 tolerance = tick / 2 + .000001 if duration_checked else None
+                # MP4 stores lengths in decoding order. With reordered pictures of uneven length
+                # the last one shown can carry another picture's length, so the two ends may
+                # differ by up to one picture although every frame and the total are accounted for.
+                if (duration_checked and abs(duration - decoded_duration) > tolerance and declared_frames == count and not container_duration and video.time_base == time_base
+                        and packet_ticks == video.duration and ticks[0] == (video.start_time or 0)):
+                    tolerance = max(tolerance, float(longest_packet * time_base) + .000001)
                 if duration_checked and abs(duration - decoded_duration) > tolerance:
                     raise CoverageError('MEDIA_INVENTORY_MISMATCH')
                 anchors = (['frames'] if declared_frames is not None else []) + (['duration'] if duration_checked else [])
@@ -161,7 +205,7 @@ def verify(source, source_hash, observed_frames, progress=None, *, sampled_pts=N
                 sampled_pts.update({i: times[i] for i in sampled_pts})
             if timeline is not None:
                 timeline.update(source_time_base=[time_base.numerator, time_base.denominator],
-                                source_start_pts=ticks[0], width=size[0], height=size[1],
+                                source_start_pts=ticks[0], width=shown[0], height=shown[1],
                                 frames=[dict(source_pts=pts, source_seconds=times[i],
                                              source_end_seconds=times[i+1]) for i, pts in enumerate(ticks)])
     return result

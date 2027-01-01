@@ -15,6 +15,7 @@
 | Pose field | `kinescope.pose.v1`; [kinescope-motion.mjs](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/src/kinescope-motion.mjs) | Twelve ordered image-space joints per sample |
 | Motion summary | `kinescope.motion-report.v1`; [motion-summary.mjs](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/src/motion-summary.mjs) | Selected-range measurements with HOLD status |
 | Context timeline | `intelligent-dvr.context-timeline.v1`; [context-timeline.mjs](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/src/context-timeline.mjs) | Joined, unsigned summary of one recording; export only ([guide](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Context-timeline)) |
+| Playable copy | `intelligent-dvr.playback-copy.v1`; [playback_copy.py](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/edge/playback_copy.py) | Ties a viewing copy to its original; never analysis input ([guide](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Recording-formats)) |
 | Facility model | [facility.mjs](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/src/facility.mjs), [portable plan guide](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Saved-facilities) | Validated planning geometry; preserve v2 features |
 
 These are not interchangeable files. A Training Lab receipt is also a distinct
