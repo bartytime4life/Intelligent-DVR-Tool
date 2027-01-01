@@ -64,16 +64,16 @@ const atLeast = (elapsed, limit) => elapsed >= limit - 1e-6;
 /**
  * Stays on the true side of a yes/no observation.
  * seen: [{i, t, on}] in time order, only where it could be observed.
- * times: every analyzed sample time. A break is longer than `gap`.
+ * times: every analyzed sample time. A break is longer than `gap`, or holds time known to be unmeasured (`joined` says which).
  */
-export function stays(seen, times, {gap, settle}) {
+export function stays(seen, times, {gap, settle, joined = (a, b) => atLeast(gap, b - a)}) {
   const out = []; let side = null, next = null, since = 0, open = null;
   const close = (to, ended) => { if (open) { out.push({...open, last:to, ended}); open = null; } };
   for (let k = 0; k < seen.length; k++) {
     const s = seen[k], before = seen[k - 1];
-    if (before && !atLeast(gap, s.t - before.t)) {
+    if (before && !joined(before.t, s.t)) {
       // Nothing is known about the break, so neither an entry nor an exit is claimed.
-      if (open) close(lastOn(seen, k - 1), sampled(times, before.i, s.i, gap) ? 'lost' : 'not-checked');
+      if (open) close(lastOn(seen, k - 1), sampled(times, before.i, s.i, joined) ? 'lost' : 'not-checked');
       side = next = null;
     }
     if (s.on !== next) { next = s.on; since = k; }
@@ -86,7 +86,7 @@ export function stays(seen, times, {gap, settle}) {
   if (open) {
     const end = seen.at(-1);
     close(lastOn(seen, seen.length - 1), end.i === times.length - 1 ? 'end' :
-      sampled(times, end.i, Math.min(times.length - 1, end.i + 1), gap) ? 'lost' : 'not-checked');
+      sampled(times, end.i, Math.min(times.length - 1, end.i + 1), joined) ? 'lost' : 'not-checked');
   }
   return out.map(({first, last, began, ended}) => ({start:seen[first], end:seen[last], began, ended,
     // Samples inside this stay that did not show the track, or showed it briefly on the other side.
@@ -94,8 +94,8 @@ export function stays(seen, times, {gap, settle}) {
 }
 function lastOn(seen, k) { while (k > 0 && !seen[k].on) k--; return k; }
 // True when pictures were checked throughout, so an absence means the box was lost.
-function sampled(times, a, b, gap) {
-  for (let i = a + 1; i <= b; i++) if (!atLeast(gap, times[i] - times[i - 1])) return false;
+function sampled(times, a, b, joined) {
+  for (let i = a + 1; i <= b; i++) if (!joined(times[i - 1], times[i])) return false;
   return true;
 }
 
@@ -127,13 +127,16 @@ const way = {h:{1:['travel-right', 'toward screen right'], '-1':['travel-left', 
   v:{1:['travel-down', 'toward the bottom of the picture'], '-1':['travel-up', 'toward the top of the picture']}};
 
 /**
- * frames: analyzed samples. seconds: their times. options: {settings, areas, fixedCamera}.
+ * frames: analyzed samples. seconds: their times. options: {settings, areas, fixedCamera, cuts}.
+ * cuts: [[start, end]] of time known to be unmeasured even where samples are close together, such as a dropped live frame.
+ * Nothing is joined across a cut: no stay, no crossing and no movement.
  * Returns entries for the context timeline, each naming the entries it was worked out from.
  */
-export function findPatterns(frames, seconds, {settings = defaultSettings, areas = [], fixedCamera = false} = {}) {
+export function findPatterns(frames, seconds, {settings = defaultSettings, areas = [], fixedCamera = false, trackName = String, cuts = []} = {}) {
   checkSettings(settings);
   for (const area of areas) { const problem = checkArea(area); if (problem) throw Error(problem); }
   const gap = settings.max_gap_seconds, settle = settings.settle_seconds, entries = [];
+  const joined = (a, b) => atLeast(gap, b - a) && !cuts.some(([from, to]) => from < b - 1e-9 && to > a + 1e-9);
   const tracks = new Map(), pairs = new Map(), crowded = [];
   frames.forEach((frame, i) => {
     const people = [];
@@ -156,11 +159,11 @@ export function findPatterns(frames, seconds, {settings = defaultSettings, areas
   const put = (entry, a, b = a) => { entries.push({...entry, start:a.t, end:b.t, sample:a.i}); return entry.id; };
 
   for (const [track, {label, seen}] of tracks) {
-    const who = `${label} #${track}`, basis = [`track-${track}`];
+    const who = `${label} #${trackName(track)}`, basis = [`track-${track}`];
     areas.forEach((area, n) => {
       if (area.labels && !area.labels.includes(label)) return;
       const [x, y, w, h] = area.rect, common = {channel:'areas', track, class:label, area:area.name};
-      const list = stays(seen.map(s => ({i:s.i, t:s.t, on:s.x >= x && s.x <= x + w && s.y >= y && s.y <= y + h})), seconds, {gap, settle});
+      const list = stays(seen.map(s => ({i:s.i, t:s.t, on:s.x >= x && s.x <= x + w && s.y >= y && s.y <= y + h})), seconds, {gap, settle, joined});
       let chain = []; // Visits joined by observed returns.
       const finish = () => {
         if (chain.length > 1) put({...common, id:`return-${track}-${n + 1}-${chain[0].number}`, kind:'return', label:`${who} came back to ${area.name}`,
@@ -185,7 +188,7 @@ export function findPatterns(frames, seconds, {settings = defaultSettings, areas
     if (fixedCamera) {
       // Split at every break, then follow each axis on its own.
       const pieces = [];
-      for (const s of seen) { const piece = pieces.at(-1); if (piece && atLeast(gap, s.t - piece.at(-1).t)) piece.push(s); else pieces.push([s]); }
+      for (const s of seen) { const piece = pieces.at(-1); if (piece && joined(piece.at(-1).t, s.t)) piece.push(s); else pieces.push([s]); }
       let n = 0;
       for (const piece of pieces) for (const [axis, key] of [['h', 'x'], ['v', 'y']])
         for (const leg of legs(piece.map(s => ({...s, v:s[key]})), settings.travel_share)) {
@@ -196,8 +199,8 @@ export function findPatterns(frames, seconds, {settings = defaultSettings, areas
     }
   }
   for (const {tracks:[a, b], seen} of pairs.values())
-    stays(seen, seconds, {gap, settle}).filter(s => atLeast(s.end.t - s.start.t, settings.near_seconds)).forEach((s, k) =>
-      put({id:`near-${a}-${b}-${k + 1}`, channel:'near', kind:'near', label:`person #${a} and person #${b} near each other`, class:'person', tracks:[a, b],
+    stays(seen, seconds, {gap, settle, joined}).filter(s => atLeast(s.end.t - s.start.t, settings.near_seconds)).forEach((s, k) =>
+      put({id:`near-${a}-${b}-${k + 1}`, channel:'near', kind:'near', label:`person #${trackName(a)} and person #${trackName(b)} near each other`, class:'person', tracks:[a, b],
         began:s.began === 'entered' ? 'came-near' : 'first-seen', ended:s.ended === 'left' ? 'moved-apart' : s.ended, samples_missed:s.missed,
         refs:[`track-${a}`, `track-${b}`]}, s.start, s.end));
 
@@ -208,7 +211,7 @@ export function findPatterns(frames, seconds, {settings = defaultSettings, areas
   const ids = new Set(kept.map(e => e.id));
   kept = kept.filter(e => e.refs.every(id => id.startsWith('track-') || ids.has(id)));
   // Time without a picture often enough is not measured for patterns.
-  const breaks = []; for (let i = 1; i < seconds.length; i++) if (!atLeast(gap, seconds[i] - seconds[i - 1])) breaks.push([seconds[i - 1], seconds[i]]);
+  const breaks = []; for (let i = 1; i < seconds.length; i++) if (!joined(seconds[i - 1], seconds[i])) breaks.push([seconds[i - 1], seconds[i]]);
   const busy = crowded.map(i => [seconds[i], seconds[i + 1] ?? seconds[i] + 1e-3]);
   return {entries:kept, omitted:entries.length - kept.length, full, breaks, crowded:busy};
 }

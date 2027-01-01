@@ -50,7 +50,8 @@ labeled footage (see [measure it](#measure-before-relying-on-it)).
    If the local service restarted and the session expired, choose **Check again**
    in Live AI settings first, then explicitly **Start AI**. Rechecking preserves
    the camera preview and unsent observations; it does not start inference.
-7. Press **Stop AI**, disconnect the camera, leave Monitor or hide the page to stop.
+7. The [live timeline](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Live-timeline) below the cameras lists what was seen and every gap.
+8. Press **Stop AI**, disconnect the camera, leave Monitor or hide the page to stop.
 
 If this page cannot obtain a new camera image for 15 seconds, or its capture
 operation does not finish within that wait, AI stops in the page with a message
@@ -304,7 +305,8 @@ precision/recall; tracking metrics are the next evaluation step.
 - Not identification: tracks are not identities and are not linked across cameras.
   [Person enrollment](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Person-enrollment) remains a separate, consent-based
   suggestion feature for recordings.
-- Not recording: live AI keeps no footage. Use clip capture or the
+- Not recording: live AI keeps no footage. The [live timeline](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Live-timeline) keeps boxes
+  and times in this tab's memory until you reload or clear it. Use clip capture or the
   [LAN recorder](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/LAN-recording) for evidence you can re-check.
 - Not qualified: detection and tracking accuracy, latency on other hardware and
   multi-camera capacity (including the 100-camera requirement) are unqualified.

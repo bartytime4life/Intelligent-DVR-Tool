@@ -1,11 +1,13 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {Camera, Plus, Plug, PlugsConnected, X, ArrowClockwise, WarningCircle, Globe} from '@phosphor-icons/react';
-import {feedRequest, localFeedOrigin, loopbackAddress, webcamController, visibleFeedTiles, frameDelayed, WEBCAM_KEY} from './live-feeds.mjs';
+import {feedRequest, localFeedOrigin, loopbackAddress, webcamController, visibleFeedTiles, frameDelayed, pictureAge, pictureShown, pictureGone, WEBCAM_KEY} from './live-feeds.mjs';
 import './live-feeds.css';
 import ClipCapture from './ClipCapture.jsx';
 import {backdropDismiss} from './dialog-dismiss.mjs';
 import {LiveOverlay, LiveTileAI} from './LiveDetection.jsx';
 import {liveDetector, captureJpeg, liveObservationEvent, liveSetupInfo} from './live-ai.mjs';
+import LiveTimelines, {LiveAreas} from './LiveTimelines.jsx';
+import {timelineFor, peekTimeline, LIVE_GAP_SECONDS} from './live-timeline.mjs';
 import {analysisRequest} from './local-analysis.mjs';
 import {pendingLiveReviews, canStartLiveReview, pruneLiveReviews, retainedLiveTiles, LIVE_REVIEW_LIMIT_MESSAGE} from './live-review.mjs';
 
@@ -29,6 +31,8 @@ export default function LiveMonitor({onZoneStill, queue, visibleTiles=4, onCount
   const [aiRules, setAiRules] = useState(() => { try { return localStorage.getItem(AI_RULES_KEY) || ''; } catch { return ''; } });
   const detectors = useRef(new Map()), pictures = useRef(new Map());
   const aiStatesRef = useRef({}), liveSourceIds = useRef([]);
+  const webcamFrames = useRef({count:-1, at:0}), webcamState = useRef('');
+  webcamState.current = webcam.state;
   const sending = useRef(new Set()), [sendingIds, setSendingIds] = useState(new Set());
   if (!controller.current) controller.current = webcamController(navigator.mediaDevices, state => { if (alive.current) setWebcam(state); });
   const local = localFeedOrigin(window.location), loopbackUrl = loopbackAddress(window.location);
@@ -74,10 +78,19 @@ export default function LiveMonitor({onZoneStill, queue, visibleTiles=4, onCount
       if (alive.current && aiRequest.current === request) setAiChecking(false);
     }
   }
-  function stopAi(id, message = '') {
+  // A disconnected network camera returns with a new id, so its timeline follows the configured source.
+  const timelineKey = tile => tile?.source || tile?.id;
+  function pictureIsNew(id) {
+    const now = performance.now();
+    if (id !== 'webcam') { const feed = sessions.current.get(id); return Boolean(feed) && pictureAge(feed, now) <= LIVE_GAP_SECONDS; }
+    const count = video.current?.getVideoPlaybackQuality?.().totalVideoFrames, seen = webcamFrames.current;
+    if (count === undefined || count !== seen.count) webcamFrames.current = {count, at:now};
+    return webcamState.current === 'live' && now - webcamFrames.current.at <= LIVE_GAP_SECONDS * 1000;
+  }
+  function stopAi(id, message = '', reason = '') {
     const detector = detectors.current.get(id);
     if (!detector) return;
-    detector.stop(message); detectors.current.delete(id);
+    detector.stop(message, reason); detectors.current.delete(id);
   }
   function startAi(tile) {
     const previous = detectors.current.get(tile.id);
@@ -87,12 +100,16 @@ export default function LiveMonitor({onZoneStill, queue, visibleTiles=4, onCount
     const sessionToken = aiInfo.token;
     // A failed or stopped detector is replaced; its unsent observations carry over.
     detectors.current.delete(tile.id);
+    const timeline = timelineFor(timelineKey(tile), tile.name);
+    let fresh = true;
     const detector = liveDetector({token:sessionToken, model:aiInfo.live.models[0].id, rules:aiRule.id, camera:tile.name,
       observations:(aiStatesRef.current[tile.id]?.observations || []).filter(o => !o.sent),
       observationsDropped:aiStatesRef.current[tile.id]?.observationsDropped || 0,
-      capture: () => captureJpeg(pictures.current.get(tile.id)),
+      capture: () => { fresh = pictureIsNew(tile.id); return captureJpeg(pictures.current.get(tile.id)); },
       onChange: snapshot => {
-        if (!alive.current || detectors.current.get(tile.id) !== detector) return;
+        if (detectors.current.get(tile.id) !== detector) return;
+        timeline.observe(snapshot, {fresh}); // Also while leaving Monitor, so the stop is recorded.
+        if (!alive.current) return;
         updateAi(tile.id,{...snapshot,cameraName:tile.name});
         if (snapshot.state === 'failed' && snapshot.errorCode === 'SESSION') {
           // Another tile may report an old session after a successful recheck.
@@ -130,7 +147,7 @@ export default function LiveMonitor({onZoneStill, queue, visibleTiles=4, onCount
     }
   }
   async function disconnect(id) {
-    stopAi(id);
+    stopAi(id, '', 'disconnected');
     const s = sessions.current.get(id);
     if (!s) return;
     s.abort?.abort(); if (s.image) URL.revokeObjectURL(s.image);
@@ -138,8 +155,8 @@ export default function LiveMonitor({onZoneStill, queue, visibleTiles=4, onCount
     try { await feedRequest(`/${id}/disconnect`, {token:s.token, body:{}, signal:AbortSignal.timeout(4000)}); }
     catch { if (alive.current) setError('Disconnect could not be confirmed. This preview will stop after its 15-second lease expires.'); }
   }
-  function stopAll(message = 'Disconnected') {
-    for (const id of [...detectors.current.keys()]) stopAi(id, 'AI stopped with the preview.');
+  function stopAll(message = 'Disconnected', reason = 'disconnected') {
+    for (const id of [...detectors.current.keys()]) stopAi(id, 'AI stopped with the preview.', reason);
     generation.current++; controller.current.stop(message);
     for (const id of [...sessions.current.keys()]) void disconnect(id);
     busy.current = false; if (alive.current) setWorking(false);
@@ -164,11 +181,11 @@ export default function LiveMonitor({onZoneStill, queue, visibleTiles=4, onCount
   useEffect(() => {
     for (const id of [...detectors.current.keys()]) {
       const tile = id === 'webcam' ? (webcam.state === 'live' || webcam.state === 'interrupted' ? {id} : null) : feeds.find(f => f.id === id && f.state === 'live');
-      if (!tile) stopAi(id, 'AI stopped because the source stopped.');
-      else if (!shown.current.has(id)) stopAi(id, 'AI stopped because this camera left the wall.');
+      if (!tile) stopAi(id, 'AI stopped because the source stopped.', 'disconnected');
+      else if (!shown.current.has(id)) stopAi(id, 'AI stopped because this camera left the wall.', 'off-wall');
     }
   });
-  useEffect(() => { if (pageHidden) { stopAll('Preview stopped while the page was hidden. Connect again when ready.'); setSetup(''); } }, [pageHidden]);
+  useEffect(() => { if (pageHidden) { stopAll('Preview stopped while the page was hidden. Connect again when ready.', 'hidden'); setSetup(''); } }, [pageHidden]);
   // Tiles remount when the displayed set changes. Attach the stream to every new element, but never reload an attached one.
   function attachVideo(el) {
     video.current = el;
@@ -199,15 +216,15 @@ export default function LiveMonitor({onZoneStill, queue, visibleTiles=4, onCount
         try {
           const next = await (await feedRequest(`/${s.id}`, {token:s.token, signal:s.abort.signal})).json();
           if (disposed || !sessions.current.has(s.id)) continue;
-          Object.assign(s, next);
+          Object.assign(s, next, {polledAt:performance.now()});
           // Status polls keep every lease alive; only tiles on the wall download frames.
           if (s.state === 'live' && shown.current.has(s.id)) {
             const response = await feedRequest(`/${s.id}/frame`, {token:s.token, signal:s.abort.signal});
             const blob = await response.blob();
             if (blob.size > 512 * 1024 || blob.type !== 'image/jpeg') throw Error('Unsupported preview frame. Reconnect the channel.');
             if (disposed || !sessions.current.has(s.id)) continue;
-            const old = s.image; s.image = URL.createObjectURL(blob); if (old) URL.revokeObjectURL(old);
-          } else if (s.state !== 'live' && s.image) { URL.revokeObjectURL(s.image); s.image = ''; }
+            const old = s.image; s.image = URL.createObjectURL(blob); if (old) URL.revokeObjectURL(old); pictureShown(s);
+          } else if (s.state !== 'live' && s.image) { URL.revokeObjectURL(s.image); s.image = ''; pictureGone(s); }
           s.misses = 0;
         } catch (err) {
           // One slow reply from the local service (for example during a large result download) is not a lost camera.
@@ -342,6 +359,7 @@ export default function LiveMonitor({onZoneStill, queue, visibleTiles=4, onCount
             {t.id !== 'webcam' && t.image && <img ref={el => { if (el) pictures.current.set(t.id, el); else pictures.current.delete(t.id); }} src={t.image} alt={`${t.name} current preview frame`} onError={() => {const s=sessions.current.get(t.id); if(s){s.state='failed';s.error={message:'The browser could not display this frame. Disconnect and retry.'};URL.revokeObjectURL(s.image);s.image='';sync();}}} />}
             {((t.id === 'webcam' && t.state !== 'live') || (t.id !== 'webcam' && !t.image)) && <div className="feed-placeholder"><Camera size={34}/><h3>{t.state === 'connecting' ? 'Connecting…' : t.state === 'failed' ? 'Connection needs attention' : t.state === 'interrupted' ? 'Frames interrupted' : t.state === 'live' ? 'Waiting for frames' : 'Preview stopped'}</h3>
               <p>{t.message || t.error?.message || 'Waiting for the first image from this source…'}</p></div>}
+            <LiveAreas timeline={peekTimeline(timelineKey(t))} size={peekTimeline(timelineKey(t))?.size} />
             {aiStates[t.id] && <LiveOverlay ai={aiStates[t.id]} now={renderNow} />}
             <div className="live-tile-heading"><strong>{t.name}</strong><span className={`feed-status ${t.state}${t.state === 'live' && frameDelayed(t) ? ' delayed' : ''}`}>{t.state === 'live' ? frameDelayed(t) ? 'Delayed' : 'Receiving' : t.state}</span></div>
           </div>}
@@ -365,6 +383,7 @@ export default function LiveMonitor({onZoneStill, queue, visibleTiles=4, onCount
         {!tiles.length && <p>No saved footage is being presented as a camera feed.</p>}
         <button className="text-button" onClick={() => openSetup('dvr')}><Plug/>Set up local DVR</button><button className="text-button" onClick={() => openSetup('public')}><Globe/>Public webcams</button></div>
     </section>
+    <LiveTimelines selected={timelineKey(tiles.find(t => t.id === selected))} onOutline={() => setClock(performance.now())} />
     {setup && <dialog className="modal wide feed-dialog" ref={dialog} aria-labelledby="feed-dialog-title" onCancel={e => {e.preventDefault(); closeSetup();}} {...backdropDismiss(closeSetup)}>
       <div className="modal-heading"><div><p className="eyebrow">EXPLICIT CONNECTION · SOURCE PREVIEW</p><h2 id="feed-dialog-title">Connect a camera source</h2></div><button className="icon-button" aria-label="Close connection setup" onClick={closeSetup}><X/></button></div>
       <div className="feed-kind" role="group" aria-label="Source type"><button className={`button ${setup === 'webcam' ? 'active' : ''}`} aria-pressed={setup === 'webcam'} onClick={() => switchSetup('webcam')}><Camera/>This computer’s webcam</button><button className={`button ${setup === 'dvr' ? 'active' : ''}`} aria-pressed={setup === 'dvr'} onClick={() => switchSetup('dvr')}><Plug/>Local DVR / IP camera</button><button className={`button ${publicMode ? 'active' : ''}`} aria-pressed={publicMode} onClick={() => switchSetup('public')}><Globe/>Public internet webcam</button></div>

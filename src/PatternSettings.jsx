@@ -7,7 +7,7 @@ const sides = [['left', 'Left edge'], ['top', 'Top edge'], ['width', 'Width'], [
 const areaOf = f => ({name:f.name.trim(), rect:[f.left, f.top, f.width, f.height].map(v => v.trim() === '' ? NaN : Number(v) / 100)});
 
 // Areas and thresholds behind the patterns in the timeline. Changing one recalculates at once.
-export default function PatternSettings({value, areas, onChange, onDraft}) {
+export default function PatternSettings({value, areas, onChange, onDraft, live = false}) {
   const [form, setForm] = useState(null), [message, setMessage] = useState('');
   // Closing the form returns keyboard focus to the button that opened it.
   const opener = useRef(null), wasOpen = useRef(false);
@@ -40,7 +40,7 @@ export default function PatternSettings({value, areas, onChange, onDraft}) {
       <label>Area name<input value={form.name} maxLength={60} autoFocus onChange={e => edit({...form, name:e.target.value})} /></label>
       {sides.map(([id, label]) => <label key={id}>{label} (%)<input type="number" min="0" max="100" step="1" value={form[id]} onChange={e => edit({...form, [id]:e.target.value})} /></label>)}
       <div className="local-analysis-actions"><button className="button amber">Add area</button><button type="button" className="text-button" onClick={() => edit(null)}>Cancel</button></div>
-      <p>The dashed outline on the picture shows where it will be. Areas last until you open another recording or reload the page.</p>
+      <p>The dashed outline on the picture shows where it will be. Areas last until you {live ? 'clear this timeline' : 'open another recording'} or reload the page.</p>
     </form> : value.areas.length < MAX_OWN_AREAS && <button ref={opener} type="button" className="button" onClick={() => edit(empty)}>Add an area</button>}
     {message && <p className="recognition-error" role="alert">{message}</p>}
     <details><summary>How each pattern is decided</summary>

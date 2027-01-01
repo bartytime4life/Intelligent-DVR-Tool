@@ -229,14 +229,14 @@ export function liveDetector({ token, model, rules, camera, capture, onChange, f
           ? `${error.message} Startup could not be confirmed. If it started locally, its lease expires without frames.` : error.message }); }
       }
     },
-    stop(message = '') {
+    stop(message = '', reason = '') {
       const id = state.session?.id, wasRunning = running;
       const ticket = ++generation;
       running = false; controller?.abort();
       if (id && (wasRunning || state.state === 'live')) void liveRequest(`/${id}/stop`, { token, body: {}, fetcher, timeout:timeouts.stop ?? 5000 }).catch(() => {
         if (!running && ticket === generation) emit({error:'AI stop could not be confirmed. This page has stopped sending frames; the local session expires after its 15-second lease.'});
       });
-      emit({ state: 'stopped', result: null, error: message || (wasRunning
+      emit({ state: 'stopped', result: null, errorCode: reason, error: message || (wasRunning
         ? id ? 'AI stopped in this page. If Stop could not reach the local service, its session expires after its 15-second lease.'
           : 'AI startup cancelled in this page. A start already submitted locally may still finish; its lease expires without frames.' : '') });
     },

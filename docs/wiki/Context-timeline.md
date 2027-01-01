@@ -4,7 +4,8 @@
 
 The Context timeline sits under the video in **Recognition**. It joins the results
 the app already has for one recording: people and objects, rule observations,
-mouth movement, raised wrists, and posture. It runs no model of its own.
+mouth movement, raised wrists, and posture. It runs no model of its own. A camera with
+live AI gets a [live timeline](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Live-timeline) in the same format.
 
 ## Use it
 
@@ -65,7 +66,7 @@ field acceptance stays on **HOLD**.
 
 ## File format
 
-The download uses schema `intelligent-dvr.context-timeline.v3` and method
+The download uses schema `intelligent-dvr.context-timeline.v4` and method
 `joined-results-v1`. It is an unsigned summary and cannot be imported.
 
 | Field | Contents |
@@ -73,6 +74,7 @@ The download uses schema `intelligent-dvr.context-timeline.v3` and method
 | `source`, `analysis`, `movement` | Recording fingerprint, model and rules fingerprints, sampling, and whether movement was attached. `movement.measured_on_copy_sha256` appears when it was measured on a [playable copy](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Recording-formats#make-a-playable-copy) |
 | `people`, `channels` | How the movement of each track was measured, if it was, and the rows in this record. New in v2 |
 | `patterns` | Method, thresholds, definitions and areas behind the [patterns](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Areas-and-patterns), or null. New in v3 |
+| `source.kind`, `live` | `recording` or `live`, and the sessions and gaps of a [live timeline](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Live-timeline). New in v4 |
 | `time` | Length, whether the full length is known, clock basis and sampling interval |
 | `coverage` | Measured and unmeasured seconds for each source |
 | `entries` | Ordered findings, followed by `measured` and `not-measured` intervals |

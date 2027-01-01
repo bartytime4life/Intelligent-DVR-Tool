@@ -53,17 +53,18 @@ export default function ContextTimeline({run, reviews, movement, people, pattern
 
   const extent = record.time.extent_seconds || 1, x = t => Math.min(WIDTH, t / extent * WIDTH);
   const now = Math.min(playing ?? seconds, extent);
-  const open = entry => onOpen(entry.sample, entry.start);
+  const live = Boolean(record.live), open = entry => onOpen(entry.sample, entry.start); // A live timeline has nothing to open.
   const listed = record.entries.filter(e => refs ? refs.has(e.id) : e.kind !== 'measured' &&
     (show === 'all' || (show === 'gaps' ? e.kind === 'not-measured' : e.kind !== 'not-measured' && (show === 'movement' ? !['objects', 'rules', ...PATTERNS].includes(e.channel) : show === 'patterns' ? PATTERNS.includes(e.channel) : e.channel === show))))
     .sort((a, b) => a.start - b.start);
+  const Row = live ? 'div' : 'button';
   const choose = value => { setShow(value); setRefs(null); setLimit(PAGE); };
   return <section className="context-timeline" aria-label="Context timeline">
-    <div className="context-heading"><div><p className="eyebrow">WHAT HAPPENS IN THIS VIDEO</p><h2>Context timeline</h2></div>
-      <button type="button" className="button" onClick={() => downloadBlob(new Blob([contextExport(record)], {type:'application/json'}), `dvr-${record.source.sha256.slice(0, 12)}-context.json`)}>Download timeline JSON</button></div>
+    <div className="context-heading"><div><p className="eyebrow">{live ? 'WHAT THE CAMERA SHOWED' : 'WHAT HAPPENS IN THIS VIDEO'}</p><h2>Context timeline</h2></div>
+      <button type="button" className="button" onClick={() => downloadBlob(new Blob([contextExport(record)], {type:'application/json'}), live ? `dvr-live-${record.live.started_at.slice(0, 19).replace(/\D/g, '')}-context.json` : `dvr-${record.source.sha256.slice(0, 12)}-context.json`)}>Download timeline JSON</button></div>
     <div className="context-lanes" aria-hidden="true">
       <div className="context-names">{lanes.map(l => <span key={l.id}>{l.label}</span>)}</div>
-      <svg viewBox={`0 0 ${WIDTH} ${lanes.length * LANE}`} preserveAspectRatio="none" style={{height:lanes.length * 26}} onClick={e => {
+      <svg viewBox={`0 0 ${WIDTH} ${lanes.length * LANE}`} preserveAspectRatio="none" style={{height:lanes.length * 26, ...(live ? {cursor:'default'} : {})}} onClick={live ? undefined : e => {
         const box = e.currentTarget.getBoundingClientRect(), t = (e.clientX - box.left) / box.width * extent;
         const frames = run.timeline || run.trace.frames; let best = 0;
         frames.forEach((f, i) => { if (Math.abs(f.seconds - t) < Math.abs(frames[best].seconds - t)) best = i; });
@@ -89,18 +90,18 @@ export default function ContextTimeline({run, reviews, movement, people, pattern
     <h3>Summary</h3>
     <ol className="context-summary">{record.summary.map(({text, refs:ids}, i) => {
       const first = byId.get(ids[0]);
-      return <li key={i}><p>{text}</p>{first && <div><button type="button" className="text-button" onClick={() => open(first)} aria-label={`Show video at ${clock(first.start)} for: ${text}`}>Show {clock(first.start)}</button>
+      return <li key={i}><p>{text}</p>{first && <div>{!live && <button type="button" className="text-button" onClick={() => open(first)} aria-label={`Show video at ${clock(first.start)} for: ${text}`}>Show {clock(first.start)}</button>}
         {ids.length > 1 && <button type="button" className="text-button" onClick={() => { setRefs(new Set(ids)); setLimit(PAGE); }} aria-label={`List all ${ids.length} entries for: ${text}`}>List all {ids.length}</button>}</div>}</li>;
     })}</ol>
     {children}
-    {!movement && <p className="hint">{matched ? 'To add mouth movement, use Measure movement or attach an export under Kinescope Intelligence. That works for one person in clips up to 12 seconds.' : 'Match the original recording to view these moments and to add movement.'}</p>}
+    {!movement && !live && <p className="hint">{matched ? 'To add mouth movement, use Measure movement or attach an export under Kinescope Intelligence. That works for one person in clips up to 12 seconds.' : 'Match the original recording to view these moments and to add movement.'}</p>}
 
     <div className="context-filter"><h3>Entries</h3>{refs ? <button type="button" className="text-button" onClick={() => choose('all')}>Showing {refs.size} for one sentence · Show everything</button> :
       <label>Show <select value={show} onChange={e => choose(e.target.value)}>
         <option value="all">Everything</option><option value="objects">People and objects</option><option value="rules">Rule observations</option>
-        {patterns && <option value="patterns">Areas and patterns</option>}<option value="movement">Movement</option><option value="gaps">Not measured</option></select></label>}</div>
-    {listed.length ? <ul className="context-entries">{listed.slice(0, limit).map(e => <li key={e.id}><button type="button" onClick={() => open(e)} className={e.kind === 'not-measured' ? 'gap' : undefined}>
-      <span>{range(e)}</span><strong>{e.label}</strong><small>{mark(e) || channelLabel(record, e.channel)}</small></button></li>)}</ul> : <p>No entries of this kind.</p>}
+        {patterns && <option value="patterns">Areas and patterns</option>}{!live && <option value="movement">Movement</option>}<option value="gaps">Not measured</option></select></label>}</div>
+    {listed.length ? <ul className="context-entries">{listed.slice(0, limit).map(e => <li key={e.id}><Row {...(live ? {} : {type:'button', onClick:() => open(e)})} className={e.kind === 'not-measured' ? 'gap' : undefined}>
+      <span>{range(e)}</span><strong>{e.label}</strong><small>{mark(e) || channelLabel(record, e.channel)}</small></Row></li>)}</ul> : <p>No entries of this kind.</p>}
     {listed.length > limit && <button type="button" className="button" onClick={() => setLimit(n => n + PAGE)}>Show {Math.min(PAGE, listed.length - limit)} more of {listed.length - limit}</button>}
     <details className="context-limits"><summary>What this can and cannot tell you</summary><ul>{record.limits.map(l => <li key={l}>{l}</li>)}</ul></details>
   </section>;

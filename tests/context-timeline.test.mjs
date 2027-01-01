@@ -37,7 +37,7 @@ test('one recording gives one ordered record that joins objects, rules and movem
   const run = tracked(Array.from({length:20}, (_, i) => i < 10 ? [1, 2] : [1]), {events:[
     {id:'first', camera:'test-recording', label:'person', score:.9, seconds:.5, started_seconds:0, rule:'person present in Door for 0.5s', review_required:true}]});
   const record = buildContext(run, {movement:movement(), duration:2, sourceMatched:true});
-  assert.equal(record.schema, CONTEXT_SCHEMA); assert.equal(record.qualification, 'HOLD');
+  assert.equal(record.schema, CONTEXT_SCHEMA); assert.equal(record.live, null); assert.equal(record.source.kind, 'recording'); assert.equal(record.qualification, 'HOLD');
   const found = record.entries.filter(e => !/measured/.test(e.kind));
   assert.deepEqual(found.map(e => e.kind), ['track', 'track', 'mouth', 'rule', 'wrist']);
   assert.ok(found.every((e, i) => !i || e.start >= found[i - 1].start));

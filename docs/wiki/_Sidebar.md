@@ -38,6 +38,7 @@
 - [Camera sources](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Camera-sources)
 - [Public webcams](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Public-webcams)
 - [Live AI and tracking](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Live-AI-and-tracking)
+- [Live timeline](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Live-timeline)
 - [Live GPU](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Live-GPU)
 - [Recording workflow](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Recording-workflow)
 - [Recording formats](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Recording-formats)
