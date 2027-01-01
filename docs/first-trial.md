@@ -66,6 +66,9 @@ uploaded. **Remove worksheet** deletes it from this browser.
 ## Limits
 
 - The sample is drawn by chance. A second check of the same recording draws other items.
+- A worksheet holds at most 400 items. Sample sizes that would draw more are refused, so a worksheet is never cut short.
+- A worksheet belongs to the analysis it was drawn from. If you analyze the recording again, the page says so; remove
+  the worksheet and start a new check for the new timeline.
 - Lip-reading guesses are never sampled.
 - A live timeline has no recording to check against, so it has no check.
 - The kit itself has only been run on generated recordings.

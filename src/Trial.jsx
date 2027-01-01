@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import { clock } from './context-timeline.mjs';
-import { checkWorksheet, defaultPlan, drawWorksheet, groupLabel, markItem, MARKS, MAX_NOTE, trialReport, worksheetExport, worksheetKey } from './trial.mjs';
+import { checkWorksheet, defaultPlan, drawWorksheet, groupLabel, itemTarget, markItem, MARKS, MAX_NOTE, staleItems, trialReport, worksheetExport, worksheetKey } from './trial.mjs';
 import { downloadBlob } from './clip-capture.mjs';
 
 const range = i => i.end > i.start ? `${clock(i.start)} – ${clock(i.end)}` : clock(i.start);
@@ -26,7 +26,9 @@ export default function Trial({record, matched, onOpen}) {
     try { const next = drawWorksheet(record, {plan, seed:Math.floor(Math.random() * 2 ** 31)}); keep(next); setAt(0); show(next.items[0]); }
     catch (error) { setFault(error.message); }
   }
-  const show = item => onOpen(item.sample, item.start);
+  // The worksheet may come from an earlier analysis of this recording, so each moment is found again in the timeline open now.
+  const show = item => { const to = itemTarget(record, item); onOpen(to.sample, to.seconds); };
+  const stale = useMemo(() => sheet ? staleItems(record, sheet) : 0, [record, sheet]);
   function go(n) { const to = Math.max(0, Math.min(sheet.items.length - 1, n)); setAt(to); show(sheet.items[to]); }
   function mark(value) {
     const item = sheet.items[at], next = markItem(sheet, item.id, {mark:item.mark === value ? null : value});
@@ -49,6 +51,7 @@ export default function Trial({record, matched, onOpen}) {
     </>}
     {sheet && item && <>
       <p className="trial-progress" role="status">{report.marked} of {report.sampled} marked. {matched ? 'Play or step the video around each moment before you mark it.' : 'Open the recording this timeline was made from to watch each moment.'}</p>
+      {stale > 0 && <p className="trial-fault" role="status">This worksheet was drawn from a different analysis of this recording: {stale} of its {sheet.items.length} items are not in the timeline open now as they were. Each still opens at its own time in the video. To check this timeline, download the worksheet if you want to keep it, remove it, and start a new check.</p>}
       <div className="trial-item">
         <small>Item {at + 1} of {sheet.items.length} · {groupLabel(item.group)}</small>
         <strong>{range(item)} · {item.label}</strong>

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildContext } from '../src/context-timeline.mjs';
 import { joinParts } from '../src/recording-parts.mjs';
-import { drawWorksheet, checkWorksheet, markItem, trialReport, worksheetExport, trialGroups, TRIAL_SCHEMA } from '../src/trial.mjs';
+import { drawWorksheet, checkWorksheet, markItem, trialReport, worksheetExport, trialGroups, TRIAL_SCHEMA, windows, itemTarget, staleItems, MAX_ITEMS } from '../src/trial.mjs';
 import { wholeFixture } from './fixtures/recording-parts.mjs';
 
 // Generated metadata only. This checks that the kit samples, counts and words things as written.
@@ -87,4 +87,43 @@ test('marks and notes are bounded, and a stored worksheet is checked before use'
     const bad = JSON.parse(JSON.stringify(sheet)); change(bad);
     assert.throws(() => checkWorksheet(bad), /worksheet/);
   }
+});
+
+test('every second of a quiet or unmeasured stretch can be drawn, whatever its length', () => {
+  // One 19-second stretch holds one 10-second window. Where it falls is drawn too, so the last 9 seconds are not left out.
+  assert.deepEqual(windows([[0, 19]], 1, () => 0), [[0, 10]]);
+  assert.deepEqual(windows([[0, 19]], 1, () => .999), [[9, 19]]);
+  // A stretch shorter than a window is taken whole; windows in one stretch never overlap or leave it.
+  assert.deepEqual(windows([[4, 9]], 1, () => .5), [[4, 9]]);
+  for (const at of [0, .3, .999]) {
+    const [first, second] = windows([[100, 125]], 2, () => at).sort((a, b) => a[0] - b[0]);
+    assert.ok(first[0] >= 100 && first[1] <= second[0] && second[1] <= 125, JSON.stringify([first, second]));
+    assert.equal(first[1] - first[0], 10);
+  }
+});
+
+test('a plan that would draw more than the most a worksheet holds is refused, never cut short', () => {
+  // Fifty entries of each of nine kinds late in the recording: with 50 of each asked for, the list would pass the limit.
+  const kinds = ['rule', 'enter', 'exit', 'visit', 'return', 'near', 'object-stays', 'object-leaves', 'vehicle-stop'];
+  const extra = kinds.flatMap(kind => Array.from({length:50}, (_, n) => ({id:`${kind}-x${n}`, channel:'x', kind, label:`${kind} ${n}`, start:2000 + n, end:2001 + n, refs:[]})));
+  const busy = {...record, entries:[...record.entries, ...extra]};
+  assert.throws(() => drawWorksheet(busy, {plan:{per_kind:50, quiet:50, unmeasured:50}}), /items to mark, and the most is 400\. Choose fewer of each kind\./);
+  // A plan within the limit keeps every item it drew, including the latest ones.
+  const sheet = drawWorksheet(busy, {plan:{per_kind:30, quiet:0, unmeasured:0}});
+  assert.ok(sheet.items.length <= MAX_ITEMS);
+  assert.equal(sheet.items.filter(i => i.group === 'vehicle-stop').length, 30);
+});
+
+test('a worksheet kept from an earlier analysis opens each moment by its time, and says it is not for this timeline', () => {
+  const sheet = drawWorksheet(record, {seed:7}), item = sheet.items.find(i => i.entry && i.sample !== null);
+  assert.ok(item);
+  assert.deepEqual(itemTarget(record, item), {sample:item.sample, seconds:item.start, current:true});
+  assert.equal(staleItems(record, sheet), 0);
+  // The same recording analyzed again at another rate: the entry is at another picture number, or is not there at all.
+  const again = {...record, entries:record.entries.map(e => e.id === item.entry ? {...e, sample:e.sample + 3} : e)};
+  assert.deepEqual(itemTarget(again, item), {sample:null, seconds:item.start, current:false});
+  assert.equal(staleItems(again, sheet), 1);
+  assert.equal(itemTarget({...record, entries:[]}, item).sample, null);
+  // A quiet stretch names no entry and is the same time in any analysis.
+  assert.equal(itemTarget({...record, entries:[]}, sheet.items.find(i => i.group === 'quiet')).current, true);
 });
