@@ -179,3 +179,50 @@ test('eighty parts join and summarize within a bound, and the background path gi
   assert.ok(took < 20000, `joining and summarizing took ${Math.round(took)} ms`);
   assert.deepEqual(JSON.parse(JSON.stringify(record)), JSON.parse(JSON.stringify(buildContext(run, {patterns:{areas:[{name:'Gate', rect:[.5, 0, .3, 1]}], settings:{}, fixedCamera:true}}))));
 });
+
+test('past the overall limit is not measured, even when the player reports a longer video', () => {
+  // Planned through 360 seconds; the end of the recording was never read. The opened video says it runs 720 seconds.
+  const {manifest, reviews} = three({complete:false});
+  const run = joinParts(manifest, reviews), planned = run.whole.extent_seconds;
+  const record = buildContext(run, {patterns:null, duration:planned * 2});
+  const objects = record.coverage.find(c => c.channel === 'objects');
+  assert.equal(record.time.extent_seconds, planned * 2);
+  assert.deepEqual([objects.status, objects.measured_seconds, objects.unmeasured_seconds], ['partial', planned, planned]);
+  const gap = record.entries.find(e => e.channel === 'objects' && e.kind === 'not-measured');
+  assert.deepEqual([gap.start, gap.end], [planned, planned * 2]);
+  assert.match(gap.label, /past the overall limit for one run/);
+  assert.equal(contextAt(record, planned * 1.5).find(c => c.channel === 'objects').status, 'not-measured');
+  assert.equal(contextAt(record, planned / 2).find(c => c.channel === 'objects').status !== 'not-measured', true);
+});
+
+test('observations far into a long recording survive the saved Events queue', async () => {
+  const {restoreSnapshot} = await import('../src/data.mjs'), {mergeRecognitionEvents} = await import('../src/recognition.mjs');
+  // Forty parts of 3,000 pictures; the rule is met at picture 101,000 of the whole recording.
+  const parts = Array.from({length:40}, (_, n) => ({first:n * 3000, end:(n + 1) * 3000, ...(n === 33 ? {events:[{id:'far', frame:2000}]} : {})}));
+  const {manifest, reviews} = wholeFixture({scene:() => [stays], parts});
+  const run = joinParts(manifest, reviews), [event] = run.events;
+  assert.equal(event.frameIndex, 101000);
+  const queue = mergeRecognitionEvents([], run.events);
+  assert.deepEqual(restoreSnapshot('dvr.events.v1', JSON.parse(JSON.stringify(queue)), null), queue);
+  // The bound is the manifest's own, not unlimited.
+  assert.equal(restoreSnapshot('dvr.events.v1', [{...queue[0], frameIndex:1e7 + 5, presentationFrame:1e7 + 5, time:queue[0].time.replace('101000', String(1e7 + 5))}], null), null);
+});
+
+test('a joined run gives a recording report, and more than 1,000 observations still give a timeline', async () => {
+  const {validateReportRun, summarizeReport} = await import('../src/recognition-report.mjs');
+  const {manifest, reviews} = three();
+  const run = joinParts(manifest, reviews), report = summarizeReport(validateReportRun(run));
+  assert.equal(report.analysis.sampled_frames, run.trace.frames.length);
+  assert.match(report.coverage.label, /part/i);
+  // Two parts with 600 observations each. Nothing is admitted to the queue by building a timeline or a report.
+  const many = n => Array.from({length:600}, (_, i) => ({id:`p${n}-${i}`, frame:i * 5}));
+  const busy = wholeFixture({scene:() => [stays], parts:[{first:0, end:3000, events:many(0)}, {first:3000, end:6000, events:many(1)}]});
+  const big = joinParts(busy.manifest, busy.reviews);
+  assert.equal(big.events.length, 1200);
+  const record = buildContext(big, {patterns:null});
+  assert.equal(record.entries.filter(e => e.kind === 'rule').length, 1200);
+  assert.equal(summarizeReport(validateReportRun(big)).observations.length, 1200);
+  // Sending them to Events is still refused at the queue's limit.
+  const {mergeRecognitionEvents} = await import('../src/recognition.mjs');
+  assert.throws(() => mergeRecognitionEvents([], big.events), /exceed 1,000 events/);
+});

@@ -280,6 +280,29 @@ class RecordingTest(unittest.TestCase):
         self.assertFalse(jobs.whole.running)
 
     @unittest.skipUnless(os.getenv('DVR_TEST_SOCKETS') == '1', 'Set DVR_TEST_SOCKETS=1 on a host allowing loopback')
+    def test_callers_holding_the_jobs_lock_never_wait_on_a_whole_run(self):
+        # A starting run takes its own lock and then the jobs lock. Anything that holds the jobs lock and then
+        # asked for the whole-run lock could wait on it forever, so those callers must not ask for it.
+        from edge.local_service import JobError
+        jobs = self.service()
+        real = jobs.whole.available
+        def watched():
+            self.assertFalse(jobs.lock._is_owned(), 'the whole-run lock was asked for while the jobs lock was held')
+            return real()
+        jobs.whole.available = watched
+        with self.assertRaises(JobError) as refused:
+            jobs.face_job('not-a-listed-recording', {'mode': 'enroll'})  # Refreshes the choices under the jobs lock.
+        self.assertEqual(refused.exception.code, 'SELECTION')
+        with self.assertRaises(JobError) as refused:
+            jobs.receive_recording(None, 0, 'video/mp4', '0' * 64)  # Reaches the catalog check before reading anything.
+        self.assertEqual(refused.exception.code, 'IMPORT_DISABLED')
+        jobs.allow_import = True
+        try:
+            jobs.receive_recording(None, 0, 'video/mp4', '0' * 64)
+        except JobError:
+            pass  # An empty upload is refused; the catalog was read under the lock before that.
+        self.assertIn('whole', jobs.available())  # The ordinary listing still reports whole runs.
+
     def test_routes_need_the_session_token_and_serve_the_manifest_parts_and_small_original(self):
         from edge.local_service import LocalServer
         jobs = self.service()

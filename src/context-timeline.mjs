@@ -73,7 +73,7 @@ const without = (intervals, holes) => intervals.flatMap(([a, b]) =>
 export function buildContext(run, {movement = null, people = null, patterns = null, reviews = [], duration = null, sourceMatched = false} = {}) {
   const {receipt, trace, tracking, timeline, live = null, whole = null} = run, trackName = live ? liveTrackName : String;
   // Stretches with no result and a stated reason: a live pause, or a part of a long recording that was not analyzed.
-  const holes = live?.gaps ?? whole?.gaps ?? [], holeText = {...liveGaps, ...wholeGaps};
+  const holes = [...(live?.gaps ?? whole?.gaps ?? [])], holeText = {...liveGaps, ...wholeGaps};
   const source = receipt.source_sha256;
   if (movement && (movement.hash !== source || (movement.data?.sourceHash && movement.data.sourceHash !== source)))
     throw Error('These movement measurements belong to a different recording.');
@@ -98,6 +98,10 @@ export function buildContext(run, {movement = null, people = null, patterns = nu
   // A finished analysis covers the few frames after its final sample. One that
   // stopped at a limit does not, however close to the end it stopped.
   const stopped = receipt.state === 'partial' && coverage?.termination !== 'source-end';
+  // A run that stopped at its overall limit never read the end of the recording. When the player
+  // reports a longer video, the rest was not analyzed, so it must not read as measured.
+  if (whole && !whole.length_known && extent > whole.extent_seconds + 1e-6)
+    holes.push({start:whole.extent_seconds, end:extent, reason:'overall-limit', part:null});
   const reached = live || whole ? extent : decoded !== null || (!stopped && extent - lastSample <= interval + .05) ? extent : Math.min(extent, readEnd);
 
   const entries = [];
@@ -128,7 +132,7 @@ export function buildContext(run, {movement = null, people = null, patterns = nu
 
   // Rule observations, with this browser's review decision when there is one.
   const ids = new Set(run.events.map(e => e.id));
-  const decisions = new Map(mergeRecognitionEvents(reviews.filter(e => ids.has(e.id)), run.events).map(e => [e.id, e]));
+  const decisions = new Map(mergeRecognitionEvents(reviews.filter(e => ids.has(e.id)), run.events, {limit:Infinity}).map(e => [e.id, e]));
   receipt.events.forEach((event, i) => add({id:`rule-${event.id}`, channel:'rules', kind:'rule', label:event.rule, class:event.label,
     start:seconds[run.eventFrames[i]], end:seconds[run.eventFrames[i]], sample:run.eventFrames[i],
     score:event.score, review:decisions.get(`import-${event.id}`)?.status || 'pending'}));

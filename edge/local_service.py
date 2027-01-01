@@ -269,7 +269,12 @@ class Jobs:
         self.whole = WholeRuns(self, whole_dir, process_factory=process_factory)
 
     def available(self):
-        whole = self.whole.available()  # Before our own lock: a starting run takes its lock first, then ours.
+        # A starting whole-recording run takes its own lock first and then ours. So its lock is only ever
+        # taken here, before ours, and never by a caller that already holds ours: those call catalog().
+        return self.catalog_choices(self.whole.available())
+
+    def catalog_choices(self, whole=None):
+        """Refresh and return the choices. Safe while holding our lock: it never waits on a whole-recording run."""
         with self.lock:
             # Do not recursively scan disks or return filesystem paths.
             choices, unsupported = {}, []
@@ -392,7 +397,7 @@ class Jobs:
                 raise JobError('BUSY', 'Wait for the current analysis, import or enrollment to finish, then retry.', 409)
             if path is None:
                 if not isinstance(recording, str) or recording not in self.choices:
-                    self.available()
+                    self.catalog_choices()
                 if not isinstance(recording, str) or recording not in self.choices:
                     raise JobError('SELECTION', 'Choose a listed recording.')
                 path, sig = self.choices[recording]
@@ -547,7 +552,7 @@ class Jobs:
                 raise JobError('BUSY', 'Wait for the current analysis to finish before importing a recording.', 409)
             if self.importing:
                 raise JobError('BUSY', 'Another recording import is in progress. Retry after it finishes.', 409)
-            listed = self.available()['recordings']
+            listed = self.catalog_choices()['recordings']
             expected_name = 'import-' + expected_hash + IMPORT_MIMES.get(mime, '')
             if len(listed) >= 200 and not any(item['name'] == expected_name for item in listed):
                 raise JobError('CATALOG_FULL', 'The recording catalog is full. Move older files locally and refresh choices before importing.', 409)
@@ -557,7 +562,7 @@ class Jobs:
         try:
             file, reused = import_recording(self.recordings, stream, length, mime, expected_hash)
             with self.lock:
-                catalog = self.available()
+                catalog = self.catalog_choices()
                 recording = next(item for item in catalog['recordings'] if item['name'] == file.name)
             return {'recording': recording, 'sha256': expected_hash, 'reused': reused}
         except RecordingImportError as exc:

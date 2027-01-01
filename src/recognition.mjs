@@ -173,7 +173,8 @@ export function trackRows(tracking, frames, limit = 100) {
     .map(track => ({ ...track, frame: first.get(track.id) ?? null }));
 }
 
-export function mergeRecognitionEvents(existing, added) {
+// limit: how many events the saved queue may hold. Reading decisions for a timeline admits nothing, so it passes Infinity.
+export function mergeRecognitionEvents(existing, added, {limit = 1000} = {}) {
   // Repeat imports preserve saved human decisions and notes for the same observation.
   const previous = new Map(existing.map(e => [e.id, e]));
   require(previous.size === existing.length && new Set(added.map(e => e.id)).size === added.length, 'Duplicate observation IDs are not allowed.');
@@ -203,7 +204,7 @@ export function mergeRecognitionEvents(existing, added) {
     return saved.presentationFrame === undefined && target.presentationFrame !== undefined
       ? {...saved, presentationFrame:target.presentationFrame, presentationSeconds:target.presentationSeconds} : saved;
   }), ...existing.filter(e => !ids.has(e.id))];
-  require(merged.length <= 1000, 'The review queue would exceed 1,000 events. Export and clear earlier reviews before importing this run.');
+  require(merged.length <= limit, 'The review queue would exceed 1,000 events. Export and clear earlier reviews before importing this run.');
   return merged;
 }
 

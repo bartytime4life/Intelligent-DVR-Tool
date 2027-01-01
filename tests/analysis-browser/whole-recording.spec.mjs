@@ -50,6 +50,11 @@ test('a 31-minute recording is analyzed in parts, resumed after a cancel and joi
   await expect(summary).toContainText('of a 31:00.0 recording');
   await expect(summary).not.toContainText('not measured from');
   await expect(page.locator('.recognition-facts')).toContainText('All 3 parts analyzed and joined');
+  // The ordinary recording report works for a joined run too. It cannot be saved as one review file, so that control is absent.
+  const report = page.locator('section', {has:page.getByRole('button', {name:'Download observations CSV'})}).last();
+  await expect(report).toBeVisible();
+  await expect(page.getByText(/Report unavailable/)).toHaveCount(0);
+  await expect(page.getByRole('button', {name:'Save recognition results'})).toHaveCount(0);
   await expect(page.locator('.recognition-facts')).toContainText('2,232 sampled frames');
   // One rule observation for the whole recording: a part does not report again what was met before it began.
   await expect(summary).toContainText(/The rule “person present in whole frame for 1s” was met once at 0:01\.\d\./);

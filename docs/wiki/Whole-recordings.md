@@ -94,6 +94,15 @@ suggestions and the sharpening comparison. Those work on one ordinary analysis.
 A rule whose waiting time is longer than the 30-second replay can be reported late or
 twice near a part boundary.
 
+- Past the overall limit the end of the recording was never read. If the video you open
+  is longer than the run covered, the rest is striped as not measured.
+- A joined run may hold more than 1,000 rule observations. The timeline and the recording
+  report show them all. The Events queue still takes at most 1,000, and it keeps
+  observations from anywhere in a long recording after a reload.
+- The recording report, its CSV and its printable page work for a joined run. **Save
+  recognition results** is not offered, because a joined run is not one review file. Its
+  parts stay with the local service and reopen from there.
+
 ## Where the results are kept
 
 Finished parts are JSON files in a private folder beside the model catalog, named

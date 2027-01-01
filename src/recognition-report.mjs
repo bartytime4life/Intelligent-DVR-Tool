@@ -4,7 +4,10 @@ import { coverageLabel } from './media-coverage.mjs';
 import { csvCell } from './csv.mjs';
 export { csvCell } from './csv.mjs';
 
-export const validateReportRun = run => parseRecognition({ schema:'intelligent-dvr.recognition-review.v1', receipt:run.receipt, trace:run.trace });
+// A recording analyzed in parts was validated part by part when it was joined. Its joined receipt and trace are a
+// different representation (no single file's coverage record), so they are not passed back through the one-file parser.
+export const validateReportRun = run => run.whole ? run
+  : parseRecognition({ schema:'intelligent-dvr.recognition-review.v1', receipt:run.receipt, trace:run.trace });
 
 export function recognitionReport(run, options) { return summarizeReport(validateReportRun(run), options); }
 
@@ -31,7 +34,7 @@ export function summarizeReport(parsed, { threshold = .5, reviews = [], sourceMa
       detections:[...counts.values()].reduce((a,b)=>a+b,0), classes:[...counts].map(([label,count])=>({label,count})) };
   });
   const ids = new Set(parsed.events.map(e => e.id));
-  const decisions = new Map(mergeRecognitionEvents(reviews.filter(e => ids.has(e.id)), parsed.events).map(e => [e.id,e]));
+  const decisions = new Map(mergeRecognitionEvents(reviews.filter(e => ids.has(e.id)), parsed.events, {limit:Infinity}).map(e => [e.id,e]));
   const observations = receipt.events.map((e, i) => {
     const review = decisions.get(`import-${e.id}`);
     const sample = samples[parsed.eventFrames[i]];
