@@ -2,6 +2,7 @@ import { parseRecognition } from './recognition.mjs';
 import { joinParts, parseManifest } from './recording-parts.mjs';
 import { checkArea, checkSettings, defaultSettings, MAX_OWN_AREAS } from './patterns.mjs';
 import { checkMovement } from './track-movement.mjs';
+import { checkHealth, checkHealthSettings, defaultHealthSettings } from './picture-health.mjs';
 
 // One file that reopens a timeline as it was: the analysis results, the areas and
 // thresholds, and movement measured for each person. It holds no video and no stills.
@@ -20,10 +21,11 @@ export function keepParts(run, manifest, reviews) {
 }
 
 /** Text of a saved timeline. people: {record, fixedCamera} or null. Throws when the result cannot be saved whole. */
-export function saveTimeline(run, {patterns = null, people = null, name = null, savedAt = new Date().toISOString()} = {}) {
+export function saveTimeline(run, {patterns = null, people = null, health = null, name = null, savedAt = new Date().toISOString()} = {}) {
   if (run.live) fail('A live timeline has no recording to reopen with. Use Download timeline JSON instead.');
   const base = {schema:SAVED_SCHEMA, saved_at:savedAt, qualification:'HOLD', review_required:true,
     recording:{sha256:run.receipt.source_sha256, name:typeof name === 'string' ? name.slice(0, 160) : null},
+    picture_health:health ? {record:health.record, settings:{...defaultHealthSettings, ...health.settings}} : null,
     patterns:{areas:(patterns?.areas ?? []).map(a => ({name:a.name, rect:a.rect})), settings:{...defaultSettings, ...patterns?.settings}, fixed_camera:Boolean(patterns?.fixedCamera)}};
   let body;
   if (run.whole) {
@@ -70,6 +72,11 @@ export function openSavedTimeline(value) {
     try { checkMovement(value.movement, run); people = {record:value.movement, fixedCamera:p.fixed_camera === true}; }
     catch { notes.push('The saved movement did not belong to these results and was left out.'); }
   }
-  return {run, patterns:{areas:unique, settings, fixedCamera:p.fixed_camera === true}, people,
+  let health = null;
+  if (value.picture_health != null) {
+    try { checkHealth(value.picture_health.record, run); health = {record:value.picture_health.record, settings:checkHealthSettings({...defaultHealthSettings, ...value.picture_health.settings})}; }
+    catch { notes.push('The saved picture health did not belong to this recording and was left out.'); }
+  }
+  return {run, patterns:{areas:unique, settings, fixedCamera:p.fixed_camera === true}, people, health,
     name:typeof value.recording.name === 'string' ? value.recording.name.slice(0, 160) : null, notes};
 }

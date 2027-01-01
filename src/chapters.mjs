@@ -29,6 +29,9 @@ const told = [
   ['enter', n => `${plural(n, 'entry')} into an area`.replace('entrys', 'entries')],
   ['return', n => `${plural(n, 'return')} to an area`],
   ['near', n => `people near each other ${times(n)}`],
+  ['object-stays', n => `${plural(n, 'object')} left on its own after arriving beside a person`.replace('objects left on its own', 'objects left on their own')],
+  ['object-leaves', n => `${plural(n, 'object')} gone from its place after being beside a person`.replace('objects gone from its', 'objects gone from their')],
+  ['vehicle-stop', n => `a vehicle stopped and moved again ${times(n)}`],
   ['break', n => `a track number starts again ${times(n)}`],
 ];
 
@@ -92,7 +95,7 @@ export function buildChapters(record, {quietSeconds = QUIET_SECONDS, maxChapters
       const cover = looked.find(e => e.start <= c.start + 1e-6 && e.end >= c.end - 1e-6) ?? looked.find(e => e.end > c.start && e.start < c.end);
       return {...base, title:'Nothing found', detail:`Checked for ${length(c.end - c.start)}; no person or object was found in the sampled pictures.`, refs:cover ? [cover.id] : [], sample:cover && c.start === cover.start ? cover.sample : null};
     }
-    const inside = entries.filter(e => !['measured', 'not-measured'].includes(e.kind) && (e.channel === 'objects' || e.channel === 'rules' || ['enter', 'return', 'near', 'visit', 'exit'].includes(e.kind)) &&
+    const inside = entries.filter(e => !['measured', 'not-measured'].includes(e.kind) && (e.channel === 'objects' || e.channel === 'rules' || ['enter', 'return', 'near', 'visit', 'exit', 'object-stays', 'object-leaves', 'vehicle-stop'].includes(e.kind)) &&
       e.start >= c.start - 1e-6 && e.start <= c.end + 1e-6 && (seen(e) ? overlaps(e, c) : true));
     const here = things.filter(e => overlaps(e, c)), refs = [...new Set([...here, ...inside].map(e => e.id))];
     const classes = [...new Set(here.map(e => e.class))];
@@ -114,6 +117,7 @@ export function buildChapters(record, {quietSeconds = QUIET_SECONDS, maxChapters
     const together = tracks.filter(e => pieces(e).some(([a, b]) => a <= top.at + 1e-6 && b >= top.at - 1e-6));
     put('most', top.entry, `Most in view at once: ${list(together.map(e => e.label))}`, top.at, together.map(e => e.id));
   }
+  for (const e of entries.filter(e => ['object-stays', 'object-leaves', 'vehicle-stop', 'picture-moved', 'picture-changed', 'picture-dark', 'picture-covered'].includes(e.kind))) put(e.kind.startsWith('picture') ? 'picture' : 'object', e, e.label[0].toUpperCase() + e.label.slice(1));
   for (const e of entries.filter(e => ['enter', 'return', 'near'].includes(e.kind))) put('pattern', e, e.label[0].toUpperCase() + e.label.slice(1));
   for (const c of chapters.filter(c => c.kind === 'activity')) {
     const first = things.filter(e => c.refs.includes(e.id) && e.start >= c.start - 1e-6).sort((a, b) => a.start - b.start);
@@ -134,7 +138,7 @@ export function buildChapters(record, {quietSeconds = QUIET_SECONDS, maxChapters
       'Chapters and key moments are fixed rules over the timeline entries. No model wrote them, and each needs human review; accuracy is unmeasured.',
       `A chapter lasts while something is in view, and continues across up to ${length(quiet)} with nothing found.`,
       '“Nothing found” means no box in the sampled pictures. It does not show that nobody was there.',
-      'A key moment is a rule being met, the most boxes in view at once, an entry or return to an area, people near each other, something coming into view, or the start of time that was not measured. It is not a judgement that the moment matters.',
+      'A key moment is a rule being met, the most boxes in view at once, an object or vehicle entry, a change in the picture itself, an entry or return to an area, people near each other, something coming into view, or the start of time that was not measured. It is not a judgement that the moment matters.',
       ...(omitted ? [`The key moment list is full. ${plural(omitted, 'later-ranked moment')} ${omitted === 1 ? 'was' : 'were'} left out; the entries still list them.`] : []),
       ...record.limits,
     ],

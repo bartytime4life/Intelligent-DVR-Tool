@@ -42,7 +42,7 @@ test('search by kind, area, track, time range and duration', () => {
   assert.deepEqual(find({group:'visit', area:'Staff door', from:30, to:60}), ['visit-3-2-1']);
   assert.deepEqual(find({group:'travel', way:'left'}), ['travel-4-1']);
   assert.deepEqual(find({group:'rule'}), ['rule-e1']);
-  assert.deepEqual(find({group:'gap', from:90, to:110}), ['not-measured-areas-1', 'not-measured-travel-1', 'not-measured-near-1', 'not-measured-objects-1']);
+  assert.deepEqual(find({group:'gap', from:90, to:110}), ['not-measured-areas-1', 'not-measured-travel-1', 'not-measured-near-1', 'not-measured-together-1', 'not-measured-vehicles-1', 'not-measured-objects-1']);
   assert.deepEqual(find({track:4}).length, 6);
   assert.throws(() => searchTimeline(record, {group:'nonsense'}), /Unknown kind/);
   for (const g of groups) assert.doesNotThrow(() => searchTimeline(record, {group:g.id}));
@@ -56,9 +56,9 @@ test('search by kind, area, track, time range and duration', () => {
 
 test('typed searches are read by the fixed grammar, including both examples from the brief', () => {
   const q = text => readQuestion(record, text).query;
-  assert.deepEqual(q('entries into Door after 2:00'), {group:'enter', label:null, area:'Door', track:null, way:null, from:120, to:null, longer:null, shorter:null});
-  assert.deepEqual(q('stays longer than 30 seconds'), {group:'stay', label:null, area:null, track:null, way:null, from:null, to:null, longer:30, shorter:null});
-  assert.deepEqual(q('Exits from the Staff door between 0:10 and 90 seconds'), {group:'exit', label:null, area:'Staff door', track:null, way:null, from:10, to:90, longer:null, shorter:null});
+  assert.deepEqual(q('entries into Door after 2:00'), {group:'enter', label:null, area:'Door', track:null, way:null, picture:null, from:120, to:null, longer:null, shorter:null});
+  assert.deepEqual(q('stays longer than 30 seconds'), {group:'stay', label:null, area:null, track:null, way:null, picture:null, from:null, to:null, longer:30, shorter:null});
+  assert.deepEqual(q('Exits from the Staff door between 0:10 and 90 seconds'), {group:'exit', label:null, area:'Staff door', track:null, way:null, picture:null, from:10, to:90, longer:null, shorter:null});
   assert.equal(q('cars in the first 2 minutes').to, 120);
   assert.equal(q('cars in the first 2 minutes').label, 'car');
   assert.equal(q('track #3').track, 3);
@@ -99,14 +99,14 @@ test('each question type is answered from the entries, and links to them', () =>
   a = linked(ask('stays longer than 30 seconds'));
   assert.deepEqual(a.refs, ['track-1', 'visit-1-1-1']);
   a = linked(ask('what was not measured'));
-  assert.match(a.text, /^7 stretches that were not measured match/);
+  assert.match(a.text, /^9 stretches that were not measured match/);
 });
 
 test('what happened at one moment keeps found, nothing found and not measured apart', () => {
   let a = linked(ask('What happened at 0:45?'));
   assert.equal(a.kind, 'answer');
   assert.equal(a.text, 'At 0:45.0: People and objects: person #1, car #2 and person #3. Time in areas: car #2 in Staff door, person #1 in Door and person #3 in Staff door. ' +
-    'Nothing found for rule observations, direction of travel and people near each other. Not measured at that moment: mouth movement, raised wrists and posture and reach.');
+    'Nothing found for rule observations, direction of travel, people near each other, objects with people and vehicles stopping. Not measured at that moment: mouth movement, raised wrists and posture and reach.');
   a = linked(ask('what happened at 1:50'));
   assert.equal(a.kind, 'not-measured');
   assert.match(a.text, /^At 1:50\.0: nothing was found\. Not measured at that moment: people and objects,/);

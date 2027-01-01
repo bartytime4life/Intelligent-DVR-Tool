@@ -1,0 +1,153 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { findPatterns, defaultSettings, checkSettings, patternDefinitions, VEHICLES } from '../src/patterns.mjs';
+
+// Hand-checked generated boxes, two pictures a second. No footage: this checks the written rules only.
+const STEP = .5;
+const lerp = (t, a, b, x0, x1) => x0 + (x1 - x0) * Math.min(1, Math.max(0, (t - a) / (b - a)));
+// scene(t) → [{track, label, x, y?, w?, h?}] with x the left edge, as shares of the picture.
+function run(scene, seconds, options = {}) {
+  const times = Array.from({length:Math.round(seconds / STEP)}, (_, i) => i * STEP);
+  const frames = times.map((t, i) => ({frame_index:i, seconds:t, width:320, height:240,
+    detections:scene(t).map(d => ({label:d.label ?? 'person', score:.9, track:d.track, box:[d.x, d.y ?? .4, d.w ?? .1, d.h ?? (d.label && d.label !== 'person' ? .1 : .4)]}))}));
+  return findPatterns(frames, times, {fixedCamera:true, ...options});
+}
+const kinds = (result, kind) => result.entries.filter(e => e.kind === kind);
+const person = (track, x) => ({track, x}), bag = (track, x, more = {}) => ({track, label:'backpack', x, y:.7, ...more});
+
+test('an object that arrives beside a person and stays after they walk away', () => {
+  // Person #1 walks in 0-5 s to x .4 and sets a bag down at 5 s. They stand until 8 s, then walk off to the right and are gone at 14 s.
+  const scene = t => [...(t < 14 ? [person(1, t < 5 ? lerp(t, 0, 5, 0, .4) : lerp(t, 8, 14, .4, .9))] : []), ...(t >= 5 ? [bag(7, .42)] : [])];
+  const result = run(scene, 40), [stay] = kinds(result, 'object-stays');
+  assert.equal(kinds(result, 'object-stays').length, 1);
+  assert.equal(stay.channel, 'together');
+  assert.equal(stay.arrived_seconds, 5);
+  assert.deepEqual(stay.tracks, [1]);
+  assert.deepEqual(stay.refs, ['track-7', 'track-1']);
+  // Beside means boxes touching or centers within one person-height (.4 × 240 = 96 px). The centers are 36 px apart
+  // up and down, so 89 px apart sideways: the person's left edge passes .698 at 11.58 s, and the bag is first on its own at 12 s.
+  assert.equal(stay.start, 12);
+  assert.equal(stay.end, 39.5);
+  assert.equal(stay.label, 'backpack #7 came into view beside person #1 at 0:05.0 and stayed in view for 28 seconds with no person beside it');
+  assert.equal(kinds(result, 'object-leaves').length, 0);
+  // The wording describes what was seen and never says why.
+  for (const e of result.entries) assert.doesNotMatch(e.label, /stolen|abandon|misplac|forgot|suspicious|took|taken|theft/i);
+  // Without the fixed-camera statement nothing position-based is claimed.
+  assert.equal(run(scene, 40, {fixedCamera:false}).entries.filter(e => e.channel === 'together').length, 0);
+});
+
+test('an object already there, or one whose arrival was not seen, is not said to have arrived with anyone', () => {
+  // The bag is in the first picture, beside a person who then leaves.
+  const there = run(t => [...(t < 6 ? [person(1, lerp(t, 2, 6, .4, .95))] : []), bag(7, .42)], 40);
+  assert.equal(kinds(there, 'object-stays').length, 0);
+  // The bag comes into view with nobody beside it.
+  const alone = run(t => [person(1, .05), ...(t >= 5 ? [bag(7, .7)] : [])], 40);
+  assert.equal(kinds(alone, 'object-stays').length, 0);
+  // It arrives with a person who never leaves it.
+  const kept = run(t => [person(1, lerp(t, 0, 5, 0, .4)), ...(t >= 5 ? [bag(7, .42)] : [])], 40);
+  assert.equal(kinds(kept, 'object-stays').length, 0);
+});
+
+test('a brief occlusion and a passer-by do not start or end anything', () => {
+  // As the first case, but the bag's box is missing for 1.5 s at 20 s (hidden), and person #2 walks past it at 24-27 s.
+  const scene = t => [...(t < 14 ? [person(1, t < 5 ? lerp(t, 0, 5, 0, .4) : lerp(t, 8, 14, .4, .9))] : []),
+    ...(t >= 5 && !(t >= 20 && t < 21.5) ? [bag(7, .42)] : []), ...(t >= 22 && t < 30 ? [person(2, lerp(t, 22, 30, 0, .9))] : [])];
+  const result = run(scene, 60), stays = kinds(result, 'object-stays');
+  assert.equal(stays.length, 1); // One entry for the object, not one per stretch.
+  assert.equal(stays[0].start, 12);
+  // The first stretch on its own ends when person #2 comes beside it; the 1.5 s without a box is inside the 2 s break allowed.
+  assert.ok(stays[0].end >= 22 && stays[0].end < 25, String(stays[0].end));
+  assert.deepEqual(stays[0].tracks, [1]);
+  // Person #2 walked past and the bag is still there afterwards: nothing "left with" anyone.
+  assert.equal(kinds(result, 'object-leaves').length, 0);
+});
+
+test('a lost track is not an arrival, a departure or a second object', () => {
+  // The bag's number changes from #7 to #9 at 25 s while person #2 stands in front of it, as a tracker does after an occlusion.
+  const scene = t => [...(t < 14 ? [person(1, t < 5 ? lerp(t, 0, 5, 0, .4) : lerp(t, 8, 14, .4, .9))] : []),
+    ...(t >= 5 && t < 25 ? [bag(7, .42)] : []), ...(t >= 27 ? [bag(9, .42)] : []),
+    ...(t >= 22 && t < 34 ? [person(2, t < 24 ? lerp(t, 22, 24, 0, .4) : lerp(t, 28, 34, .4, .95))] : [])];
+  const result = run(scene, 60);
+  assert.deepEqual(kinds(result, 'object-stays').map(e => e.track), [7]); // #9 began beside person #2 but the same kind of box was there before.
+  // #7 ended beside person #2, but a backpack box is at that place afterwards, so it is not reported as gone.
+  assert.equal(kinds(result, 'object-leaves').length, 0);
+});
+
+test('an object gone from its place after being beside a person', () => {
+  // A bag stands alone from the start. Person #3 walks to it at 20-24 s, stands over it, and walks off at 28-34 s. The bag's box ends at 27.5 s.
+  const scene = t => [...(t < 28 ? [bag(7, .42)] : []), ...(t >= 20 && t < 34 ? [person(3, t < 24 ? lerp(t, 20, 24, 0, .4) : lerp(t, 28, 34, .4, .95))] : [])];
+  const result = run(scene, 60), [gone] = kinds(result, 'object-leaves');
+  assert.equal(kinds(result, 'object-leaves').length, 1);
+  assert.equal(gone.start, 27.5);
+  assert.deepEqual(gone.tracks, [3]);
+  assert.deepEqual(gone.place, [.42, .7, .1, .1]);
+  assert.match(gone.label, /^backpack #7 was last seen beside person #3\. Its place was then in view for \d+ seconds without it$/);
+  assert.equal(gone.checked_until_seconds, 59.5);
+  // If the person never moves off the place, nothing is known and nothing is said.
+  const hidden = run(t => [...(t < 28 ? [bag(7, .42)] : []), ...(t >= 20 ? [person(3, lerp(t, 20, 24, 0, .4))] : [])], 60);
+  assert.equal(kinds(hidden, 'object-leaves').length, 0);
+  // If the recording ends before the place has been in view for the time set, nothing is said either.
+  assert.equal(kinds(run(scene, 38), 'object-leaves').length, 0);
+  // A bag that was never seen on its own (carried in and out) is not reported.
+  const carried = run(t => [...(t < 20 ? [person(3, lerp(t, 0, 20, 0, .85)), bag(7, lerp(t, 0, 20, .02, .87))] : [])], 60);
+  assert.equal(kinds(carried, 'object-leaves').length + kinds(carried, 'object-stays').length, 0);
+});
+
+test('a vehicle that stops and later moves', () => {
+  const car = (track, x) => ({track, label:'car', x, y:.6, w:.2, h:.15});
+  // Drives in 0-6 s, stands 6-30 s, drives off 30-36 s.
+  const result = run(t => t < 36 ? [car(4, t < 6 ? lerp(t, 0, 6, 0, .4) : lerp(t, 30, 36, .4, .8))] : [], 50), [stop] = kinds(result, 'vehicle-stop');
+  assert.equal(kinds(result, 'vehicle-stop').length, 1);
+  assert.equal(stop.channel, 'vehicles');
+  assert.equal(stop.began, 'stopped');
+  // Within 3% of the picture of where the run began: from 5.6 s (x ≥ .37) until x passes .43 at 30.45 s.
+  assert.equal(stop.start, 6);
+  assert.equal(stop.end, 30);
+  assert.equal(stop.label, 'car #4 stopped for 24 seconds, then moved');
+  assert.equal(stop.moved_seconds, 31); // First picture more than 6% from where it stood.
+  // Parked from the first picture, then drives off: said as such, not as a stop that was seen.
+  const parked = kinds(run(t => t < 26 ? [car(4, lerp(t, 20, 26, .4, .8))] : [], 40), 'vehicle-stop');
+  assert.equal(parked.length, 1);
+  assert.equal(parked[0].began, 'first-seen');
+  assert.match(parked[0].label, /^car #4 was standing still when first seen, for 20 seconds, then moved$/);
+  // Stops and never moves again, or pauses for less than the stop time: nothing listed.
+  assert.equal(kinds(run(t => [car(4, lerp(t, 0, 6, 0, .4))], 50), 'vehicle-stop').length, 0);
+  assert.equal(kinds(run(t => [car(4, t < 6 ? lerp(t, 0, 6, 0, .4) : lerp(t, 12, 18, .4, .8))], 50), 'vehicle-stop').length, 0);
+  // The stop time is adjustable.
+  assert.equal(kinds(run(t => [car(4, t < 6 ? lerp(t, 0, 6, 0, .4) : lerp(t, 12, 18, .4, .8))], 50, {settings:{...defaultSettings, stop_seconds:5}}), 'vehicle-stop').length, 1);
+  // A person standing still is not a vehicle.
+  assert.equal(kinds(run(t => [person(1, t < 6 ? lerp(t, 0, 6, 0, .4) : lerp(t, 30, 36, .4, .8))], 50), 'vehicle-stop').length, 0);
+});
+
+test('a shift of the picture ends every position-based stretch, and nothing is joined across it', () => {
+  const car = (track, x) => ({track, label:'car', x, y:.6, w:.2, h:.15});
+  const scene = t => t < 36 ? [car(4, t < 6 ? lerp(t, 0, 6, 0, .4) : lerp(t, 30, 36, .4, .8))] : [];
+  // The camera moved between 14 and 16 s: the car "stood" 8 s before and 14 s after, not 24 s.
+  const stops = kinds(run(scene, 50, {shifts:[[14, 16]]}), 'vehicle-stop');
+  assert.deepEqual(stops.map(e => [e.start, e.end, e.began]), [[16.5, 30, 'first-seen']]);
+  // Direction of travel: one walk across, cut in two by a shift, with no leg spanning it.
+  const walk = t => [person(1, lerp(t, 0, 40, 0, .8))];
+  const whole = run(walk, 40).entries.filter(e => e.kind === 'travel-right'), cut = run(walk, 40, {shifts:[[18, 22]]}).entries.filter(e => e.kind === 'travel-right');
+  assert.equal(whole.length, 1);
+  assert.equal(cut.length, 2);
+  assert.ok(cut[0].end < 18 && cut[1].start > 22, JSON.stringify(cut.map(e => [e.start, e.end])));
+});
+
+test('each new pattern has a written definition and bounded, adjustable thresholds', () => {
+  for (const kind of ['object-stays', 'object-leaves', 'vehicle-stop']) assert.ok(patternDefinitions[kind].length > 80, kind);
+  assert.doesNotMatch(Object.values(patternDefinitions).join(' '), /stolen|abandoned|misplaced/);
+  assert.throws(() => checkSettings({...defaultSettings, alone_seconds:0}), /Time with nobody beside it must be from 1 to 3600/);
+  assert.throws(() => checkSettings({...defaultSettings, still_share:2}), /Standing still must be from/);
+  assert.ok(VEHICLES.includes('car') && !VEHICLES.includes('person'));
+});
+
+test('nothing about an object is joined across time known to be unmeasured', () => {
+  // A car stands at x .5 for 30 s and then drives off. Half a second at 10 s is known to be unmeasured (a dropped live frame),
+  // so the stop that can be stated begins after it: what the car did during the cut is not known.
+  const scene = t => [{track:3, label:'car', x:t < 30 ? .5 : lerp(t, 30, 36, .5, .95), y:.5, w:.15, h:.15}];
+  const [whole] = kinds(run(scene, 40), 'vehicle-stop');
+  assert.equal(whole.start, 0);
+  const stops = kinds(run(scene, 40, {cuts:[[10, 10.5]]}), 'vehicle-stop');
+  assert.equal(stops.length, 1);
+  assert.equal(stops[0].start, 10.5);
+});

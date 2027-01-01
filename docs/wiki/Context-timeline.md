@@ -69,7 +69,7 @@ field acceptance stays on **HOLD**.
 
 ## File format
 
-The download uses schema `intelligent-dvr.context-timeline.v5` and method
+The download uses schema `intelligent-dvr.context-timeline.v6` and method
 `joined-results-v1`. It is an unsigned summary and cannot be imported.
 
 | Field | Contents |
@@ -79,6 +79,7 @@ The download uses schema `intelligent-dvr.context-timeline.v5` and method
 | `patterns` | Method, thresholds, definitions and areas behind the [patterns](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Areas-and-patterns), or null. New in v3 |
 | `source.kind`, `live` | `recording` or `live`, and the sessions and gaps of a [live timeline](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Live-timeline). New in v4 |
 | `whole` | For a [recording analyzed in parts](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Whole-recordings): its parts, gaps, breaks in track numbers and how numbers were linked; `source.kind` is then `recording-in-parts`. Null otherwise. New in v5 |
+| `picture_health` | Method, thresholds and definitions behind [picture health](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Picture-health), or null. The `patterns` method is `track-geometry-v2`, which adds objects with people and vehicles stopping. New in v6 |
 | `time` | Length, whether the full length is known, clock basis and sampling interval |
 | `coverage` | Measured and unmeasured seconds for each source |
 | `entries` | Ordered findings, followed by `measured` and `not-measured` intervals |
