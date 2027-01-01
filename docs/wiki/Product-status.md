@@ -1,5 +1,20 @@
 # Product status and evidence
 
+## December 31 checkpoint
+
+**Field acceptance remains HOLD.** This checkpoint covers [main through PR #192](https://github.com/bartytime4life/Intelligent-DVR-Tool/commit/be7f09a6fbfcbaf9768a59704a22bef4df6d1766). Use the [software checks](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Evidence-and-validation#december-31-software-checks) to identify the tested build. Older sections below describe the versions named there.
+
+| Capability | Supported workflow | Evidence still needed |
+| --- | --- | --- |
+| Recording and playback | [Match the original and confirm the presented sample](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Recognition-details#review-what-the-detector-observed). Source-timed decisions use decoded presentation intervals. Retain the historical clock on older reviews. | Verify seeks, stills, reopens and both CSV exports against the exact distributed build and intended browser |
+| Tracking and packaging | The [PC kit](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/PC-testing) includes the adapted evaluator. The [blind review tool](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Checked-evaluation-run#collect-two-independent-tracking-reviews) runs from source. A reviewer only needs the prepared HTML. | Retest source-timed inputs from an extracted kit. Obtain complete independent labels on unseen scenes for [#176](https://github.com/bartytime4life/Intelligent-DVR-Tool/issues/176) |
+| One-source recording | [LAN recording](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/LAN-recording) validates receive offsets and counters before analysis and checks retained journal entries on restart. Recovery starts stopped. | Test interruptions, reconnects and retained files on authorized hardware before the [five-camera pilot](https://github.com/bartytime4life/Intelligent-DVR-Tool/issues/178) |
+| Live AI and scale | [Live AI](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Live-AI-and-tracking) allows two simultaneous sessions, at most one optional GPU worker, up to five analyzed frames per second per camera and a 15-minute session limit. | Prove [actual CUDA execution](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Live-GPU) and measure connected, recorded, analyzed, durably saved and displayed streams separately at 1, 5, 25, 50 and 100 cameras under [#179](https://github.com/bartytime4life/Intelligent-DVR-Tool/issues/179) |
+| Facility and observations | [Zones](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Zones) apply configured rules. [Calibration](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Planar-calibration) and [motion measurements](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Engineering-motion) depend on the view and reference data. | Validate real geometry and movement against independent references. A zone hit cannot establish that an item is misplaced. Anonymous tracks cannot establish identity or intent. |
+| Visual speech | [Kinescope](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Kinescope) supports movement review. Keep the experimental adapter disabled for ordinary operations. | Require separate consent, rights and [qualification](https://github.com/bartytime4life/Intelligent-DVR-Tool/issues/180) before any transcription claim |
+
+## Earlier checkpoints
+
 **Source review, December 15, 2026.** The reviewed [main revision](https://github.com/bartytime4life/Intelligent-DVR-Tool/commit/0b903d0df705c6f07d42abba83150b2edbbe8073) includes [capture recovery](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/docs/verification/live-capture-recovery-2026-12-04/README.md), [generated pilot scoring](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/docs/verification/five-camera-pilot/Scoring-prototype.md), [five-source replay](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/docs/verification/five-camera-pilot/Five-source-replay.md) and the [strict CUDA check](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/143).
 Facility supports [recorder channel search](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/145), [rectangular site search](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/146) and [saving camera placement in Focus map](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/144).
 The [XProtect preset](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Milestone-XProtect) is an addition to that baseline in this patch. Physical interoperability, sustained capacity and site acceptance remain open.
@@ -75,7 +90,7 @@ CI readback.
 **Earlier documentation record:** [PR #116](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/116)
 merged as [`63b06ba2`](https://github.com/bartytime4life/Intelligent-DVR-Tool/commit/63b06ba2aab3adcffc38f52310b55969fb538afe).
 All four hosted workflows passed on the final heads of PRs #114, #115 and #116.
-The [latest documentation and CI record](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/docs/verification/documentation-status-2026-11-12/README.md)
+The [November 12 documentation and CI record](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/docs/verification/documentation-status-2026-11-12/README.md)
 binds those results to their exact revisions. Earlier snapshots below retain
 the workflows' states at their original read times. This documentation follow-up
 does not rerun application suites or establish installed-machine acceptance.

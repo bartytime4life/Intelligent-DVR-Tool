@@ -2,6 +2,24 @@
 
 [Home](../README.md) · [Visual handbook](how-to.md) · [Screenshot atlas](visual-atlas.md) · [Install for PC testing](pc-testing.md) · [Field acceptance](field-acceptance.md) · [Product status](product-status.md)
 
+## Start without a camera
+
+Use the full source checkout and its project Python environment with Python 3.11 or newer and NumPy. The desktop launcher also needs Tkinter. If you have only the extracted PC kit, start with [Install, Check and Start](pc-testing.md). The source demo and the PC kit have different entry points.
+
+1. Open a terminal at the folder containing `DVR-Demo.py`. Use the same interpreter for setup and execution. With that environment active, run the commands below. On Windows use the environment's Python executable.
+2. Wait for **Ready** before running the second command. If setup names a missing dependency, fix that environment first. Use a new output path for every run.
+3. Open **Autonomous-DVR-Demo.html** inside the results folder. Select the crossing example, press **Play** and compare it with the temporary occlusion. The examples use generated paths. The intentionally overlapping split should be blocked.
+4. Keep **execution.json** with the report. Close the tab to finish. To repeat, choose another folder. Preserve a stopped run and its diagnostics even if a partial report opens.
+
+```bash
+python3 DVR-Demo.py --check
+python3 scripts/autonomous-demo.py --plan docs/demo-work-plan.json --output qa-local/first-review
+```
+
+Prefer buttons? Use [Quick check and Run demo](autonomous-demo.md#desktop-starter). To review your own approved recording later, use [Recognition](recording-recognition.md#review-what-the-detector-observed). A demo report is a separate file format.
+
+## Start with an approved source
+
 ![Schematic of five user-controlled steps from approved source to an exported human review.](media/engineering-visuals-2026-12-21/recording.svg)
 
 **Start with one task.** Monitor's **What’s next?** guide offers **Watch cameras**,

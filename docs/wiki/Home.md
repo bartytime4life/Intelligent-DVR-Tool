@@ -17,6 +17,23 @@ task instructions and the [repository overview](https://github.com/bartytime4lif
 > revision before comparing an installed build. Camera accuracy, sustained
 > operation and the 100-camera target require separate acceptance evidence.
 
+## Trace one observation
+
+Follow the [recording clock](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Engineering-contracts#recording-timing) from a decoded frame to the [operator review](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Recognition-details#review-what-the-detector-observed). Then check the [failure and recovery rules](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Engineering-operations) and the [revision ledger](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Evidence-and-validation#december-31-software-checks).
+
+```mermaid
+flowchart TD
+  A[Original recording and saved review] --> B{Source hash matches?}
+  B -->|No| C[Keep pending and locate the original]
+  B -->|Yes| D{Paused sample confirmed?}
+  D -->|No| E[Withhold overlay and retry]
+  D -->|Yes| F[Inspect the sample and decision clock]
+  F --> G[Operator sends selected observations to Events]
+  G --> H[Reopen against the original and verify exports]
+```
+
+A matching file proves which bytes were opened. The browser still has to present the intended picture. Historical rule decisions retain their original timing even when the player can seek precisely. Keep source and derived files separate during a repair.
+
 ## Facility security and observation intelligence
 
 ![Concept panels for observations, body motion, experimental visual speech and item/zone review.](https://raw.githubusercontent.com/wiki/bartytime4life/Intelligent-DVR-Tool/docs/media/business-security-2026-12-21/observation-features.png)
