@@ -11,7 +11,7 @@ export default function PlaybackCopy({origin, expected, frames, onReady}) {
   useEffect(() => {
     const abandon = () => {
       if (!job.current) return;
-      job.current.abort(); job.current = null;
+      job.current.abort(); job.current = null; setDone(null);
       cancelCopy(origin, {keepalive:true}).catch(() => {}); // Nobody is left to tell.
     };
     window.addEventListener('pagehide', abandon);
