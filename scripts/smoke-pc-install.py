@@ -1,5 +1,6 @@
 """CI: test two clean installs, settings retention, tracking and loopback recovery."""
 import argparse
+import hashlib
 import http.client
 import json
 import os
@@ -28,9 +29,17 @@ def main(archive, evidence):
 
 def install(archive, evidence, wheels, attempt):
     with tempfile.TemporaryDirectory(prefix='DVR PC install with spaces ') as directory:
-        with zipfile.ZipFile(archive) as bundle:
-            bundle.extractall(directory)
+        with open(archive, 'rb') as stream:
+            archive_hash = hashlib.file_digest(stream, 'sha256').hexdigest()
+            stream.seek(0)
+            with zipfile.ZipFile(stream) as bundle:
+                bundle.extractall(directory)
         root = Path(directory) / 'Intelligent-DVR-PC'
+        bindings = {'archive_sha256': archive_hash,
+                    'source_commit': json.loads((root/'pc-kit.json').read_text())['source_commit']}
+        binding = evidence/'tested-archive.json'
+        if attempt == 2 and json.loads(binding.read_text(encoding='utf-8')) != bindings:
+            raise RuntimeError('Tested archive changed between clean installations')
         env = {**os.environ, 'DVR_NONINTERACTIVE':'1', 'DVR_PYTHON':sys.executable,
                'PIP_NO_INDEX':'1', 'PIP_FIND_LINKS':wheels.resolve().as_uri()}
         for key in ('DVR_FEEDS_CONFIG', 'DVR_RECORDINGS', 'DVR_ANALYSIS_CONFIG', 'DVR_PORT', 'DVR_STATE_DIR', 'DVR_GEO_LOCAL'):
@@ -63,7 +72,11 @@ def install(archive, evidence, wheels, attempt):
         subprocess.run([interpreter, '-I', '-B', tracking, '--installation', root,
                         '--output', evidence / f'tracking-{attempt}.json'],
                        cwd=directory, env=env, check=True, timeout=120)
+        timing = json.loads((evidence / f'tracking-{attempt}.json').read_text(encoding='utf-8'))
+        print(json.dumps({**bindings, 'attempt': attempt,
+                          'source_clock_controls': timing['source_clock_controls']}), flush=True)
         if attempt == 1:
+            binding.write_text(json.dumps(bindings, indent=2)+'\n', encoding='utf-8')
             run('check', '--port', str(port))
             return
         if not (root/'local-feeds.json').exists():
