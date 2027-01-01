@@ -15,7 +15,7 @@ from .fileops import replace
 
 VIDEO_BYTES = 512 * 1024**2
 REVIEW_BYTES = 32 * 1024**2
-EXTENSIONS = {'.mp4', '.m4v', '.mov', '.avi', '.mkv', '.webm'}
+EXTENSIONS = {'.mp4', '.m4v', '.mov', '.avi', '.mkv', '.webm', '.ts', '.m2ts', '.mts'}
 JOB_KEYS = {'id', 'state', 'phase', 'recording', 'model', 'rules', 'frames_read',
             'frames_analyzed', 'max_frames', 'elapsed_seconds', 'error', 'result_state', 'compare_enhancement', 'backend_preference', 'backend', 'acceleration_code'}
 

@@ -174,7 +174,8 @@ export function buildContext(run, {movement = null, reviews = [], duration = nul
       rules_sha256:receipt.rules_sha256, tracker:tracking?.method ?? null, sighting_score:SIGHTING_SCORE,
       untracked_detections:untracked, tracks_dropped:tracking?.tracks_dropped ?? 0},
     movement:data ? {model:data.model ?? null, samples:data.samples.length, samples_per_second:RATE,
-      fixed_camera_declared:Boolean(data.motion?.fixedCamera), linked_to_track:false} : null,
+      fixed_camera_declared:Boolean(data.motion?.fixedCamera), linked_to_track:false,
+      ...(movement.copySha ? {measured_on_copy_sha256:movement.copySha} : {})} : null,
     coverage:coverageRows, entries, entries_omitted:dropped.size,
   };
   record.summary = summarize(record);

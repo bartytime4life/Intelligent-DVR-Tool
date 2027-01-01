@@ -74,7 +74,7 @@ class SampleTimingTest(unittest.TestCase):
                 class Streams(list): pass
                 streams = Streams([video]); streams.video = [video]
                 container = SimpleNamespace(streams=streams, duration=None,
-                    demux=lambda stream: [SimpleNamespace(is_corrupt=False, decode=lambda: frames)])
+                    demux=lambda stream: [SimpleNamespace(is_corrupt=False, size=1, duration=1, decode=lambda: frames)])
                 av = SimpleNamespace(open=lambda *a, **kw: contextlib.nullcontext(container),
                                      __version__='test', error=SimpleNamespace(FFmpegError=OSError))
                 with self.subTest(times=times), patch.dict('sys.modules', av=av):

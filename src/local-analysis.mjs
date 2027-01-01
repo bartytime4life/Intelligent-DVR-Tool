@@ -7,9 +7,10 @@ export const MAX_IMPORT_BYTES = 64 * 1024 ** 2;
 
 export async function importRecording(file, token, signal, fetcher = fetch) {
   if (!file || file.size < 16 || file.size > MAX_IMPORT_BYTES) throw Error('Choose a recording up to 64 MiB. Larger local files can still use the configured folder.');
-  const types = {webm:'video/webm', mp4:'video/mp4', mov:'video/mp4', avi:'video/x-msvideo', mkv:'video/x-matroska'};
+  const types = {webm:'video/webm', mp4:'video/mp4', mov:'video/mp4', avi:'video/x-msvideo', mkv:'video/x-matroska',
+    ts:'video/mp2t', m2ts:'video/mp2t', mts:'video/mp2t'};
   const mime = types[file.name?.split('.').pop().toLowerCase()] || file.type?.split(';')[0];
-  if (!Object.values(types).includes(mime)) throw Error('Choose a WebM, MP4/MOV, AVI or MKV recording.');
+  if (!Object.values(types).includes(mime)) throw Error('Choose a WebM, MP4/MOV, AVI, MKV or .ts recording. Export other DVR formats as MP4 first.');
   const bytes = await file.arrayBuffer();
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   const sha = [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, '0')).join('');

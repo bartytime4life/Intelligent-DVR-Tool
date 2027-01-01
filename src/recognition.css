@@ -140,3 +140,14 @@
 .recognition-tracks .recognition-counts li { flex-wrap: wrap; }
 .recognition-tracks .recognition-counts small { flex-basis: 100%; color: #8ea3ab; font-size: 11px; }
 .recognition-track-list { display: grid; gap: 6px; max-height: 320px; overflow: auto; margin-top: 10px; }
+
+.playback-copy { padding: 24px; text-align: center; max-width: 560px; }
+.playback-copy p { margin: 10px 0 16px; color: #b4c1cb; line-height: 1.6; font-size: 13px; }
+.playback-copy-progress { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; font-size: 13px; }
+.playback-copy-progress progress { width: min(240px, 100%); accent-color: #55d8ca; }
+.recognition-stage:has(.playback-copy) { aspect-ratio: auto !important; min-height: 240px; }
+.playback-copy-notice { margin: 12px 0; padding: 10px 14px; border: 1px solid #34564f; border-radius: 8px; font-size: 13px; }
+.playback-copy-notice p { color: #b4c1cb; line-height: 1.6; overflow-wrap: anywhere; }
+.playback-copy-notice summary, .local-analysis-unsupported summary { cursor: pointer; }
+.local-analysis-unsupported { margin: 12px 0; font-size: 13px; }
+.local-analysis-unsupported li { margin: 8px 0; color: #b4c1cb; line-height: 1.6; overflow-wrap: anywhere; }

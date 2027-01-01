@@ -45,12 +45,12 @@ function BodyDiagram({motion, player, previewTime}) {
   </div>;
 }
 
-export default function KinescopePanel({onMeasurements, player, scene, hash, duration, frames, index, onSeek, partial, example=null}) {
+export default function KinescopePanel({onMeasurements, player, scene, hash, duration, frames, index, onSeek, partial, copySha=null, example=null}) {
   const [data,setData] = useState(example);
   useEffect(()=>{
     if (!onMeasurements || !data || example) return;
     const { samples, mouth, arm, overlap, sides, motion, duration, model } = data;
-    onMeasurements({hash,data:{ samples, mouth, arm, overlap, sides, motion, duration, model }});
+    onMeasurements({hash,data:{ samples, mouth, arm, overlap, sides, motion, duration, model }, ...(data.measuredOnCopy ? {copySha:data.measuredOnCopy} : {})});
     return () => onMeasurements(null);
   },[data,hash,example,onMeasurements]);
   const [history,setHistory] = useState([]);
@@ -140,12 +140,13 @@ export default function KinescopePanel({onMeasurements, player, scene, hash, dur
       <p>Measure movement locally or attach a Kinescope 2 export. No changes to Events or reports.</p>
       <label><input type="checkbox" checked={allowed} onChange={e=>{if(!e.target.checked) clear();else setAllowed(true);}}/> I have permission to review this footage and its metadata.</label>
       {allowed && player && <MeasureClip id="A" player={player} hash={hash} duration={duration}
-        onResult={next=>{ticket.current++;setData(next);setNotice('');setHistory([]);setReveal(false);}}/>}
+        onResult={next=>{ticket.current++;setData(copySha ? {...next,measuredOnCopy:copySha} : next);setNotice('');setHistory([]);setReveal(false);}}/>}
       <input type="file" aria-label="Attach Kinescope metadata" accept=".json" disabled={!allowed || !Number.isFinite(duration)} onChange={attach}/>
       <p role="status">{notice || (!Number.isFinite(duration)?'Waiting for recording duration.':'')}</p>
     </> : <>
       <p>{example?'Fictional practice scene.':'Recording hash matches. Measurements are unverified.'} Selected DVR sample {frames[index].seconds.toFixed(2)}s · {data.samples.length} visual samples</p>
       {data.generated && <small>Measured locally · {data.generated.model} · {data.generated.usable}/{data.samples.length} samples with landmarks · SHA-256 {hash.slice(0,12)}…</small>}
+      {data.measuredOnCopy && <small>Measured on the playable copy · SHA-256 {data.measuredOnCopy.slice(0,12)}…</small>}
       <QualityReadout data={data}/>
       {data.motion && <MotionLab key={hash} data={data} frames={frames} onSeek={onSeek}/>}
       {data.motion && <BodyDiagram motion={data.motion} player={player} previewTime={example?frames[index].seconds:null}/>}

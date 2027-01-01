@@ -39,7 +39,7 @@ selection without automatic fallback. See [runtime limits](live-gpu.md).
 2. Press **Record webcam clip**, then **Stop recording**. A stop is requested at
    60 seconds; the completed clip must fit within 64 MiB. The microphone stays off.
 3. **Open clip in Recognition**, **Connect local analysis**, then **Import webcam
-   clip**. Alternatively select an existing WebM, MP4/MOV, AVI or MKV file with
+   clip**. Alternatively select an existing WebM, MP4/MOV, AVI, MKV or `.ts` file with
    **Import recording from this computer**. Import does not start inference.
 4. Review the selected model/rules and press **Analyze recording**. Progress,
    cancellation, partial-result labels and exact-source matching remain visible.

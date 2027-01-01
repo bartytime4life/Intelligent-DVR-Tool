@@ -30,7 +30,8 @@ MAX_ITEMS, MAX_SCAN = 10000, 10000
 MAX_FILE_BYTES = 64 * GIB
 BACKUP_EXTENSIONS = EXTENSIONS | {'.bvr', '.dav', '.264', '.265', '.h264', '.h265', '.ts', '.ps', '.mpg', '.mpeg', '.wmv', '.asf'}
 CONFIG_KEYS = {'source_folder', 'backup_folder', 'max_storage_gib', 'reserve_gib', 'settle_seconds', 'recursive'}
-MIMES = {'.webm': 'video/webm', '.mkv': 'video/x-matroska', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.avi': 'video/x-msvideo'}
+MIMES = {'.webm': 'video/webm', '.mkv': 'video/x-matroska', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.avi': 'video/x-msvideo',
+         '.ts': 'video/mp2t', '.m2ts': 'video/mp2t', '.mts': 'video/mp2t'}
 
 
 def atomic_private_json(path, value):
@@ -611,6 +612,15 @@ class BackupLibrary:
                     self.error = 'Backup paused after a storage or folder failure. Existing copies remain saved; check folders and reconnect.'
                     if self.analysis:
                         with contextlib.suppress(Exception): self.jobs.cancel(self.analysis['job'])
+
+    def copy_source(self, identifier):
+        """The saved original and its fingerprint, for a viewing copy. The copy never enters the library."""
+        with self.lock:
+            row = self.db.execute('SELECT * FROM items WHERE id=?', (identifier,)).fetchone() if self.db else None
+            if row is None or row['state'] != 'completed' or row['bytes'] > VIDEO_BYTES:
+                raise LibraryError('NOT_FOUND', 'This backup has no completed analysis to view.', 404)
+            self._check_roots(include_source=False)
+            return self._source_path(row), row['sha256']
 
     def open_artifact(self, identifier, kind):
         with self.lock:

@@ -13,12 +13,13 @@ import time
 
 from .evaluation import anchor
 from .fileops import open_regular
+from .media_coverage import HEADER_BYTES, transport_stream
 
 MAX_IMPORT_BYTES = 64 * 1024**2
 MAX_INBOX_BYTES = 512 * 1024**2
 MAX_INBOX_FILES = 20
 MIMES = {'video/webm': '.webm', 'video/mp4': '.mp4',
-         'video/x-msvideo': '.avi', 'video/x-matroska': '.mkv'}
+         'video/x-msvideo': '.avi', 'video/x-matroska': '.mkv', 'video/mp2t': '.ts'}
 
 
 class ImportError(ValueError):
@@ -90,7 +91,7 @@ def import_recording(folder, stream, length, mime, expected_hash, *, clock=time.
 def _import_recording(folder, stream, length, mime, expected_hash, *, clock):
     """Hash before publishing; no caller paths, filenames, overwrites or decoding."""
     if type(length) is not int or not 16 <= length <= MAX_IMPORT_BYTES or mime not in MIMES:
-        raise ImportError('Import a WebM, MP4, AVI or MKV recording up to 64 MiB.')
+        raise ImportError('Import a WebM, MP4, AVI, MKV or .ts recording up to 64 MiB.')
     if not isinstance(expected_hash, str) or not re.fullmatch('[a-f0-9]{64}', expected_hash):
         raise ImportError('A recording SHA-256 is required. Choose the file again.')
     destination = folder / ('import-' + expected_hash + MIMES[mime])
@@ -125,7 +126,7 @@ def _import_recording(folder, stream, length, mime, expected_hash, *, clock):
                 block = stream.read(min(256 * 1024, remaining))
                 if not block:
                     raise ImportError('Recording transfer was interrupted. Retry the same file.')
-                header = (header + block)[:16] if len(header) < 16 else header
+                header = (header + block)[:HEADER_BYTES] if len(header) < HEADER_BYTES else header
                 remaining -= len(block)
                 output.write(block)
                 digest.update(block)
@@ -133,7 +134,8 @@ def _import_recording(folder, stream, length, mime, expected_hash, *, clock):
                 raise ImportError('Recording fingerprint changed during import. Choose the file again.')
             valid = ((mime in ('video/webm', 'video/x-matroska') and header[:4] == b'\x1aE\xdf\xa3') or
                      (mime == 'video/mp4' and header[4:8] == b'ftyp') or
-                     (mime == 'video/x-msvideo' and header[:4] == b'RIFF' and header[8:12] == b'AVI '))
+                     (mime == 'video/x-msvideo' and header[:4] == b'RIFF' and header[8:12] == b'AVI ') or
+                     (mime == 'video/mp2t' and transport_stream(header)))
             if not valid:
                 raise ImportError('This file does not have the selected video container header. Playlists and text are refused.')
             output.flush()

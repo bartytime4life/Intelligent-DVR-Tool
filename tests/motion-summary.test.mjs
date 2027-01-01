@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readKinescope} from '../src/kinescope.mjs';
 import {summarizeMotion,compareMotion,motionReport,motionCsv} from '../src/motion-summary.mjs';
+import {bodyReport} from '../src/body-measurements.mjs';
 
 function fixture(xs=[0,3,null,9,12,15],times=[0,.1,.18,.25,.35,.45]) {
   const packet={schema:'kinescope.review.v2',source:'local single clip',reviewRequired:true,
@@ -84,4 +85,14 @@ test('all twelve joints retain independent measurements',()=>{
   const s=summarizeMotion(data);
   assert.deepEqual(s.rows.map(r=>r.pathPixels),Array.from({length:12},(_,j)=>j*5));
   assert.deepEqual(s.rows.map(r=>r.name),['Left Shoulder','Right Shoulder','Left Elbow','Right Elbow','Left Wrist','Right Wrist','Left Hip','Right Hip','Left Knee','Right Knee','Left Ankle','Right Ankle']);
+});
+
+test('movement measured on a viewing copy names the original and the copy',()=>{
+  const plain=motionReport(fixture(),[0,2]); assert.ok(!('measuredOnCopySha256' in plain.source));
+  const copy='c'.repeat(64), report=motionReport({...fixture(),measuredOnCopy:copy},[0,2],[3,5]);
+  assert.equal(report.source.sha256,'a'.repeat(64)); assert.equal(report.source.measuredOnCopySha256,copy);
+  const lines=motionCsv(report).trim().split('\r\n');
+  assert.ok(lines[0].endsWith('"measured_on_copy_sha256"'));
+  assert.equal(lines.length,25); assert.ok(lines.slice(1).every(l=>l.endsWith('"'+copy+'"')));
+  assert.equal(bodyReport({...fixture(),measuredOnCopy:copy},[0,2]).source.measuredOnCopySha256,copy);
 });

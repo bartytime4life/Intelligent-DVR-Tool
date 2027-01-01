@@ -146,6 +146,10 @@ class LibraryTest(unittest.TestCase):
         self.assertGreater(row['observations'], 0)
         with self.library.open_artifact(row['id'], 'result')[0] as stream:
             self.assertEqual(json.load(stream)['receipt']['source_sha256'], row['sha256'])
+        path, sha = self.library.copy_source(row['id'])  # For a viewing copy; nothing is added to the library.
+        self.assertEqual((hashlib.sha256(path.read_bytes()).hexdigest(), sha), (row['sha256'], row['sha256']))
+        with self.assertRaises(LibraryError):
+            self.library.copy_source('0' * 32)
         self.library.stop(); self.library.close(); self.library = self.make()
         self.assertEqual(self.first()['state'], 'completed')
 

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 
-def build(root, *, training_model=False):
+def build(root, *, training_model=False, formats=False):
     import cv2
     import numpy as np
     import onnx
@@ -51,6 +51,10 @@ def build(root, *, training_model=False):
     source_bytes=(recordings/'synthetic.webm').read_bytes()
     (recordings/'truncated.webm').write_bytes(source_bytes[:len(source_bytes)//2])
     (recordings / 'invalid.mp4').write_text('not a video')
+    if formats:
+        from recording_formats import ROWS, write
+        write(recordings / 'parking-h265.ts', **ROWS['h265.ts'])
+        (recordings / 'gate.dav').write_bytes(b'DHAV' + bytes(60))
     (root / 'labels.json').write_text('["person"]')
     (root / 'rules.json').write_text('[{"name":"whole frame","label":"person","rect":[0,0,1,1],"dwell":1}]')
     (root / 'config.json').write_text(json.dumps({'models': models,
@@ -62,5 +66,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--training-model', action='store_true', help='Include the input-dependent light-response fixture')
+    parser.add_argument('--formats', action='store_true', help='Include an H.265 transport stream and a maker-only file')
     args = parser.parse_args()
-    build(args.output, training_model=args.training_model)
+    build(args.output, training_model=args.training_model, formats=args.formats)

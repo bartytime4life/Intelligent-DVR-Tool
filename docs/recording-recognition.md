@@ -73,6 +73,10 @@ selection, overrides and execution evidence. A trace can still be requested inde
 
 ## Review what the detector observed
 
+If the browser cannot play the recording, such as H.265 or `.ts`, use
+[Make a playable copy](recording-formats.md#make-a-playable-copy). The original stays the
+matched evidence.
+
 For one joined view of everything found in the recording, use the
 [Context timeline](context-timeline.md) under the video.
 

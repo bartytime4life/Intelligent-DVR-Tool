@@ -38,7 +38,8 @@ from .recording_import import import_recording, ImportError as RecordingImportEr
 from .enhancement import PROFILE as ENHANCEMENT_PROFILE, validate_trace as validate_enhancement
 from .faces import DETECTOR as FACE_DETECTOR, RECOGNIZER as FACE_RECOGNIZER, EMBEDDING, verify_model
 from .people import PeopleStore, CONSENT_STATEMENT, PEOPLE_LIMIT, append_view, valid_name, now as utc_now
-from .media_coverage import validate as validate_coverage
+from .media_coverage import HEADER_BYTES, transport_stream, validate as validate_coverage
+from .playback_copy import CopyError, PlaybackCopies
 from .backup_library import BackupLibrary, LibraryError, atomic_private_json
 from .dvr_setup import CameraSetup, pick_folder
 
@@ -75,7 +76,8 @@ TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=u
          '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
          '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8',
          '.webm': 'video/webm', '.mkv': 'video/x-matroska', '.mp4': 'video/mp4', '.m4v': 'video/mp4',
-         '.mov': 'video/quicktime', '.avi': 'video/x-msvideo'}
+         '.mov': 'video/quicktime', '.avi': 'video/x-msvideo',
+         '.ts': 'video/mp2t', '.m2ts': 'video/mp2t', '.mts': 'video/mp2t'}
 
 
 def content_type(path):
@@ -137,9 +139,16 @@ def signature(st):
     return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns
 
 
+RAW_VIDEO = 'This is raw video without frame times, so events could not be placed in time. Export it from the DVR as MP4 (H.264 or H.265) or .ts.'
+OWN_FORMAT = 'This format needs the DVR maker\'s own player. Use that player to export it as MP4 (H.264 or H.265) or .ts.'
+OLD_FORMAT = 'This format is not supported for analysis. Export it from the DVR as MP4 (H.264 or H.265) or .ts.'
+EXPORT_FIRST = {**dict.fromkeys(('.264', '.265', '.h264', '.h265'), RAW_VIDEO), **dict.fromkeys(('.dav', '.bvr'), OWN_FORMAT),
+                **dict.fromkeys(('.ps', '.mpg', '.mpeg', '.wmv', '.asf', '.flv'), OLD_FORMAT)}
+
+
 def video_header(header):
     return ((header[:4] == b'RIFF' and header[8:12] == b'AVI ') or
-            header[:4] == b'\x1aE\xdf\xa3' or header[4:8] == b'ftyp')
+            header[:4] == b'\x1aE\xdf\xa3' or header[4:8] == b'ftyp' or transport_stream(header))
 
 
 def load_catalog(config):
@@ -250,6 +259,7 @@ class Jobs:
         self.diagnostics = Diagnostics(self.store.directory / 'diagnostics' if self.store else None)
         self.store_failed = False
         self.retained_directory = None
+        self.playback = PlaybackCopies()
         self.model_cache = None  # (path, sha256, file signature) verified for the current owner's session
         if self.store:
             self.job, self.retained_directory = self.store.job, self.store.job_directory
@@ -257,11 +267,15 @@ class Jobs:
     def available(self):
         with self.lock:
             # Do not recursively scan disks or return filesystem paths.
-            choices = {}
+            choices, unsupported = {}, []
             with os.scandir(self.recordings) as entries:
                 for entry in itertools.islice(entries, 1000):
                     path = self.recordings / entry.name
-                    if path.suffix.lower() not in EXTENSIONS or len(entry.name) > 160:
+                    if len(entry.name) > 160:
+                        continue
+                    if path.suffix.lower() not in EXTENSIONS:
+                        if path.suffix.lower() in EXPORT_FIRST and len(unsupported) < 20:
+                            unsupported.append({'name': entry.name, 'message': EXPORT_FIRST[path.suffix.lower()]})
                         continue
                     try:
                         regular(path, VIDEO_BYTES)
@@ -276,6 +290,7 @@ class Jobs:
             models = [{k: item[k] for k in ('id', 'name', 'profile', 'sha256', 'labels_sha256')} for item in self.catalog['models'].values()]
             rules = [self.rule_choice(item) for item in self.catalog['rules'].values()]
             return {'recordings': [{'id': key, 'name': p.name, 'bytes': sig[2]} for key, (p, sig) in choices.items()],
+                    'unsupported': unsupported,
                     'models': models, 'rules': rules, 'limits': LIMITS,
                     'enhancement_comparisons': [ENHANCEMENT_PROFILE],
                     'backend': self.backend, 'job': None if self.managed else self.snapshot(),
@@ -553,6 +568,28 @@ class Jobs:
                 raise JobError('JOB_GONE', 'This job is no longer retained. Reconnect and explicitly start another recording.', 404)
             return dict(self.job) if self.job else None
 
+    def _no_copy_running(self):
+        if self.playback.running:
+            raise JobError('BUSY', 'A playable copy is being made. Wait for it or cancel it first.', 409)
+
+    def start_copy(self, key, source, expected_sha=None):
+        """Explicit viewing copy of an analyzed recording; never overlaps analysis, recording or imports."""
+        with self.lock:
+            if self.closed:
+                raise JobError('STOPPED', 'The local service is stopping.', 503)
+            if self.owner is not None or self.importing or self.face_busy or (self.job and self.job['state'] not in TERMINAL):
+                raise JobError('BUSY', 'Wait for the current analysis, import or recorder to finish, then make the copy.', 409)
+            try:
+                return self.playback.start(key, source, expected_sha)
+            except CopyError as exc:
+                raise JobError(exc.code, str(exc), exc.status) from None
+
+    def copy_call(self, action, key):
+        try:
+            return getattr(self.playback, action)(key)
+        except CopyError as exc:
+            raise JobError(exc.code, str(exc), exc.status) from None
+
     def claim(self, owner):
         with self.lock:
             if self.closed or self.store_failed:
@@ -561,6 +598,7 @@ class Jobs:
                 raise JobError('BUSY', 'Wait for analysis or stop the LAN recorder first.', 409)
             if self.importing:
                 raise JobError('BUSY', 'Wait for the recording import to finish.', 409)
+            self._no_copy_running()
             self.owner = owner; self.model_cache = None
 
     def release(self, owner):
@@ -599,6 +637,8 @@ class Jobs:
                 raise JobError('BUSY', 'Wait for the recording import to finish, then refresh the choices.', 409)
             if self.face_busy:
                 raise JobError('BUSY', 'Wait for face processing to finish, then retry.', 409)
+            if owner is None:
+                self._no_copy_running()
             if (not isinstance(request, dict) or set(request) not in
                     ({'recording', 'model', 'rules'}, {'recording', 'model', 'rules', 'compare_enhancement'})
                     or any(not isinstance(v, str) for v in request.values())
@@ -720,8 +760,8 @@ class Jobs:
                 raise JobError('SOURCE_CHANGED', 'The recorded segment fingerprint changed. No results were accepted.')
             video = directory / ('source' + source.suffix.lower())
             with video.open('rb') as stream:
-                if not video_header(stream.read(16)):
-                    raise JobError('INVALID_VIDEO', 'Choose an MP4/MOV, WebM/MKV or AVI recording. Playlists and text files are not supported.')
+                if not video_header(stream.read(HEADER_BYTES)):
+                    raise JobError('INVALID_VIDEO', 'This is not a standard MP4/MOV, WebM/MKV, AVI or transport stream (.ts) recording, whatever its name says. Some DVRs save their own format under an .mp4 name. Export it again from the DVR or its player as standard MP4, then choose the new file. Playlists and text files are not supported.')
             model_path, model_hash = self._model(model, directory, began, cache), model['sha256']
             labels_hash = self._copy(model['labels'], directory / 'labels.json', 64 * 1024, began)
             rules_hash = self._copy(rules['path'], directory / 'rules.json', 64 * 1024, began)
@@ -912,12 +952,16 @@ class Jobs:
         with self.lock:
             self.closed = True
             self.cancel_event.set()
+        self.playback.close()
         if self.thread:
             self.thread.join(timeout=10)
         if self.directory and (not self.thread or not self.thread.is_alive()):
             self.directory.cleanup()
         if self.store and (not self.thread or not self.thread.is_alive()):
             self.store.close()
+
+
+COPY_PATH = re.compile('/api/(analysis/jobs|library/items)/([a-f0-9]{32})/playback(/cancel|/video)?')
 
 
 class LocalServer(ThreadingHTTPServer):
@@ -1091,6 +1135,17 @@ class Handler(BaseHTTPRequestHandler):
                 body = json.loads(self.rfile.read(length))
             except (ValueError, UnicodeError):
                 raise JobError('BODY', 'Invalid JSON request.') from None
+            match = COPY_PATH.fullmatch(path)
+            if match and match[3] != '/video':
+                if body != {}:
+                    raise JobError('BODY', 'This action takes an empty object.')
+                if jobs is None:
+                    raise JobError('ANALYSIS_DISABLED', 'Recording analysis is not configured.', 503)
+                key = match[1] + '/' + match[2]
+                if match[3]:
+                    return self._json(jobs.copy_call('cancel', key))
+                source = library.copy_source(match[2]) if match[1] == 'library/items' else (jobs.artifact(match[2], 'source')[0], None)
+                return self._json(jobs.start_copy(key, *source), 202)
             if path == '/api/library/configure':
                 return self._json(library.configure(body))
             if path == '/api/library/start':
@@ -1159,6 +1214,10 @@ class Handler(BaseHTTPRequestHandler):
             if match:
                 return self._json(jobs.cancel(match[1]))
         if self.command == 'GET':
+            match = COPY_PATH.fullmatch(path)
+            if match and match[3] != '/cancel' and jobs is not None:
+                key = match[1] + '/' + match[2]
+                return self._file(jobs.copy_call('open', key), 'video/mp4') if match[3] else self._json(jobs.copy_call('status', key))
             if path == '/api/library/status':
                 return self._json(library.status())
             if path == '/api/setup/cameras':

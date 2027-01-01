@@ -77,7 +77,7 @@ cloud account or model download is introduced.
 
 | Existing system | Practical path | What needs checking |
 | --- | --- | --- |
-| OEM saves MP4, MOV, M4V, AVI, MKV or WebM | Watch the finished-recording folder; analyze verified copies | Actual container, codec, permissions and recording-close behavior |
+| OEM saves MP4, MOV, M4V, AVI, MKV, WebM or `.ts` | Watch the finished-recording folder; analyze verified copies | Actual container, codec, permissions and recording-close behavior |
 | OEM uses BVR, DAV, raw H.264/H.265 or another listed legacy format | Keep a backup copy; use the OEM's standard-video export for analysis | Export availability, timestamps, audio and codec |
 | IP camera or DVR/NVR exposes authorized RTSP channels | Add a channel in the guided form below; explicitly connect in Monitor | Device's documented private IPv4 address, channel path and viewer credentials |
 | DVR offers only a vendor cloud or closed SDK | Use an authorized local standard-video export if available | A vendor-specific adapter is still needed; none is implied |
@@ -174,11 +174,11 @@ tool does not delete saved evidence to make room. Disk/OS failures can still
 interrupt work; fsync/SQLite tests do not establish power-loss durability.
 
 Supported backup extensions: `.mp4`, `.m4v`, `.mov`, `.avi`, `.mkv`, `.webm`,
-`.bvr`, `.dav`, `.264`, `.265`, `.h264`, `.h265`, `.ts`, `.ps`, `.mpg`, `.mpeg`,
-`.wmv`, `.asf`. Other extensions are ignored; there is no universal binary-file
+`.ts`, `.m2ts`, `.mts`, `.bvr`, `.dav`, `.264`, `.265`, `.h264`, `.h265`, `.ps`,
+`.mpg`, `.mpeg`, `.wmv`, `.asf`. Other extensions are ignored; there is no universal binary-file
 or proprietary-container decoder. Empty files are skipped. Files above 64 GiB
-are not copied and are reported. Analysis is limited to the first six container
-extensions above, 512 MiB per file, 6,000 decoded frames and the existing five-
+are not copied and are reported. Analysis is limited to the first nine
+extensions above ([formats](recording-formats.md)), 512 MiB per file, 6,000 decoded frames and the existing five-
 minute worker budget; eligible files can still fail codec/coverage validation.
 Large copies and original audio remain byte-identical; analysis does not add
 speech or audio analysis. The library holds at most 10,000 unique recordings and

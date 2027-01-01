@@ -216,7 +216,7 @@ or authenticate an edited review. Keep the generated backend check, service run
 observation and raw artifacts together. A CPU fallback is a valid fallback result,
 **not** a CUDA pass. Compare model, labels, rules and source hashes across both runs.
 
-Analysis eligibility: MP4/M4V/MOV/AVI/MKV/WebM, at most 512 MiB, 6,000 decoded
+Analysis eligibility: MP4/M4V/MOV/AVI/MKV/WebM/TS, at most 512 MiB, 6,000 decoded
 frames and a five-minute worker budget. Other supported OEM extensions are backup
 only; copies over 64 GiB are rejected. Mark partial coverage **PARTIAL**, never a
 full decode pass. Video decoding remains CPU-based; CUDA accelerates inference.

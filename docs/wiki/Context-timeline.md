@@ -65,7 +65,7 @@ The download uses schema `intelligent-dvr.context-timeline.v1` and method
 
 | Field | Contents |
 | --- | --- |
-| `source`, `analysis`, `movement` | Recording fingerprint, model and rules fingerprints, sampling, and whether movement was attached |
+| `source`, `analysis`, `movement` | Recording fingerprint, model and rules fingerprints, sampling, and whether movement was attached. `movement.measured_on_copy_sha256` appears when it was measured on a [playable copy](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Recording-formats#make-a-playable-copy) |
 | `time` | Length, whether the full length is known, clock basis and sampling interval |
 | `coverage` | Measured and unmeasured seconds for each source |
 | `entries` | Ordered findings, followed by `measured` and `not-measured` intervals |

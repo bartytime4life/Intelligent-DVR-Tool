@@ -12,14 +12,14 @@ from .media_coverage import MESSAGES as COVERAGE
 
 # Analyzer child (edge.analysis_worker) and parent-observed analysis exits.
 ANALYSIS = {**COVERAGE,
-    'VIDEO_OPEN_FAILED': 'The analyzer could not open the recording. Check that it plays locally and uses a supported codec; no result was published.',
+    'VIDEO_OPEN_FAILED': 'The analyzer could not open the recording. Check that it plays locally, or export it again as H.264 or H.265 in an MP4 or .ts file. No result was published.',
     'FRAME_RATE_INVALID': 'The recording has no valid frame rate, so rule timing cannot be computed. Re-encode a constant-frame-rate copy and retry.',
     'STRIDE_EXCEEDS_GAP': 'At this recording frame rate the sampling interval exceeds a rule max_gap. Adjust the rules or use a higher-frame-rate recording.',
     'MODEL_LOAD_FAILED': 'The selected runtime could not load the configured model. Check the model file and its configured profile.',
     'MODEL_OUTPUT_INVALID': 'The model output does not match its configured profile and labels. Check the model, profile and labels file.',
     'INFERENCE_FAILED': 'Inference failed on a frame. Check the model and profile; no result was published.',
     'FRAME_TOO_LARGE': 'The recording exceeds the 4K frame bound. Analyze a lower-resolution copy.',
-    'NO_FRAMES': 'No frames could be decoded from the recording. Check that it plays locally; no result was published.',
+    'NO_FRAMES': 'No frames could be decoded from the recording. The installed decoder may not support its format; on Linux it cannot read AV1. Export it again as H.264 or H.265. No result was published.',
     'DETECTION_LIMIT': 'The recording produced more than 100,000 detections. Split it or raise the rule thresholds.',
     'RESULT_LIMIT': 'The review result would exceed 32 MiB. Split the recording into shorter parts.',
     'INPUT_CHANGED': 'An input changed during analysis. Restore the configured files and retry.',
@@ -29,6 +29,19 @@ ANALYSIS = {**COVERAGE,
     'FILE_SIZE_LIMIT': 'Analysis reached its output file-size limit. Split the recording.',
     'WORKER_KILLED': 'The operating system stopped the analyzer, possibly for low memory. Check free memory and retry a shorter recording.',
     'WORKER_CRASHED': 'The analyzer stopped in native code, possibly at its memory limit. Check the recording and model, then retry.',
+}
+# Viewing-copy child (edge.playback_copy). The original recording and its results are never touched.
+PLAYBACK = {
+    'COPY_SOURCE': 'The original recording could not be read in full, so no copy was made. Check the saved original, then retry.',
+    'COPY_TIMING': 'This recording has missing or repeated frame times, so a copy could not keep them. Export it again from the DVR as MP4.',
+    'COPY_SIZE': 'The playable copy would exceed 512 MiB. Export a shorter part of the recording and analyze that.',
+    'COPY_ENCODER': 'The installed video package cannot make a playable copy. Rerun the installer, then retry.',
+    'DEPENDENCY_MISSING': 'Required video dependencies are missing or incompatible. Rerun the installer.',
+    'MEMORY_LIMIT': 'Making the copy reached its memory limit. Use a lower-resolution recording.',
+    'CPU_LIMIT': 'Making the copy reached its CPU-time limit. Use a shorter recording.',
+    'FILE_SIZE_LIMIT': 'The playable copy would exceed 512 MiB. Export a shorter part of the recording and analyze that.',
+    'WORKER_KILLED': 'The operating system stopped the copy, possibly for low memory. Check free memory and retry.',
+    'WORKER_CRASHED': 'The copy stopped in native video code. Export the recording again from the DVR as MP4, then retry.',
 }
 # Segment capture and RTSP/public preview children.
 _RTSP = ('STREAM_OPEN_FAILED', 'STREAM_INTERRUPTED', 'UPSTREAM_UNREACHABLE', 'REDIRECT_REFUSED',
