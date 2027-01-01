@@ -10,6 +10,8 @@ import BackupLibrary from './BackupLibrary.jsx';
 import AcceptanceReceipts from './AcceptanceReceipts.jsx';
 import RecognitionReport from './RecognitionReport.jsx';
 import ContextTimeline from './ContextTimeline.jsx';
+import { downloadBlob } from './clip-capture.mjs';
+import { MAX_SAVED_BYTES, SAVED_SCHEMA, openSavedTimeline, saveTimeline } from './saved-timeline.mjs';
 import { originalLength } from './playback-copy.mjs';
 import PatternSettings from './PatternSettings.jsx';
 import { defaultSettings, ruleAreas } from './patterns.mjs';
@@ -35,6 +37,7 @@ const tasks = [
 
 export default function RecognitionReview({ onImport, onValidateImport, active = true, clip, onClip, reviews = [], evidence = null, onClearEvidence, onRecorderStatus, onZoneStill, taskRequest }) {
   const [measurements, setMeasurements] = useState(null);
+  const [savedOpened, setSavedOpened] = useState(0);
   // The player forgets its state on every seek; the matched file's length does not change.
   const [recordingLength, setRecordingLength] = useState(null);
   const [run, setRun] = useState(null), [index, setIndex] = useState(0);
@@ -127,12 +130,17 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
     const ticket = ++generation.current; sourceGeneration.current++;
     setError(''); setStatus('Reading recognition results…');
     try {
-      if (file.size > MAX_REVIEW_BYTES) throw Error('Recognition results exceed 32 MiB. Split the recording before analysis.');
-      const parsed = parseRecognition(JSON.parse(await file.text()));
+      if (file.size > MAX_SAVED_BYTES) throw Error('This file is larger than 64 MiB, so it was not opened.');
+      const value = JSON.parse(await file.text()), saved = value?.schema === SAVED_SCHEMA ? openSavedTimeline(value) : null;
+      if (!saved && file.size > MAX_REVIEW_BYTES) throw Error('Recognition results exceed 32 MiB. Split the recording before analysis.');
+      const parsed = saved ? saved.run : parseRecognition(value);
       if (ticket !== generation.current || !reviewOpening.current.isCurrent(intent)) return;
       transfer.current.cancel(); // Also invalidate a Send begun while file.text() was pending.
       setRun(parsed); setDetectionInput('original'); setSource(null); setMedia({}); setIndex(0); setLocal(null); setMatches(null);
-      setStatus('Results loaded. Choose the original recording to verify and view the detections.');
+      if (saved) {
+        setPatternState({...saved.patterns, run:parsed}); setSavedOpened(n => n + 1); setPersonMovement(saved.people ? {run:parsed, value:saved.people} : null);
+        setStatus(`Saved timeline opened. Choose its original recording${saved.name ? ` (${saved.name})` : ''} to verify it and view its moments. ${saved.notes.join(' ')}`.trim());
+      } else setStatus('Results loaded. Choose the original recording to verify and view the detections.');
     } catch (err) { if (ticket === generation.current && reviewOpening.current.isCurrent(intent)) { setError(err.message); setStatus(''); } }
   }
   async function loadVideo(event) {
@@ -156,6 +164,13 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
     } catch (err) {
       if (ticket === generation.current && sourceTicket === sourceGeneration.current && reviewOpening.current.isCurrent(intent)) { setError(err.message); setStatus(''); }
     }
+  }
+  function saveTimelineFile() {
+    try {
+      const made = saveTimeline(run, {patterns, people, name:source?.name ?? null});
+      downloadBlob(new Blob([made.text], {type:'application/json'}), made.file);
+      setError(''); setStatus(`Timeline file saved as ${made.file}. It holds the results, areas and thresholds, not the video. Keep the original recording to open it again.${made.movementLeftOut ? ' Movement of each person was too large to include.' : ''}`);
+    } catch (err) { setError(err.message); }
   }
   function openLocalResult({ bundle, file, name, local: origin = null, playback = null }, intent) {
     if (!reviewOpening.current.isCurrent(intent)) return false;
@@ -451,12 +466,13 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
           <ContextTimeline key={run.receipt.source_sha256 + run.receipt.rules_sha256} run={run} reviews={reviews} matched={Boolean(source)}
             movement={measurements?.hash === run.receipt.source_sha256 ? measurements : null}
             duration={recordingLength?.source === source ? recordingLength?.seconds ?? null : null}
-            player={video} sourceKey={playUrl} people={people} patterns={patterns} seconds={(target ?? frame).seconds} onOpen={openMoment}>
+            player={video} sourceKey={playUrl} onSave={saveTimelineFile} people={people} patterns={patterns} seconds={(target ?? frame).seconds} onOpen={openMoment}>
             {run.whole ? <p className="hint">Movement of each person is measured on one ordinary analysis at a time. It is not available for a recording analyzed in parts.</p>
               : <PersonMovement key={source?.url} origin={source?.playback} run={run} value={people} fixedCamera={patterns.fixedCamera} onChange={value => {
               setPersonMovement({run, value}); if (value) setPatternState({...patterns, run, fixedCamera:value.fixedCamera});
             }} />}
-            {run.tracking && <PatternSettings key={run.trace.run_id} value={patterns} areas={analysisAreas} onChange={setPatterns} onDraft={setDraftArea} />}
+            {/* Opening a saved timeline restores its thresholds, so the form starts again and cannot show values typed before. */}
+            {run.tracking && <PatternSettings key={`${run.trace.run_id}-${savedOpened}`} value={patterns} areas={analysisAreas} onChange={setPatterns} onDraft={setDraftArea} />}
           </ContextTimeline>
           {onZoneStill && source && <button className="text-button recognition-zone-still" disabled={!boxesVisible} onClick={() => {
             const picture = video.current;

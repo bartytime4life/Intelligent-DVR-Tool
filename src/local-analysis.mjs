@@ -1,4 +1,5 @@
 import { MAX_REVIEW_BYTES, MAX_VIDEO_BYTES, parseRecognition, matchRecording } from './recognition.mjs';
+import { keepParts } from './saved-timeline.mjs';
 import { parseManifest } from './recording-parts.mjs';
 import { joinPartsAsync } from './timeline-builder.mjs';
 
@@ -130,7 +131,7 @@ export async function openWholeRun(key, token, signal, { fetcher = fetch, onProg
     reviews.set(part.index, JSON.parse(await (await get(`parts/${part.index}`, MAX_REVIEW_BYTES)).text()));
   }
   onProgress('Joining the parts into one timeline…');
-  const bundle = await joinPartsAsync(manifest, reviews);
+  const bundle = keepParts(await joinPartsAsync(manifest, reviews), manifest, reviews);
   if (signal?.aborted) throw new DOMException('Result opening cancelled', 'AbortError');
   let file = null;
   if (manifest.parent.bytes <= MAX_VIDEO_BYTES) try {

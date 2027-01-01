@@ -3,6 +3,7 @@ import { buildContext, clock, contextAt, contextExport, channelLabel } from './c
 import { downloadBlob } from './clip-capture.mjs';
 import { buildContextAsync, heavy } from './timeline-builder.mjs';
 import Chapters from './Chapters.jsx';
+import FindAsk from './FindAsk.jsx';
 import './context-timeline.css';
 
 const PATTERNS = ['areas', 'travel', 'near'];
@@ -21,7 +22,7 @@ function merged(intervals, least) {
   return out;
 }
 
-export default function ContextTimeline({run, reviews, movement, people, patterns, duration, matched, player, sourceKey, seconds, onOpen, children}) {
+export default function ContextTimeline({run, reviews, movement, people, patterns, duration, matched, player, sourceKey, seconds, onOpen, onSave, children}) {
   // A long recording is built in the background, so the page keeps responding. Short ones are built at once.
   const slow = heavy(run);
   const direct = useMemo(() => {
@@ -86,7 +87,7 @@ export default function ContextTimeline({run, reviews, movement, people, pattern
   const choose = value => { setShow(value); setRefs(null); setLimit(PAGE); };
   return <section className="context-timeline" aria-label="Context timeline">
     <div className="context-heading"><div><p className="eyebrow">{live ? 'WHAT THE CAMERA SHOWED' : 'WHAT HAPPENS IN THIS VIDEO'}</p><h2>Context timeline</h2></div>
-      <button type="button" className="button" onClick={() => downloadBlob(new Blob([contextExport(record)], {type:'application/json'}), live ? `dvr-live-${record.live.started_at.slice(0, 19).replace(/\D/g, '')}-context.json` : `dvr-${record.source.sha256.slice(0, 12)}-context.json`)}>Download timeline JSON</button></div>
+      <div className="context-actions">{onSave && <button type="button" className="button" onClick={onSave}>Save timeline file</button>}<button type="button" className="button" onClick={() => downloadBlob(new Blob([contextExport(record)], {type:'application/json'}), live ? `dvr-live-${record.live.started_at.slice(0, 19).replace(/\D/g, '')}-context.json` : `dvr-${record.source.sha256.slice(0, 12)}-context.json`)}>Download timeline JSON</button></div></div>
     <div className="context-lanes" aria-hidden="true">
       <div className="context-names">{lanes.map(l => <span key={l.id}>{l.label}</span>)}</div>
       <svg viewBox={`0 0 ${WIDTH} ${lanes.length * LANE}`} preserveAspectRatio="none" style={{height:lanes.length * 26, ...(live ? {cursor:'default'} : {})}} onClick={live ? undefined : e => {
@@ -129,6 +130,7 @@ export default function ContextTimeline({run, reviews, movement, people, pattern
     })}</ol>
     <Chapters record={record} live={live} matched={Boolean(matched)} player={player} sourceKey={sourceKey} onOpen={onOpen}
       onList={ids => { setRefs(new Set(ids)); setLimit(PAGE); requestAnimationFrame(() => document.getElementById('context-entries-title')?.scrollIntoView({block:'nearest'})); }} />
+    <FindAsk record={record} live={live} onOpen={onOpen} />
     {children}
     {!movement && !live && <p className="hint">{matched ? 'To add mouth movement, use Measure movement or attach an export under Kinescope Intelligence. That works for one person in clips up to 12 seconds.' : 'Match the original recording to view these moments and to add movement.'}</p>}
 
