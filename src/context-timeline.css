@@ -102,3 +102,22 @@ button.chapter-open:focus-visible, button.moment-open:focus-visible { outline: 2
   .print-no-still { display: grid; place-items: center; color: #555; } .print-report figcaption { padding: 5px 6px; overflow-wrap: anywhere; }
   @page { margin: 14mm; }
 }
+
+.find-ask { margin-top: 8px; }
+.find-ask-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; }
+.find-ask-line label { grid-column: 1 / -1; font-size: 12px; color: #9fb1bb; }
+.find-ask input, .find-ask select { min-height: 38px; padding: 8px 10px; border: 1px solid #3d5662; border-radius: 6px; background: #101d27; color: #e0ebef; font: inherit; font-size: 13px; min-width: 0; box-sizing: border-box; width: 100%; }
+.find-ask input:focus-visible, .find-ask select:focus-visible { outline: 2px solid #58dccd; outline-offset: 1px; }
+.find-ask-filters { margin: 4px 0 10px; font-size: 13px; color: #b4c1cb; } .find-ask-filters summary { cursor: pointer; color: #8be9d9; }
+.find-ask-filters form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 14px; margin: 12px 0 6px; align-items: end; }
+.find-ask-filters label { display: grid; gap: 5px; font-size: 12px; color: #9fb1bb; } .find-ask-filters form > div { grid-column: 1 / -1; display: flex; gap: 14px; align-items: center; }
+.find-ask-filters small { color: #9fb1bb; }
+.find-ask-reply { margin: 10px 0; padding: 12px 14px; border: 1px solid #34564f; border-left: 3px solid #55d8ca; border-radius: 8px; background: #101d27; }
+.find-ask-reply strong { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8be9d9; }
+.context-timeline .find-ask-reply p { margin: 6px 0 4px; color: #e0ebef; font-size: 14px; overflow-wrap: anywhere; } .find-ask-reply small { color: #9fb1bb; }
+.find-ask-reply.not-measured { border-left: 3px dashed #7d8f9a; } .find-ask-reply.not-measured strong { color: #c3cfd6; }
+.find-ask-reply.outside, .find-ask-reply.unread { border-color: #6b5a33; border-left: 3px solid #f5b94e; } .find-ask-reply.outside strong, .find-ask-reply.unread strong { color: #f5b94e; }
+.context-timeline .find-ask-fault { color: #ffb4a8; }
+.find-ask h4 { font-size: 12px; margin: 14px 0 6px; color: #b4c6cf; font-weight: 600; }
+@media print { .find-ask { display: none; } }
+.context-actions { display: flex; gap: 10px; flex-wrap: wrap; }
