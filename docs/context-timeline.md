@@ -22,6 +22,7 @@ live AI gets a [live timeline](live-timeline.md) in the same format.
 5. Check **At 0:07.0** to see what each source found at the moment on screen.
    **Chapters** and **Key moments** under the summary are described in [Chapters and key moments](chapters.md).
    **Find and ask** and **Save timeline file** are described in [Find and ask](find-and-ask.md).
+   **Check this timeline against the video** is described in [A first check on your own recordings](first-trial.md).
    **Zoom in** narrows the rows to the time around that moment, down to five seconds.
 6. Choose **Download timeline JSON** to keep the record. It contains no video,
    but movement and review decisions are private information.

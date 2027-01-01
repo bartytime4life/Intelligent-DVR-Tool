@@ -49,6 +49,7 @@
 - [Person movement](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Person-movement)
 - [Areas and patterns](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Areas-and-patterns)
 - [Picture health](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Picture-health)
+- [First trial on your recordings](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/First-trial-on-your-recordings)
 - [Kinescope](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Kinescope)
 - [Lip reading test](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Lip-reading-test)
 - [Multi angle review](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Multi-angle-review)

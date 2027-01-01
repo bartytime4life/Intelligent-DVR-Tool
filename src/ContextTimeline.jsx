@@ -4,6 +4,7 @@ import { downloadBlob } from './clip-capture.mjs';
 import { buildContextAsync, heavy } from './timeline-builder.mjs';
 import Chapters from './Chapters.jsx';
 import FindAsk from './FindAsk.jsx';
+import Trial from './Trial.jsx';
 import './context-timeline.css';
 
 const PATTERNS = ['areas', 'travel', 'near', 'together', 'vehicles'];
@@ -131,6 +132,7 @@ export default function ContextTimeline({run, reviews, movement, people, pattern
     <Chapters record={record} live={live} matched={Boolean(matched)} player={player} sourceKey={sourceKey} onOpen={onOpen}
       onList={ids => { setRefs(new Set(ids)); setLimit(PAGE); requestAnimationFrame(() => document.getElementById('context-entries-title')?.scrollIntoView({block:'nearest'})); }} />
     <FindAsk record={record} live={live} onOpen={onOpen} />
+    <Trial record={record} matched={Boolean(matched)} onOpen={onOpen} />
     {children}
     {!movement && !live && <p className="hint">{matched ? 'To add mouth movement, use Measure movement or attach an export under Kinescope Intelligence. That works for one person in clips up to 12 seconds.' : 'Match the original recording to view these moments and to add movement.'}</p>}
 

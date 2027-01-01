@@ -128,3 +128,20 @@ button.chapter-open:focus-visible, button.moment-open:focus-visible { outline: 2
 .context-timeline .picture-health-warning { padding: 10px 12px; border: 1px solid #6b5a33; border-left: 3px solid #f5b94e; border-radius: 8px; background: #1c1a12; color: #f1e4c4; }
 .picture-health dt { font-size: 13px; font-weight: 600; margin-top: 10px; } .picture-health dd { margin: 2px 0 0; font-size: 13px; line-height: 1.5; color: #b4c1cb; }
 .picture-health details { margin-top: 14px; } .picture-health summary { cursor: pointer; font-size: 13px; }
+.trial { margin-top: 18px; padding-top: 14px; border-top: 1px solid #263a45; }
+.context-timeline .trial p { font-size: 13px; color: #b4c1cb; overflow-wrap: anywhere; }
+.trial-plan { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 14px; align-items: end; margin: 10px 0; }
+.trial-plan label, .trial-item label { display: grid; gap: 5px; font-size: 12px; color: #9fb1bb; }
+.trial-plan > div { grid-column: 1 / -1; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; } .trial small { color: #9fb1bb; }
+.trial input { min-height: 38px; padding: 8px 10px; border: 1px solid #3d5662; border-radius: 6px; background: #101d27; color: #e0ebef; font: inherit; font-size: 13px; min-width: 0; box-sizing: border-box; width: 100%; }
+.trial input:focus-visible, .trial button:focus-visible { outline: 2px solid #58dccd; outline-offset: 1px; }
+.trial-item { display: grid; gap: 8px; margin: 10px 0 14px; padding: 14px; border: 1px solid #34564f; border-left: 3px solid #55d8ca; border-radius: 8px; background: #101d27; }
+.trial-item strong { color: #e0ebef; font-size: 15px; overflow-wrap: anywhere; } .context-timeline .trial-item p { margin: 0; color: #e0ebef; font-size: 14px; }
+.trial-marks, .trial-steps { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; } .trial-steps { font-size: 13px; color: #d8e3e8; }
+.trial-marks .button { min-width: 92px; } .trial-steps .button { padding: 7px 14px; font-size: 12px; }
+.trial-marks .button[aria-pressed="true"] { background: #1c4a47; border-color: #55d8ca; color: #e9fffb; }
+.trial-marks .button.wrong[aria-pressed="true"] { background: #4a2620; border-color: #ff8f7d; color: #ffe5e0; }
+.trial-marks .button.unclear[aria-pressed="true"] { background: #453a1c; border-color: #f5b94e; color: #fff3d6; }
+.trial h4 { font-size: 12px; margin: 14px 0 6px; color: #b4c6cf; font-weight: 600; }
+.trial-report, .trial-notes { margin: 0 0 10px; padding-left: 18px; font-size: 13px; color: #d8e3e8; display: grid; gap: 5px; } .trial-notes { color: #9fb1bb; font-size: 12px; }
+.context-timeline .trial-fault { color: #ffb4a8; }
