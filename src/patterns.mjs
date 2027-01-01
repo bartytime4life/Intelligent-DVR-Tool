@@ -130,7 +130,7 @@ const way = {h:{1:['travel-right', 'toward screen right'], '-1':['travel-left', 
  * frames: analyzed samples. seconds: their times. options: {settings, areas, fixedCamera}.
  * Returns entries for the context timeline, each naming the entries it was worked out from.
  */
-export function findPatterns(frames, seconds, {settings = defaultSettings, areas = [], fixedCamera = false} = {}) {
+export function findPatterns(frames, seconds, {settings = defaultSettings, areas = [], fixedCamera = false, trackName = String} = {}) {
   checkSettings(settings);
   for (const area of areas) { const problem = checkArea(area); if (problem) throw Error(problem); }
   const gap = settings.max_gap_seconds, settle = settings.settle_seconds, entries = [];
@@ -156,7 +156,7 @@ export function findPatterns(frames, seconds, {settings = defaultSettings, areas
   const put = (entry, a, b = a) => { entries.push({...entry, start:a.t, end:b.t, sample:a.i}); return entry.id; };
 
   for (const [track, {label, seen}] of tracks) {
-    const who = `${label} #${track}`, basis = [`track-${track}`];
+    const who = `${label} #${trackName(track)}`, basis = [`track-${track}`];
     areas.forEach((area, n) => {
       if (area.labels && !area.labels.includes(label)) return;
       const [x, y, w, h] = area.rect, common = {channel:'areas', track, class:label, area:area.name};
@@ -197,7 +197,7 @@ export function findPatterns(frames, seconds, {settings = defaultSettings, areas
   }
   for (const {tracks:[a, b], seen} of pairs.values())
     stays(seen, seconds, {gap, settle}).filter(s => atLeast(s.end.t - s.start.t, settings.near_seconds)).forEach((s, k) =>
-      put({id:`near-${a}-${b}-${k + 1}`, channel:'near', kind:'near', label:`person #${a} and person #${b} near each other`, class:'person', tracks:[a, b],
+      put({id:`near-${a}-${b}-${k + 1}`, channel:'near', kind:'near', label:`person #${trackName(a)} and person #${trackName(b)} near each other`, class:'person', tracks:[a, b],
         began:s.began === 'entered' ? 'came-near' : 'first-seen', ended:s.ended === 'left' ? 'moved-apart' : s.ended, samples_missed:s.missed,
         refs:[`track-${a}`, `track-${b}`]}, s.start, s.end));
 

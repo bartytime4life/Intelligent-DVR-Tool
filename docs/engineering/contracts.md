@@ -14,7 +14,7 @@
 | Kinescope attachment | `kinescope.review.v2`; [kinescope.mjs](../../src/kinescope.mjs) | Unsigned optional measurements for one exact clip |
 | Pose field | `kinescope.pose.v1`; [kinescope-motion.mjs](../../src/kinescope-motion.mjs) | Twelve ordered image-space joints per sample |
 | Motion summary | `kinescope.motion-report.v1`; [motion-summary.mjs](../../src/motion-summary.mjs) | Selected-range measurements with HOLD status |
-| Context timeline | `intelligent-dvr.context-timeline.v3`; [context-timeline.mjs](../../src/context-timeline.mjs) | Joined, unsigned summary of one recording; export only ([guide](../context-timeline.md)) |
+| Context timeline | `intelligent-dvr.context-timeline.v4`; [context-timeline.mjs](../../src/context-timeline.mjs) | Joined, unsigned summary of one recording or one [live camera](../live-timeline.md); export only ([guide](../context-timeline.md)) |
 | Movement per track | `intelligent-dvr.movement.v1`; [movement.py](../../edge/movement.py) | Estimated joints and gaps for each person track of one analysis run ([guide](../person-movement.md)) |
 | Playable copy | `intelligent-dvr.playback-copy.v1`; [playback_copy.py](../../edge/playback_copy.py) | Ties a viewing copy to its original; never analysis input ([guide](../recording-formats.md)) |
 | Facility model | [facility.mjs](../../src/facility.mjs), [portable plan guide](../saved-facilities.md) | Validated planning geometry; preserve v2 features |
