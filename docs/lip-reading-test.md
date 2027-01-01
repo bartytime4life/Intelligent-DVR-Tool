@@ -117,6 +117,8 @@ This needs the separately prepared Chaplin environment described in the
 
 Every planned clip must be present, so none can be left out after seeing results. To check that the
 test repeats, run it again and add `--against "/path/to/first/receipt.json"`.
+The receipt keeps a fingerprint of each answer, not its words, so a repeat that says
+different words is reported even when the error counts match.
 
 ## 5. Read the result
 

@@ -166,6 +166,58 @@ class Generated(unittest.TestCase):
             self.assertEqual((again['repeat']['inputs_that_differ'],again['repeat']['clips_with_other_results']),(['recordings'],['S01']))
             receipt.write_text('{"schema":"kinescope.lab.v1"}')
             with self.assertRaises(ValueError):self.go(d,against=receipt)
+    def test_all_speech_unscored_is_fully_missed(self):
+        rows=[dict(id='S01',kind='Speech',result='REJECTED',failure='No face found',expected=4),dict(id='S02',kind='Speech',result='ERROR',expected=6),
+            dict(id='N01',kind='Silence',result='QUIET',words=0,errors=0,inserted=0)]
+        s=lab.summary(rows)
+        self.assertEqual((s['wer'],s['wer_with_missing'],s['total_words']),(None,100.0,0))
+        self.assertIsNone(lab.summary([rows[2]])['wer_with_missing']) # No speech was planned at all.
+    def test_other_words_with_the_same_error_counts_are_not_a_repeat(self):
+        with tempfile.TemporaryDirectory() as d:
+            _,first,out=self.go(d);receipt=out/'receipt.json'
+            wrong=next(r for r in first['rows'] if r['result']=='DIFFERENT')
+            self.assertRegex(wrong['answer_sha256'],'^[0-9a-f]{64}$')
+            # The earlier run said other words for this clip, with the same counts of replaced, missing and added words.
+            wrong['answer_sha256']=lab.hashlib.sha256((wrong['sha256']+'\nsome other words').encode()).hexdigest()
+            receipt.write_text(json.dumps(first),'utf8')
+            status,again,_=self.go(d,against=receipt)
+            self.assertEqual((status,again['repeat']['repeated'],again['repeat']['clips_with_other_results']),(2,False,[wrong['id']]))
+    def test_a_relative_reports_folder_survives_the_model_changing_folder(self):
+        import os
+        with tempfile.TemporaryDirectory() as d,tempfile.TemporaryDirectory() as elsewhere:
+            class Moves(lab.module('Generated').ScriptedEngine):
+                def __init__(self,meta):
+                    super().__init__(meta);os.chdir(elsewhere) # As loading the real model does.
+            before=Path.cwd();os.chdir(d);os.mkdir('reports')
+            # Python 3.10 and 3.11 hand back a relative folder when given one. Newer versions do not, so act as the older ones do.
+            real_mkdtemp=lab.tempfile.mkdtemp
+            def older(suffix=None,prefix=None,dir=None):
+                made=real_mkdtemp(suffix,prefix,dir)
+                return made if dir is None or os.path.isabs(dir) else os.path.relpath(made)
+            try:
+                with patch.object(lab.tempfile,'mkdtemp',older),patch.object(lab,'module',side_effect=lambda name,real=lab.module:SimpleNamespace(create=real(name).create,ScriptedEngine=Moves,CASES=real(name).CASES)):
+                    args=SimpleNamespace(run=False,demo=False,generated=True,check_clips=False,trials=Path('Trials'),chaplin=Path('.'),device='cpu',reports=Path('reports'),against=None)
+                    status=lab.run(args)
+            finally:os.chdir(before)
+            self.assertTrue(args.output_dir.is_absolute())
+            report=json.loads((args.output_dir/'receipt.json').read_text('utf8'))
+            self.assertEqual((status,report['mode'],report['summary']['completed']>0),(0,'GENERATED CHECK',True))
+    def test_the_refusal_check_copies_one_frame_at_a_time(self):
+        import av
+        with tempfile.TemporaryDirectory() as d:
+            clips=lab.module('Generated');src=Path(d)/'S01.mp4';clips.write(src,1,seconds=3);out=Path(d)/'broken.mp4'
+            held=[];real=av.VideoFrame.to_ndarray
+            with patch.object(av.VideoFrame,'to_ndarray',lambda self,*a,**k:held.append(1) or real(self,*a,**k)):lab.break_timing(src,out)
+            self.assertEqual(held,[]) # No decoded picture is turned into an array and kept.
+            with av.open(str(src)) as a,av.open(str(out)) as b:
+                whole=sum(1 for _ in a.decode(video=0));kept=sum(1 for _ in b.decode(video=0))
+            self.assertEqual(kept,whole-(2*whole//3-whole//3))
+            # A source over the test's own limits is turned away before anything is copied.
+            long=Path(d)/'long.mp4';clips.write(long,1,seconds=13)
+            with self.assertRaises(ValueError):lab.break_timing(long,Path(d)/'never.mp4')
+            row={}
+            lab.refusal(row,long,Path(d))
+            self.assertEqual(row,{'result':'NOT CHECKED','failure':'The clip it is made from could not be used'})
     def test_clip_check_needs_no_model(self):
         with tempfile.TemporaryDirectory() as d:
             clips=lab.module('Generated');clips.create(Path(d)/'Trials');(Path(d)/'Trials/S02.mp4').write_bytes(b'not a video');(Path(d)/'Trials/N03.mp4').unlink()

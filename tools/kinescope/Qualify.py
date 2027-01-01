@@ -54,7 +54,7 @@ def summary(rows,groups=True):
         controls=len(quiet),false=sum(r['result']=='FALSE WORDS' for r in quiet),
         extra_words=sum(r['inserted'] for r in quiet),errors=wrong,
         wer=round(wrong*100/n,2) if n else None,
-        wer_with_missing=round((wrong+lost)*100/(n+lost),2) if n else None,
+        wer_with_missing=round((wrong+lost)*100/(n+lost),2) if n+lost else None,
         p95_ms=elapsed[math.ceil(.95*len(elapsed))-1] if elapsed else None,
         total_words=n,peak_mib=max((r['peak_mib'] for r in done if 'peak_mib' in r),default=None))
     if groups:
@@ -181,17 +181,28 @@ def trial(row,f,ref,engine,work):
         if engine is None:row['result']='READY';return
         text,info=read_lips(engine,out)
         row.update(score(ref,text),**info)
+        # Lets a repeat tell whether the same words came back, without keeping the words.
+        row['answer_sha256']=hashlib.sha256((row['sha256']+'\n'+' '.join(words(text))).encode()).hexdigest()
         if 'ms' in info:row['rtf']=round(info['ms']/(40*n),3)
 def break_timing(src,out):
     """Copy a clip and leave out its middle third, as a paused or damaged recording would."""
     import av
     with av.open(str(src)) as source,av.open(str(out),'w') as output:
-        video=source.streams.video[0];frames=[(f.pts*f.time_base,f.to_ndarray(format='bgr24')) for f in source.decode(video)]
-        stream=output.add_stream('mpeg4',rate=video.average_rate)
-        stream.height,stream.width=frames[0][1].shape[:2];stream.pix_fmt='yuv420p'
-        for i,(_,image) in enumerate(frames):
-            if len(frames)//3<=i<2*len(frames)//3:continue
-            frame=av.VideoFrame.from_ndarray(image,format='bgr24');frame.pts=i;frame.time_base=1/video.average_rate
+        video=source.streams.video[0];rate=video.average_rate
+        # The same limits the test itself sets, checked before any picture is copied.
+        if not rate or not 5<=rate<=120 or not (64<=video.width<=3840 and 64<=video.height<=3840):raise ValueError('Unsuitable source')
+        # Count first, then copy one frame at a time, so a long or large clip never sits in memory.
+        total=0
+        for _ in source.decode(video):
+            total+=1
+            if total/rate>12.01:raise ValueError('Source exceeds 12 seconds')
+        if total<3:raise ValueError('Source too short')
+        source.seek(0)
+        stream=output.add_stream('mpeg4',rate=rate)
+        stream.height,stream.width=video.height,video.width;stream.pix_fmt='yuv420p'
+        for i,f in enumerate(source.decode(video)):
+            if total//3<=i<2*total//3:continue
+            frame=f.reformat(format='yuv420p');frame.pts=i;frame.time_base=1/rate
             output.mux(stream.encode(frame))
         output.mux(stream.encode())
 def refusal(row,source,work):
@@ -199,7 +210,7 @@ def refusal(row,source,work):
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         broken=Path(tmp)/'broken.mp4'
         try:break_timing(source,broken)
-        except Exception:row.update(result='NOT CHECKED',failure='The clip it is made from could not be read');return
+        except Exception:row.update(result='NOT CHECKED',failure='The clip it is made from could not be used');return
         try:prepare(broken,Path(tmp)/'silent.mp4')
         except Rejected as e:
             if isinstance(e.__cause__,adapter.TimingError):row['result']='REFUSED AS EXPECTED';return
@@ -214,7 +225,7 @@ def compare(report,old):
         ('test software',report['tool_sha256']==old.get('tool_sha256'))] if not same]
     now,then=pick(report,['sha256']),pick(old,['sha256'])
     if now!=then:different.append('recordings')
-    keys=['result','sub','deleted','inserted','failure'];now,then=pick(report,keys),pick(old,keys)
+    keys=['result','sub','deleted','inserted','failure','answer_sha256'];now,then=pick(report,keys),pick(old,keys)
     changed=sorted(k for k in now.keys()|then.keys() if now.get(k)!=then.get(k))
     return dict(earlier_utc=old.get('utc'),inputs_that_differ=different,clips_with_other_results=changed,repeated=not different and not changed)
 def save(out,report):
@@ -228,7 +239,8 @@ def run(args):
     against=getattr(args,'against',None)
     earlier=json.loads(against.read_text('utf8')) if against else None
     if earlier is not None:compare(dict(earlier),earlier) # Refuse an unusable receipt before the work starts.
-    out=Path(tempfile.mkdtemp(prefix='Review-',dir=getattr(args,'reports',None) or args.trials.resolve().parent))
+    # Absolute, because loading the model changes the working folder.
+    out=Path(tempfile.mkdtemp(prefix='Review-',dir=(getattr(args,'reports',None) or args.trials.resolve().parent).resolve()))
     args.output_dir=out
     if not generated:return execute(args,args.trials.resolve(),out,mode,earlier)
     with tempfile.TemporaryDirectory() as tmp:
@@ -299,7 +311,7 @@ def execute(args,folder,out,mode,earlier):
     s=report['summary']
     if check:print(f"{sum(r['result']=='READY' for r in rows)} of {s['planned']} clips can be used.",flush=True)
     else:
-        print(f"Word error rate: {'not measured' if s['wer'] is None else str(s['wer'])+'%'} over {s['total_words']} words ({s['wer_with_missing']}% if unscored speech counts as missed)")
+        print(f"Word error rate: {'not measured' if s['wer'] is None else str(s['wer'])+'%'} over {s['total_words']} words ({'not measured' if s['wer_with_missing'] is None else str(s['wer_with_missing'])+'%'} if unscored speech counts as missed)")
         print(f"False words in silence: {s['false']} of {s['controls']} silent clips, {s['extra_words']} words")
         print(f"Refused clips: {s['rejected']} of {s['planned']}",flush=True)
         if earlier is not None:print('Repeat gave the same results.' if report['repeat']['repeated'] else 'Repeat differs: '+json.dumps(report['repeat']),flush=True)
