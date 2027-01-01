@@ -201,6 +201,16 @@ test('patterns join the record with their definitions, thresholds and evidence',
   assert.ok(record.limits.some(l => /does not show that they know each other/.test(l)));
 });
 
+test('patterns left out of a full list are not measured, also when a sampling gap follows', () => {
+  const run = twoSeconds([1]), frame = run.trace.frames[0], box = frame.detections[0];
+  run.trace.frames = Array.from({length:3000}, (_, i) => ({...frame, frame_index:i, seconds:i * .5 + (i > 2798 ? 50 : 0),
+    detections:[{...box, box:[i % 2 ? .1 : .5, .1, .1, .5]}]}));
+  const record = buildContext(run, {patterns:{areas:[{name:'Door', rect:[.5, 0, .3, 1]}], settings:{settle_seconds:0}}});
+  const first = record.entries.find(e => e.channel === 'areas' && e.kind === 'not-measured');
+  assert.ok(first.start < 1000, JSON.stringify(first));
+  for (const t of [1000, 1390, 1420, 1480]) assert.equal(contextAt(record, t).find(c => c.channel === 'areas').status, 'not-measured', String(t));
+});
+
 test('patterns that could not be worked out say so', () => {
   const state = (run, value) => Object.fromEntries(buildContext(run, {patterns:value, duration:2}).coverage.map(c => [c.channel, c.status]));
   const plain = {areas:[], fixedCamera:false};

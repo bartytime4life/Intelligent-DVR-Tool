@@ -73,7 +73,7 @@ export function stays(seen, times, {gap, settle}) {
     const s = seen[k], before = seen[k - 1];
     if (before && !atLeast(gap, s.t - before.t)) {
       // Nothing is known about the break, so neither an entry nor an exit is claimed.
-      close(lastOn(seen, k - 1), sampled(times, before.i, s.i, gap) ? 'lost' : 'not-checked');
+      if (open) close(lastOn(seen, k - 1), sampled(times, before.i, s.i, gap) ? 'lost' : 'not-checked');
       side = next = null;
     }
     if (s.on !== next) { next = s.on; since = k; }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultSettings, findPatterns, legs, MAX_PATTERNS, ruleAreas } from '../src/patterns.mjs';
+import { defaultSettings, stays, findPatterns, legs, MAX_PATTERNS, ruleAreas } from '../src/patterns.mjs';
 
 // Hand-checked cases at two samples a second on a 1000 x 1000 picture. Each character is one sample:
 // a digit is the box center's tenth across the picture, "." is a sample that did not show the track.
@@ -124,4 +124,11 @@ test('impossible settings and areas are refused, and a flood is cut at a stated 
   const frames = [...long].map(c => ({width:100, height:100, detections:[{label:'person', track:1, box:[c / 10 - .05, .3, .1, .4]}]}));
   const cut = findPatterns(frames, times, {areas:[door], settings:{...defaultSettings, settle_seconds:0}});
   assert.ok(cut.entries.length <= MAX_PATTERNS && cut.omitted > 0 && cut.entries.every(e => e.start < cut.full));
+});
+
+test('sparse samples of a track that never enters stay quick to work through', () => {
+  let reads = 0; // Every sample follows a break, which once rescanned all earlier samples.
+  const seen = Array.from({length:3000}, (_, i) => ({i, t:i * 3, get on() { reads++; return false; }}));
+  assert.deepEqual(stays(seen, seen.map(s => s.t), {gap:2, settle:.5}), []);
+  assert.ok(reads < 10 * seen.length, `${reads} reads`);
 });

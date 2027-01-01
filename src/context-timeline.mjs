@@ -57,9 +57,9 @@ function outside(intervals, end) {
   return out;
 }
 
-// The part of each interval that no hole covers.
+// The part of each interval that no hole covers. Holes may come in any order.
 const without = (intervals, holes) => intervals.flatMap(([a, b]) =>
-  outside(holes.filter(([x, y]) => y > a && x < b).map(([x, y]) => [Math.max(a, x) - a, Math.min(b, y) - a]), b - a).map(([x, y]) => [a + x, a + y]));
+  outside(holes.toSorted((x, y) => x[0] - y[0]).filter(([x, y]) => y > a && x < b).map(([x, y]) => [Math.max(a, x) - a, Math.min(b, y) - a]), b - a).map(([x, y]) => [a + x, a + y]));
 
 /**
  * run: value returned by parseRecognition.

@@ -64,3 +64,30 @@ test('a drawn person crossing an added area is listed with an entry, an exit and
   await expect(panel).toContainText('No area is set');
   expect(errors).toEqual([]);
 });
+
+test('areas and the fixed-camera statement changed during a measurement are kept', async ({page}) => {
+  test.setTimeout(60000);
+  await page.goto('/#recognition');
+  await page.getByRole('button', {name:'Connect local analysis'}).click();
+  const choices = page.getByLabel('Recording to analyze');
+  await expect(choices).toBeEnabled();
+  await choices.selectOption(await choices.locator('option', {hasText:'two-people.webm'}).getAttribute('value'));
+  await page.getByLabel('Analysis model').selectOption('two-figures');
+  await page.getByRole('button', {name:'Analyze recording', exact:true}).click();
+  await expect(page.locator('.local-analysis-message')).toContainText('Analysis opened', {timeout:30000});
+  // Hold the service's answers until the reviewer has made the changes.
+  let release; const held = new Promise(resolve => { release = resolve; });
+  await page.route(/\/movement$/, async route => { await held; await route.continue(); });
+  const movement = page.getByRole('region', {name:'Movement of each person'}), panel = page.getByRole('region', {name:'Areas and patterns'});
+  await movement.getByRole('button', {name:/^Measure movement for/}).click();
+  await expect(movement.getByRole('button', {name:'Cancel measurement'})).toBeVisible();
+  await panel.getByRole('button', {name:'Add an area'}).click();
+  await panel.getByLabel('Area name').fill('Walkway');
+  await panel.getByRole('button', {name:'Add area', exact:true}).click();
+  await panel.getByRole('checkbox').check();
+  release();
+  await expect(movement).toContainText('Measured 2 person tracks', {timeout:45000});
+  await expect(panel).toContainText('Walkway');
+  await expect(panel.getByRole('checkbox')).toBeChecked();
+  await expect(movement.getByRole('checkbox')).toBeChecked();
+});
