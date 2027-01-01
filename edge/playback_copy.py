@@ -123,29 +123,49 @@ def make(source, output, progress=lambda frames: None, *, max_frames=MAX_FRAMES,
             'use': 'Viewing only. Detections, rules and fingerprints belong to the parent recording.'}
 
 
-def work(directory):
-    """Child process: source path in args.json, copy.mp4 and copy.json out."""
-    from .analysis_worker import constrain, watch_parent_pipe, CPU_SECONDS
-    directory = Path(directory)
-    if sys.platform != 'linux':
-        watch_parent_pipe()
-    handle = constrain(cpu_seconds=2 * CPU_SECONDS, file_bytes=COPY_BYTES)
-    last = 0
-    def write(name, value):
-        temporary = directory / (name + '.tmp')
-        temporary.write_text(json.dumps(value, allow_nan=False), encoding='utf-8')
-        replace(temporary, directory / name, best_effort=name == 'progress.json')
-    def progress(frames):
-        nonlocal last
-        if time.monotonic() - last >= .25:
-            last = time.monotonic()
-            write('progress.json', {'frames': frames})
+def worker(codes, *, file_bytes):
+    """Wrap one child task: args.json in, progress.json while it runs, record.json or a failure code out."""
+    def wrap(task):
+        def work(directory):
+            from .analysis_worker import constrain, watch_parent_pipe, CPU_SECONDS
+            directory = Path(directory)
+            if sys.platform != 'linux':
+                watch_parent_pipe()
+            handle = constrain(cpu_seconds=2 * CPU_SECONDS, file_bytes=file_bytes)
+            last = 0
+            def write(name, value):
+                temporary = directory / (name + '.tmp')
+                temporary.write_text(json.dumps(value, allow_nan=False), encoding='utf-8')
+                replace(temporary, directory / name, best_effort=name == 'progress.json')
+            def progress(frames):
+                nonlocal last
+                if time.monotonic() - last >= .25:
+                    last = time.monotonic()
+                    write('progress.json', {'frames': frames})
+            try:
+                write('record.json', task(directory, json.loads((directory / 'args.json').read_text(encoding='utf-8')), progress))
+            except BaseException as error:
+                failures.record(directory, error, codes)
+                raise
+            return handle
+        return work
+    return wrap
+
+
+def run_worker(work, directory):
     try:
-        write('copy.json', make(json.loads((directory / 'args.json').read_text(encoding='utf-8')), directory / 'copy.mp4', progress))
-    except BaseException as error:
-        failures.record(directory, error, failures.PLAYBACK)
-        raise
-    return handle
+        if sys.platform == 'linux':
+            from .supervision import _owned_child
+            _owned_child(int(os.environ['DVR_COPY_PARENT_PID']), work, directory)
+        else:
+            work(directory)
+    except BaseException:
+        sys.exit(1)  # Codes only; never native text, paths or recording details.
+
+
+@worker(failures.PLAYBACK, file_bytes=COPY_BYTES)
+def work(directory, arguments, progress):
+    return make(arguments['source'], directory / 'copy.mp4', progress)
 
 
 class CopyError(Exception):
@@ -156,6 +176,17 @@ class CopyError(Exception):
 
 class PlaybackCopies:
     """One copy at a time, started explicitly and kept in a private temporary folder."""
+    module, codes = 'edge.playback_copy', failures.PLAYBACK
+    folder_prefix, disk_bytes, artifact = 'intelligent-dvr-copy-', COPY_BYTES, 'copy.mp4'
+    texts = {
+        'busy': 'Another playable copy is being made. Wait for it or cancel it first.',
+        'disk': 'Making a playable copy needs about 600 MiB of free disk space. Free some space, then retry.',
+        'cancelled': 'Copy cancelled. The original and its results are unchanged.',
+        'time': 'Making the copy took longer than ten minutes. Use a shorter or lower-resolution recording.',
+        'failed': 'The playable copy could not be made. Export the recording again from the DVR as MP4, then retry.',
+        'missing': 'No playable copy has been made for this recording.',
+    }
+
     def __init__(self, process_factory=subprocess.Popen, wall_seconds=WALL_SECONDS):
         self.process_factory, self.wall_seconds = process_factory, wall_seconds
         self.lock = threading.RLock()
@@ -167,53 +198,51 @@ class PlaybackCopies:
         with self.lock:
             return bool(self.state and self.state['state'] == 'running')
 
-    def start(self, key, source, expected_sha=None):
+    def start(self, key, source, expected_sha=None, **arguments):
         with self.lock:
             if self.running:
                 if self.key == key:
                     return dict(self.state)
-                raise CopyError('BUSY', 'Another playable copy is being made. Wait for it or cancel it first.')
+                raise CopyError('BUSY', self.texts['busy'])
             if self.key == key and self.state['state'] == 'completed':
                 return dict(self.state)
             self._discard()
-            self.folder = tempfile.TemporaryDirectory(prefix='intelligent-dvr-copy-', ignore_cleanup_errors=True)
-            if shutil.disk_usage(self.folder.name).free < COPY_BYTES + 64 * 1024**2:
+            self.folder = tempfile.TemporaryDirectory(prefix=self.folder_prefix, ignore_cleanup_errors=True)
+            if shutil.disk_usage(self.folder.name).free < self.disk_bytes + 64 * 1024**2:
                 self._discard()
-                raise CopyError('DISK', 'Making a playable copy needs about 600 MiB of free disk space. Free some space, then retry.', 507)
+                raise CopyError('DISK', self.texts['disk'], 507)
             self.key, self.stop = key, threading.Event()
             self.state = {'state': 'running', 'frames': 0, 'error': None, 'record': None}
-            self.thread = threading.Thread(target=self._run, args=(Path(self.folder.name), Path(source), expected_sha), daemon=True)
+            self.thread = threading.Thread(target=self._run, args=(Path(self.folder.name), {'source': str(source), **arguments}, expected_sha), daemon=True)
             self.thread.start()
             return dict(self.state)
 
-    def _run(self, directory, source, expected_sha):
+    def _run(self, directory, arguments, expected_sha):
         process, outcome = None, {}
         try:
-            (directory / 'args.json').write_text(json.dumps(str(source)), encoding='utf-8')
+            (directory / 'args.json').write_text(json.dumps(arguments), encoding='utf-8')
             began = time.monotonic()
-            process = self.process_factory([sys.executable, '-m', 'edge.playback_copy', str(directory)], cwd=ROOT,
+            process = self.process_factory([sys.executable, '-m', self.module, str(directory)], cwd=ROOT,
                 stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 env={**os.environ, 'DVR_COPY_PARENT_PID': str(os.getpid())})
             while process.poll() is None:
                 if self.stop.wait(.1):
-                    raise CopyError('CANCELLED', 'Copy cancelled. The original and its results are unchanged.')
+                    raise CopyError('CANCELLED', self.texts['cancelled'])
                 if time.monotonic() - began > self.wall_seconds:
-                    raise CopyError('TIME_LIMIT', 'Making the copy took longer than ten minutes. Use a shorter or lower-resolution recording.')
+                    raise CopyError('TIME_LIMIT', self.texts['time'])
                 with contextlib.suppress(OSError, ValueError, KeyError, TypeError):
                     frames = json.loads((directory / 'progress.json').read_text(encoding='utf-8'))['frames']
                     with self.lock:
                         self.state['frames'] = int(frames)
             if process.returncode != 0:
-                code = failures.read(directory, failures.PLAYBACK) or failures.exit_cause(process.returncode)
-                raise CopyError(code or 'COPY_FAILED', failures.PLAYBACK.get(code, 'The playable copy could not be made. Export the recording again from the DVR as MP4, then retry.'))
-            record = json.loads((directory / 'copy.json').read_text(encoding='utf-8'))
-            if expected_sha is not None and record['parent_sha256'] != expected_sha:
-                raise CopyError('COPY_SOURCE', 'The saved original no longer matches its fingerprint. No copy was kept.')
-            outcome = {'state': 'completed', 'frames': record['frames'], 'record': record}
+                code = failures.read(directory, self.codes) or failures.exit_cause(process.returncode)
+                raise CopyError(code or 'FAILED', self.codes.get(code, self.texts['failed']))
+            record = json.loads((directory / 'record.json').read_text(encoding='utf-8'))
+            outcome = {'state': 'completed', 'frames': self.accept(record, expected_sha), 'record': record}
         except CopyError as error:
             outcome = {'state': 'cancelled' if error.code == 'CANCELLED' else 'failed', 'error': {'code': error.code, 'message': str(error)}}
         except Exception:
-            outcome = {'state': 'failed', 'error': {'code': 'COPY_FAILED', 'message': 'The playable copy could not be made. Check free disk space, then retry.'}}
+            outcome = {'state': 'failed', 'error': {'code': 'FAILED', 'message': self.texts['failed']}}
         finally:
             if process:
                 if process.poll() is None:
@@ -221,15 +250,21 @@ class PlaybackCopies:
                 process.wait()
                 if getattr(process, 'stdin', None):
                     process.stdin.close()
-            if outcome.get('state') != 'completed':
+            if outcome.get('state') != 'completed' and self.artifact:
                 with contextlib.suppress(OSError):
-                    (directory / 'copy.mp4').unlink(missing_ok=True)
+                    (directory / self.artifact).unlink(missing_ok=True)
             with self.lock:
                 self.state = {**self.state, **outcome}
 
+    def accept(self, record, expected_sha):
+        """Check a finished record and return its frame count."""
+        if expected_sha is not None and record['parent_sha256'] != expected_sha:
+            raise CopyError('COPY_SOURCE', 'The saved original no longer matches its fingerprint. No copy was kept.')
+        return record['frames']
+
     def _get(self, key):
         if self.key != key or self.state is None:
-            raise CopyError('NOT_FOUND', 'No playable copy has been made for this recording.', 404)
+            raise CopyError('NOT_FOUND', self.texts['missing'], 404)
         return self.state
 
     def status(self, key):
@@ -248,7 +283,7 @@ class PlaybackCopies:
         with self.lock:
             if self._get(key)['state'] != 'completed':
                 raise CopyError('NOT_READY', 'The playable copy is not ready.')
-            return (Path(self.folder.name) / 'copy.mp4').open('rb')
+            return (Path(self.folder.name) / self.artifact).open('rb')
 
     def _discard(self):
         if self.folder:
@@ -265,11 +300,4 @@ class PlaybackCopies:
 
 
 if __name__ == '__main__':
-    try:
-        if sys.platform == 'linux':
-            from .supervision import _owned_child
-            _owned_child(int(os.environ['DVR_COPY_PARENT_PID']), work, sys.argv[1])
-        else:
-            work(sys.argv[1])
-    except BaseException:
-        sys.exit(1)  # Codes only; never native text, paths or recording details.
+    run_worker(work, sys.argv[1])

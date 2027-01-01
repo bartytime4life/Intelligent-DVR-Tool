@@ -197,13 +197,13 @@ class RecordingFormatsTest(unittest.TestCase):
         request = {'recording': choice, 'model': 'synthetic', 'rules': 'presence'}
         job = jobs.start(request)
         with self.assertRaises(JobError):
-            jobs.start_copy('a', self.files / 'h265.ts')  # Never beside a running analysis.
+            jobs.start_copy('playback', 'a', self.files / 'h265.ts')  # Never beside a running analysis.
         jobs.thread.join(60)
         job = jobs.snapshot(job['id'])
         self.assertEqual((job['state'], job['result_state'], job['error']), ('completed', 'partial', None))
         source, mime = jobs.artifact(job['id'], 'source')
         self.assertEqual(mime, 'video/mp2t')
-        jobs.start_copy('a', source)
+        jobs.start_copy('playback', 'a', source)
         with self.assertRaises(JobError) as caught:
             jobs.start(request)
         self.assertEqual(caught.exception.code, 'BUSY')
@@ -226,8 +226,8 @@ class RecordingFormatsTest(unittest.TestCase):
         self.addCleanup(server.server_close)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         self.addCleanup(server.shutdown)
-        def call(path, body=None, token=jobs.token):
-            request = urllib.request.Request(f'{server.origin}/api/library/items/{item}/playback{path}', data=body,
+        def call(path, body=None, token=jobs.token, task='playback'):
+            request = urllib.request.Request(f'{server.origin}/api/library/items/{item}/{task}{path}', data=body,
                 headers={'X-DVR-Token': token, 'Content-Type': 'application/json'})
             try:
                 with urllib.request.urlopen(request, timeout=10) as response:
@@ -244,6 +244,17 @@ class RecordingFormatsTest(unittest.TestCase):
         status, video = call('/video')
         self.assertEqual((status, hashlib.sha256(video).hexdigest()), (200, record['copy_sha256']))
         self.assertEqual(json.loads(call('/cancel', b'{}')[1])['state'], 'completed')  # Nothing left to cancel.
+        # Movement uses the same routes, and reads the saved result kept beside the original.
+        self.assertEqual(call('', b'{}', token='wrong', task='movement')[0], 403)
+        self.assertEqual(call('', task='movement')[0], 404)
+        self.assertEqual(call('/video', task='movement')[0], 404)
+        review = self.files / 'review.json'
+        review.write_text(json.dumps({'receipt': {}, 'trace': {'source_sha256': digest(source), 'tracking': None}}))
+        self.addCleanup(review.unlink)
+        self.assertEqual(call('', b'{}', task='movement')[0], 202)
+        state = self.finish(jobs.movement, 'library/items/' + item)
+        self.assertEqual(state['error']['code'], 'MOVEMENT_TRACKS')
+        self.assertEqual(json.loads(call('/cancel', b'{}', task='movement')[1])['state'], 'failed')
 
 
 if __name__ == '__main__':

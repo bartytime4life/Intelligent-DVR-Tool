@@ -2,21 +2,25 @@ import React, { useEffect, useRef, useState } from 'react';
 import { cancelCopy, makeCopy } from './playback-copy.mjs';
 import { downloadBlob } from './clip-capture.mjs';
 
-// Shown in place of the picture when this browser cannot play the original.
-export default function PlaybackCopy({origin, expected, frames, onReady}) {
-  const [done, setDone] = useState(null), [message, setMessage] = useState('');
-  const job = useRef(null);
-  // Leaving this recording or the page also stops the local work, which would otherwise
-  // block the next analysis with no control left to cancel it.
+// Leaving this recording or the page also stops the local work, which would otherwise
+// block the next analysis with no control left to cancel it.
+export function useAbandon(job, origin, cancel, reset) {
   useEffect(() => {
     const abandon = () => {
       if (!job.current) return;
-      job.current.abort(); job.current = null; setDone(null);
-      cancelCopy(origin, {keepalive:true}).catch(() => {}); // Nobody is left to tell.
+      job.current.abort(); job.current = null; reset();
+      cancel(origin, {keepalive:true}).catch(() => {}); // Nobody is left to tell.
     };
     window.addEventListener('pagehide', abandon);
     return () => { window.removeEventListener('pagehide', abandon); abandon(); };
   }, [origin]);
+}
+
+// Shown in place of the picture when this browser cannot play the original.
+export default function PlaybackCopy({origin, expected, frames, onReady}) {
+  const [done, setDone] = useState(null), [message, setMessage] = useState('');
+  const job = useRef(null);
+  useAbandon(job, origin, cancelCopy, () => setDone(null));
   async function start() {
     const controller = job.current = new AbortController();
     setDone(0); setMessage('');

@@ -40,6 +40,7 @@ from .faces import DETECTOR as FACE_DETECTOR, RECOGNIZER as FACE_RECOGNIZER, EMB
 from .people import PeopleStore, CONSENT_STATEMENT, PEOPLE_LIMIT, append_view, valid_name, now as utc_now
 from .media_coverage import HEADER_BYTES, transport_stream, validate as validate_coverage
 from .playback_copy import CopyError, PlaybackCopies
+from .movement import MovementRuns
 from .backup_library import BackupLibrary, LibraryError, atomic_private_json
 from .dvr_setup import CameraSetup, pick_folder
 
@@ -259,7 +260,7 @@ class Jobs:
         self.diagnostics = Diagnostics(self.store.directory / 'diagnostics' if self.store else None)
         self.store_failed = False
         self.retained_directory = None
-        self.playback = PlaybackCopies()
+        self.playback, self.movement = PlaybackCopies(), MovementRuns()
         self.model_cache = None  # (path, sha256, file signature) verified for the current owner's session
         if self.store:
             self.job, self.retained_directory = self.store.job, self.store.job_directory
@@ -568,25 +569,29 @@ class Jobs:
                 raise JobError('JOB_GONE', 'This job is no longer retained. Reconnect and explicitly start another recording.', 404)
             return dict(self.job) if self.job else None
 
-    def _no_copy_running(self):
-        if self.playback.running:
-            raise JobError('BUSY', 'A playable copy is being made. Wait for it or cancel it first.', 409)
+    def _no_copy_running(self, allowed=None):
+        for task, name in ((self.playback, 'A playable copy is being made'), (self.movement, 'Movement is being measured')):
+            if task is not allowed and task.running:
+                raise JobError('BUSY', f'{name}. Wait for it or cancel it first.', 409)
 
-    def start_copy(self, key, source, expected_sha=None):
-        """Explicit viewing copy of an analyzed recording; never overlaps analysis, recording or imports."""
+    def start_copy(self, kind, key, source, expected_sha=None, **arguments):
+        """Explicit viewing copy or movement measurement of an analyzed recording; never overlaps
+        analysis, recording, imports or the other one."""
+        task = getattr(self, kind)
         with self.lock:
             if self.closed:
                 raise JobError('STOPPED', 'The local service is stopping.', 503)
             if self.owner is not None or self.importing or self.face_busy or (self.job and self.job['state'] not in TERMINAL):
-                raise JobError('BUSY', 'Wait for the current analysis, import or recorder to finish, then make the copy.', 409)
+                raise JobError('BUSY', 'Wait for the current analysis, import or recorder to finish, then retry.', 409)
+            self._no_copy_running(allowed=task)
             try:
-                return self.playback.start(key, source, expected_sha)
+                return task.start(key, source, expected_sha, **arguments)
             except CopyError as exc:
                 raise JobError(exc.code, str(exc), exc.status) from None
 
-    def copy_call(self, action, key):
+    def copy_call(self, kind, action, key):
         try:
-            return getattr(self.playback, action)(key)
+            return getattr(getattr(self, kind), action)(key)
         except CopyError as exc:
             raise JobError(exc.code, str(exc), exc.status) from None
 
@@ -953,6 +958,7 @@ class Jobs:
             self.closed = True
             self.cancel_event.set()
         self.playback.close()
+        self.movement.close()
         if self.thread:
             self.thread.join(timeout=10)
         if self.directory and (not self.thread or not self.thread.is_alive()):
@@ -961,7 +967,7 @@ class Jobs:
             self.store.close()
 
 
-COPY_PATH = re.compile('/api/(analysis/jobs|library/items)/([a-f0-9]{32})/playback(/cancel|/video)?')
+COPY_PATH = re.compile('/api/(analysis/jobs|library/items)/([a-f0-9]{32})/(?:(movement|playback)(/cancel)?|playback(/video))')
 
 
 class LocalServer(ThreadingHTTPServer):
@@ -1136,16 +1142,19 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, UnicodeError):
                 raise JobError('BODY', 'Invalid JSON request.') from None
             match = COPY_PATH.fullmatch(path)
-            if match and match[3] != '/video':
+            if match and not match[5]:
                 if body != {}:
                     raise JobError('BODY', 'This action takes an empty object.')
                 if jobs is None:
                     raise JobError('ANALYSIS_DISABLED', 'Recording analysis is not configured.', 503)
                 key = match[1] + '/' + match[2]
-                if match[3]:
-                    return self._json(jobs.copy_call('cancel', key))
-                source = library.copy_source(match[2]) if match[1] == 'library/items' else (jobs.artifact(match[2], 'source')[0], None)
-                return self._json(jobs.start_copy(key, *source), 202)
+                if match[4]:
+                    return self._json(jobs.copy_call(match[3], 'cancel', key))
+                saved = match[1] == 'library/items'
+                source, sha = library.copy_source(match[2]) if saved else (jobs.artifact(match[2], 'source')[0], None)
+                review = {} if match[3] == 'playback' else {
+                    'review': str(source.parent / 'review.json' if saved else jobs.artifact(match[2], 'result')[0])}
+                return self._json(jobs.start_copy(match[3], key, source, sha, **review), 202)
             if path == '/api/library/configure':
                 return self._json(library.configure(body))
             if path == '/api/library/start':
@@ -1215,9 +1224,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(jobs.cancel(match[1]))
         if self.command == 'GET':
             match = COPY_PATH.fullmatch(path)
-            if match and match[3] != '/cancel' and jobs is not None:
+            if match and not match[4] and jobs is not None:
                 key = match[1] + '/' + match[2]
-                return self._file(jobs.copy_call('open', key), 'video/mp4') if match[3] else self._json(jobs.copy_call('status', key))
+                if match[5]:
+                    return self._file(jobs.copy_call('playback', 'open', key), 'video/mp4')
+                return self._json(jobs.copy_call(match[3], 'status', key))
             if path == '/api/library/status':
                 return self._json(library.status())
             if path == '/api/setup/cameras':
