@@ -43,6 +43,8 @@ test('opening another recording cancels an unfinished copy', async ({page}) => {
     await page.getByRole('button', {name:'Analyze recording', exact:true}).click();
   };
   await analyze('parking-h265.ts');
+  // An earlier job can still be open. Wait for this one, which would replace it.
+  await expect(page.locator('.local-analysis-message')).toContainText('Analysis opened', {timeout:30000});
   // Hold the copy in its running state.
   await page.route(/\/playback$/, route => route.fulfill({json:{state:'running', frames:3}}));
   const cancels = []; page.on('request', r => { if (r.url().endsWith('/playback/cancel')) cancels.push(r.method()); });

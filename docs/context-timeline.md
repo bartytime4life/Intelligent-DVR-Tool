@@ -10,9 +10,10 @@ mouth movement, raised wrists, and posture. It runs no model of its own.
 
 1. [Analyze a recording](recording-workflow.md) or open saved results, then match
    the original file. The timeline appears straight away.
-2. To add movement, use **Measure movement** or attach an export under
-   [Kinescope Intelligence](kinescope.md). Clips up to 12 seconds are supported,
-   with one person in view. Longer recordings show movement as not measured.
+2. To add a row for each tracked person, choose **Measure movement for … person tracks**
+   ([guide](person-movement.md)). For mouth movement, use **Measure movement** or attach
+   an export under [Kinescope Intelligence](kinescope.md). That covers one person in
+   clips up to 12 seconds.
 3. Read the **Summary**. Every sentence has a **Show** button that opens the video
    at the entry behind it. **List all** shows every entry the sentence rests on.
 4. Check **At 0:07.0** to see what each source found at the moment on screen.
@@ -52,7 +53,9 @@ points were not visible. Direction and sitting or standing changes also need a
 
 ## Limits
 
-A track is not a person, and movement is not linked to a track. Mouth movement does
+A track is not a person. Each **Person #…** row follows one track number, which can move
+to somebody else after people overlap. Movement measured under Kinescope Intelligence is
+not linked to a track. Mouth movement does
 not show that anyone spoke. The record contains no speech guess, joint positions,
 emotion, intent or identity. Times are estimates unless the recording has a
 verified source clock. Recognition and movement accuracy remain unmeasured, and
@@ -60,12 +63,13 @@ field acceptance stays on **HOLD**.
 
 ## File format
 
-The download uses schema `intelligent-dvr.context-timeline.v1` and method
+The download uses schema `intelligent-dvr.context-timeline.v2` and method
 `joined-results-v1`. It is an unsigned summary and cannot be imported.
 
 | Field | Contents |
 | --- | --- |
 | `source`, `analysis`, `movement` | Recording fingerprint, model and rules fingerprints, sampling, and whether movement was attached. `movement.measured_on_copy_sha256` appears when it was measured on a [playable copy](recording-formats.md#make-a-playable-copy) |
+| `people`, `channels` | How the movement of each track was measured, if it was, and the rows in this record. New in v2 |
 | `time` | Length, whether the full length is known, clock basis and sampling interval |
 | `coverage` | Measured and unmeasured seconds for each source |
 | `entries` | Ordered findings, followed by `measured` and `not-measured` intervals |

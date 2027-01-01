@@ -15,10 +15,11 @@ export function checkCopyRecord(record, {parent, width, height}) {
 // The player's length describes the original, unless it is playing a copy that stopped at the frame limit.
 export const originalLength = (seconds, copy) => Number.isFinite(seconds) && copy?.complete !== false ? seconds : null;
 
-async function call(origin, path, {body, signal, timeout = 15000, keepalive = false, fetcher = fetch} = {}) {
+// `path` is playback or movement, with its action.
+export async function call(origin, path, {body, signal, timeout = 15000, keepalive = false, fetcher = fetch} = {}) {
   let response;
   try {
-    response = await fetcher(`/api/${origin.path}/playback${path}`, {
+    response = await fetcher(`/api/${origin.path}/${path}`, {
       method:body ? 'POST' : 'GET', cache:'no-store', credentials:'omit', redirect:'error', keepalive,
       signal:AbortSignal.any([signal, AbortSignal.timeout(timeout)].filter(Boolean)),
       headers:{'X-DVR-Token':origin.token, ...(body ? {'Content-Type':'application/json'} : {})},
@@ -33,27 +34,34 @@ async function call(origin, path, {body, signal, timeout = 15000, keepalive = fa
   return response;
 }
 
-const pause = (ms, signal) => new Promise((resolve, reject) => {
+export const pause = (ms, signal) => new Promise((resolve, reject) => {
   if (signal?.aborted) return reject(signal.reason);
   const abort = () => { clearTimeout(timer); reject(signal.reason); };
   const timer = setTimeout(() => { signal?.removeEventListener('abort', abort); resolve(); }, ms);
   signal?.addEventListener('abort', abort, {once:true});
 });
 
-export const cancelCopy = (origin, options) => call(origin, '/cancel', {...options, body:{}});
+export const cancelCopy = (origin, options) => call(origin, 'playback/cancel', {...options, body:{}});
+
+// Start one local task and wait for its final state. Starting again joins a task that is still running.
+export async function follow(origin, task, {signal, progress = () => {}, fetcher = fetch, interval = 400, failed}) {
+  const options = {signal, fetcher};
+  let state = await (await call(origin, task, {...options, body:{}})).json();
+  while (state.state === 'running') {
+    progress(state.frames);
+    await pause(interval, signal);
+    state = await (await call(origin, task, options)).json();
+  }
+  if (state.state !== 'completed') throw Error(state.error?.message || failed);
+  return state;
+}
 
 // Starts the copy, follows it, then verifies the received file against its own record.
 export async function makeCopy(origin, expected, {signal, progress = () => {}, fetcher = fetch, interval = 400} = {}) {
   const options = {signal, fetcher};
-  let state = await (await call(origin, '', {...options, body:{}})).json();
-  while (state.state === 'running') {
-    progress(state.frames);
-    await pause(interval, signal);
-    state = await (await call(origin, '', options)).json();
-  }
-  if (state.state !== 'completed') throw Error(state.error?.message || 'The playable copy could not be made.');
+  const state = await follow(origin, 'playback', {...options, progress, interval, failed:'The playable copy could not be made.'});
   const record = checkCopyRecord(state.record, expected);
-  const file = await boundedBody(await call(origin, '/video', {...options, timeout:120000}), MAX_VIDEO_BYTES, {signal});
+  const file = await boundedBody(await call(origin, 'playback/video', {...options, timeout:120000}), MAX_VIDEO_BYTES, {signal});
   await matchRecording(file, record.copy_sha256, {signal});
   return {record, file};
 }

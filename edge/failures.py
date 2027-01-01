@@ -43,6 +43,19 @@ PLAYBACK = {
     'WORKER_KILLED': 'The operating system stopped the copy, possibly for low memory. Check free memory and retry.',
     'WORKER_CRASHED': 'The copy stopped in native video code. Export the recording again from the DVR as MP4, then retry.',
 }
+# Movement child (edge.movement). It reads the analyzed recording and its results and changes neither.
+MOVEMENT = {
+    'MOVEMENT_MODEL': 'The pose model that comes with the app is missing or cannot be read here. Rerun the installer, then retry.',
+    'MOVEMENT_SOURCE': 'The recording no longer matches its analyzed frames. Analyze it again, then retry.',
+    'MOVEMENT_TRACKS': 'These results were made before tracking was added. Analyze the recording again, then retry.',
+    'MOVEMENT_PEOPLE': 'No person was followed for more than one sample, so there is no movement to measure.',
+    'DEPENDENCY_MISSING': 'Required video dependencies are missing or incompatible. Rerun the installer.',
+    'MEMORY_LIMIT': 'Measuring movement reached its memory limit. Use a lower-resolution recording.',
+    'CPU_LIMIT': 'Measuring movement reached its CPU-time limit. Analyze a shorter part of the recording.',
+    'FILE_SIZE_LIMIT': 'The movement record would be too large. Analyze a shorter part of the recording.',
+    'WORKER_KILLED': 'The operating system stopped the measurement, possibly for low memory. Check free memory and retry.',
+    'WORKER_CRASHED': 'The measurement stopped in native code. Analyze the recording again, then retry.',
+}
 # Segment capture and RTSP/public preview children.
 _RTSP = ('STREAM_OPEN_FAILED', 'STREAM_INTERRUPTED', 'UPSTREAM_UNREACHABLE', 'REDIRECT_REFUSED',
          'RTSP_RESPONSE_INVALID', 'RTSP_UNAUTHORIZED', 'RTSP_NOT_FOUND', 'RTSP_STATUS_4XX', 'RTSP_STATUS_5XX',
