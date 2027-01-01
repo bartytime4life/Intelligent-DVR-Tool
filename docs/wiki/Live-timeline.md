@@ -26,6 +26,13 @@ Reloading or closing the tab removes it.
 A gap longer than 2 seconds is striped as not measured. A shorter one is striped when a
 picture was dropped in it. Each gap says why.
 
+Nothing is joined across a gap, however short. A stay in an area, two people near each
+other and a movement each end at the gap and start again after it, so no duration
+counts time that was not seen. A network camera's picture counts as new only when a
+new picture has reached this page, not when the local service merely reports one.
+**Clear this timeline** is unavailable from the moment you press **Start AI** until AI
+has stopped.
+
 | Reason | What happened |
 | --- | --- |
 | The camera was disconnected | You disconnected it, or its picture source stopped |

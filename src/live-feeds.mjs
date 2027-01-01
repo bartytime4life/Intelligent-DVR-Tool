@@ -6,7 +6,12 @@ export const loopbackAddress = location => location?.protocol === 'http:' && ['l
 // A snapshot source is fresh until its next scheduled refresh; motion sources should update within 2 s.
 export const frameDelayed = t => Number.isFinite(t?.frame_age_seconds) && t.frame_age_seconds > (t.kind === 'public-jpeg' ? (t.refresh_seconds || 0) + 2 : 2);
 // Seconds since the picture on screen last changed. Repeating an old picture is not watching the camera.
-export const pictureAge = (feed, now) => (feed.frame_age_seconds ?? 0) + Math.max(0, now - (feed.polledAt ?? now)) / 1000;
+// A status reply says how old the camera's newest frame is. That is not the picture on screen until its image has arrived,
+// so the shown picture keeps its own age and a status reply alone never makes it fresh.
+export const pictureAge = (feed, now) => feed.shownAt === undefined ? Infinity : feed.shownAge + Math.max(0, now - feed.shownAt) / 1000;
+/** Call when the frame fetched after the latest status reply has replaced the picture on screen. */
+export function pictureShown(feed) { feed.shownAge = feed.frame_age_seconds ?? 0; feed.shownAt = feed.polledAt; }
+export function pictureGone(feed) { delete feed.shownAge; delete feed.shownAt; }
 export const WEBCAM_KEY = 'dvr.webcam.device';
 export function stopStream(stream) { stream?.getTracks().forEach(track => track.stop()); }
 export function webcamError(error) {

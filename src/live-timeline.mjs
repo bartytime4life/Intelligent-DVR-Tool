@@ -17,6 +17,7 @@ export function liveTimeline(name, {now = () => performance.now(), wall = () => 
   let origin = now(), startedAt = new Date(wall()).toISOString();
   let frames = [], gaps = [], events = [], sessions = [], detections = 0, from = 0;
   let paused = null, missed = null, seenResult = null, counters = {busy:0, rejected:0};
+  let starting = false; // From Start AI until the first picture, or until the start fails or is stopped.
   const dropped = {busy:0, rejected:0, 'no-picture':0};
   const at = time => Math.max(0, (time - origin) / 1000), last = () => frames.at(-1);
   const gap = (start, end, reason) => { if (end > start) gaps.push({start, end, reason}); };
@@ -34,7 +35,12 @@ export function liveTimeline(name, {now = () => performance.now(), wall = () => 
   function skip(reason) { dropped[reason]++; missed = reason; }
   function sample(result, time, latencyMs) {
     // Time starts with the first picture, not while the model loads.
-    if (!frames.length && !from) { origin = time; startedAt = new Date(wall() - (now() - time)).toISOString(); }
+    if (!frames.length && !from) {
+      // Sessions that began while the model loaded were timed from the old start. Move them with it.
+      const moved = (time - origin) / 1000;
+      for (const s of sessions) s.started_seconds = Math.max(0, s.started_seconds - moved);
+      origin = time; startedAt = new Date(wall() - (now() - time)).toISOString();
+    }
     const seconds = at(time), previous = last();
     if (previous && seconds <= previous.seconds) return;
     const offset = (sessions.length - 1) * SESSION_TRACKS, since = previous?.seconds ?? 0;
@@ -42,7 +48,7 @@ export function liveTimeline(name, {now = () => performance.now(), wall = () => 
     // A dropped frame is always a gap. Otherwise only an unusual wait is.
     else if (['busy', 'rejected'].includes(missed) || seconds - since > LIVE_GAP_SECONDS)
       gap(since, seconds, missed ?? (latencyMs > LIVE_GAP_SECONDS * 1000 ? 'slow' : 'no-picture'));
-    paused = missed = null;
+    paused = missed = null; starting = false;
     frames.push({frame_index:frames.length, seconds, width:result.width, height:result.height,
       detections:result.detections.map(d => d.track === undefined ? d : {...d, track:d.track + offset})});
     detections += result.detections.length;
@@ -52,11 +58,13 @@ export function liveTimeline(name, {now = () => performance.now(), wall = () => 
 
   return {
     name, get startedAt() { return startedAt; }, get size() { return last() ?? null; }, patterns:{areas:[], fixedCamera:false, settings:null}, draft:null,
-    get active() { return sessions.length > 0 && !paused; },
+    /** True while AI is starting or running. A timeline in use must not be cleared or given away. */
+    get active() { return starting || (sessions.length > 0 && !paused); },
     get empty() { return !frames.length; },
     /** Take one detector snapshot. fresh is false when the camera's picture had stopped changing. */
     observe(snapshot, {fresh = true} = {}) {
       const {session, result, state} = snapshot;
+      if (state === 'starting') starting = true; else if (state !== 'live') starting = false;
       if (session && ['live', 'failed', 'stopped'].includes(state) && session.id !== sessions.at(-1)?.id) {
         if (state !== 'live') return;
         pause('stopped');

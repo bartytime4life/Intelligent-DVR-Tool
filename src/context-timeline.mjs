@@ -173,7 +173,7 @@ export function buildContext(run, {movement = null, people = null, patterns = nu
   // Patterns over time come from the same tracks, so they cover no more time than objects do.
   const areas = patterns ? [...ruleAreas(trace), ...(patterns.areas || [])] : [];
   const settings = {...defaultSettings, ...patterns?.settings}, fixedCamera = Boolean(patterns?.fixedCamera);
-  const found = patterns && findPatterns(trace.frames, seconds, {settings, areas, fixedCamera, trackName}), withheld = {};
+  const found = patterns && findPatterns(trace.frames, seconds, {settings, areas, fixedCamera, trackName, cuts:live?.gaps.map(g => [g.start, g.end])}), withheld = {};
   if (found) {
     const whole = without(measured.objects, [...found.breaks, ...(found.full === null ? [] : [[found.full, extent]])]);
     const untrackedRun = tracking ? null : 'these results have no tracks';

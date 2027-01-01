@@ -1,6 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {Camera, Plus, Plug, PlugsConnected, X, ArrowClockwise, WarningCircle, Globe} from '@phosphor-icons/react';
-import {feedRequest, localFeedOrigin, loopbackAddress, webcamController, visibleFeedTiles, frameDelayed, pictureAge, WEBCAM_KEY} from './live-feeds.mjs';
+import {feedRequest, localFeedOrigin, loopbackAddress, webcamController, visibleFeedTiles, frameDelayed, pictureAge, pictureShown, pictureGone, WEBCAM_KEY} from './live-feeds.mjs';
 import './live-feeds.css';
 import ClipCapture from './ClipCapture.jsx';
 import {backdropDismiss} from './dialog-dismiss.mjs';
@@ -223,8 +223,8 @@ export default function LiveMonitor({onZoneStill, queue, visibleTiles=4, onCount
             const blob = await response.blob();
             if (blob.size > 512 * 1024 || blob.type !== 'image/jpeg') throw Error('Unsupported preview frame. Reconnect the channel.');
             if (disposed || !sessions.current.has(s.id)) continue;
-            const old = s.image; s.image = URL.createObjectURL(blob); if (old) URL.revokeObjectURL(old);
-          } else if (s.state !== 'live' && s.image) { URL.revokeObjectURL(s.image); s.image = ''; }
+            const old = s.image; s.image = URL.createObjectURL(blob); if (old) URL.revokeObjectURL(old); pictureShown(s);
+          } else if (s.state !== 'live' && s.image) { URL.revokeObjectURL(s.image); s.image = ''; pictureGone(s); }
           s.misses = 0;
         } catch (err) {
           // One slow reply from the local service (for example during a large result download) is not a lost camera.

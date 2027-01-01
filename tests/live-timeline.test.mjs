@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { buildContext, contextAt, CONTEXT_SCHEMA } from '../src/context-timeline.mjs';
 import { clearTimeline, liveTimeline, liveTimelines, LIVE_MAX_SAMPLES, LIVE_MAX_TIMELINES, LIVE_WINDOW_SECONDS, peekTimeline, timelineFor } from '../src/live-timeline.mjs';
 import { liveDetector } from '../src/live-ai.mjs';
-import { pictureAge } from '../src/live-feeds.mjs';
+import { pictureAge, pictureGone, pictureShown } from '../src/live-feeds.mjs';
 
 const hex = (c, n) => c.repeat(n), session = id => ({id:hex(id, 32), camera:'Gate', model:'Test', rules:'Presence', model_sha256:hex('b', 64)});
 const person = (track, x = .1) => ({label:'person', score:.9, box:[x, .2, .2, .5], track});
@@ -124,7 +124,73 @@ test('the real detector feeds the timeline and passes on why it stopped', async 
   assert.equal(buildContext(run).entries.find(e => e.kind === 'track').samples_seen, run.trace.frames.length);
 });
 
-test('a picture ages between polls and when the camera reports it old', () => {
-  assert.equal(pictureAge({frame_age_seconds:.5, polledAt:1000}, 2500), 2);
-  assert.equal(pictureAge({}, 2500), 0);
+test('the picture on screen ages until a new one has arrived, whatever the status replies say', () => {
+  // A status reply, then its frame: the picture is as old as the camera said.
+  const feed = {frame_age_seconds:.5, polledAt:1000};
+  assert.equal(pictureAge(feed, 1000), Infinity); // Nothing is on screen yet.
+  pictureShown(feed);
+  assert.equal(pictureAge(feed, 2500), 2);
+  // Later status replies succeed, but their frames are slow or fail. The old picture stays on screen and keeps ageing.
+  Object.assign(feed, {frame_age_seconds:.1, polledAt:3000});
+  Object.assign(feed, {frame_age_seconds:.1, polledAt:5000});
+  assert.equal(pictureAge(feed, 5000), 4.5);
+  pictureShown(feed);
+  assert.ok(Math.abs(pictureAge(feed, 5200) - .3) < 1e-9);
+  pictureGone(feed);
+  assert.equal(pictureAge(feed, 5200), Infinity);
+});
+
+test('a dropped frame splits patterns even when the pictures around it are close together', () => {
+  // Pictures every half second inside "Door" and beside another person; one frame was dropped between 0.5 and 1.
+  const cam = camera(); cam.start('a', 0);
+  const both = [person(1, .5), person(2, .6)];
+  cam.see(0, both); cam.see(.5, both); cam.drop('busy', .75); cam.see(1, both); cam.see(1.5, both); cam.see(2, both);
+  assert.deepEqual(cam.gaps(), [[.5, 1, 'busy']]);
+  const settings = {near_seconds:1.5, settle_seconds:0}; // A 2-second stay would pass 1.5 seconds; neither half does.
+  const record = buildContext(cam.timeline.run(), {patterns:{areas:[{name:'Door', rect:[.4, 0, .5, 1]}], fixedCamera:true, settings}});
+  const visits = record.entries.filter(e => e.kind === 'visit' && e.track === 1).map(e => [e.start, e.end, e.began, e.ended]);
+  assert.deepEqual(visits, [[0, .5, 'first-seen', 'not-checked'], [1, 2, 'first-seen', 'end']]);
+  assert.deepEqual(record.entries.filter(e => e.kind === 'near'), []);
+  for (const channel of ['objects', 'areas', 'near', 'travel']) assert.equal(contextAt(record, .75).find(c => c.channel === channel).status, 'not-measured', channel);
+  assert.equal(contextAt(record, 1.5).find(c => c.channel === 'areas').status, 'found');
+  // Movement is not joined across the drop either: each half is too short a move to count.
+  const walk = camera(); walk.start('a', 0);
+  walk.see(0, [person(1, .1)]); walk.see(.5, [person(1, .15)]); walk.drop('busy', .75); walk.see(1, [person(1, .3)]); walk.see(1.5, [person(1, .35)]);
+  const moved = buildContext(walk.timeline.run(), {patterns:{areas:[], fixedCamera:true, settings:{travel_share:.2}}});
+  assert.deepEqual(moved.entries.filter(e => e.channel === 'travel' && e.kind.startsWith('travel-')), []);
+});
+
+test('a timeline counts as in use from Start AI until the start fails or AI stops', () => {
+  const cam = camera(); cam.start('a', 0); cam.see(0); cam.see(.5); cam.end('stopped', '', 1);
+  assert.equal(cam.timeline.active, false);
+  // Start AI again: the model is loading and there is no session yet.
+  cam.timeline.observe({state:'starting', session:null, result:null, skippedBusy:0, frameErrors:0});
+  assert.equal(cam.timeline.active, true);
+  cam.start('d', 20); // The session exists, but no picture has been analyzed.
+  assert.equal(cam.timeline.active, true);
+  cam.see(21);
+  assert.equal(cam.timeline.active, true);
+  cam.end('stopped', '', 22);
+  assert.equal(cam.timeline.active, false);
+  // A start that fails before any session frees the timeline again.
+  cam.timeline.observe({state:'starting', session:null, result:null, skippedBusy:0, frameErrors:0});
+  cam.timeline.observe({state:'failed', session:null, result:null, skippedBusy:0, frameErrors:0, errorCode:''});
+  assert.equal(cam.timeline.active, false);
+  // A timeline that is starting is not given away to make room for a fifth camera.
+  const keys = ['s1', 's2', 's3', 's4'];
+  keys.forEach(key => timelineFor(key, key).observe({state:'starting', session:null, result:null, skippedBusy:0, frameErrors:0}));
+  timelineFor('s5', 's5');
+  assert.deepEqual(keys.map(key => Boolean(peekTimeline(key))), [true, true, true, true]);
+  [...keys, 's5'].forEach(clearTimeline);
+});
+
+test('a session that began while the model loaded starts at the first picture, not after the timeline ends', () => {
+  const cam = camera();
+  cam.start('a', 30);  // The model took 30 seconds to load after the timeline was made; the first picture follows.
+  cam.see(30.5); cam.see(31); cam.end('stopped', '', 31.5);
+  cam.start('d', 40.5); cam.see(41.5);
+  const live = cam.timeline.run().live;
+  assert.deepEqual(live.sessions.map(s => s.started_seconds), [0, 10]);
+  assert.equal(cam.timeline.run().trace.frames[0].seconds, 0);
+  assert.ok(live.sessions.every(s => s.started_seconds <= live.end));
 });
