@@ -158,3 +158,27 @@ export async function measureHealth(url, sourceSha, extent, {signal, onProgress,
   if (!samples.length) throw Error(stopped === 'stopped' ? 'Stopped before any picture was checked.' : 'The recording could not be read to check the picture.');
   return {schema:HEALTH_SCHEMA, method:HEALTH_METHOD, source_sha256:sourceSha, width:WIDTH, height:HEIGHT, interval_seconds:interval, extent_seconds:round(extent), stopped, samples};
 }
+
+/**
+ * One picture health check at a time for one review. A check that is stopped still gives what it had measured,
+ * so the two ways of ending one are kept apart: stop() keeps that partial result, discard() drops it.
+ * discard() is for when the review it belonged to has been replaced, so a late result cannot land on another one.
+ */
+export function healthJobs() {
+  let current = null;
+  return {
+    /** measure: signal => Promise of a record. Resolves to the record, or to null when it was discarded or replaced. Throws what measure throws, unless discarded. */
+    async run(measure) {
+      current?.control.abort();
+      const job = current = {control:new AbortController(), dropped:false};
+      try {
+        const record = await measure(job.control.signal);
+        return job.dropped || current !== job ? null : record;
+      } catch (error) { if (job.dropped || current !== job) return null; throw error; }
+      finally { if (current === job) current = null; }
+    },
+    stop() { current?.control.abort(); },
+    discard() { if (current) { current.dropped = true; current.control.abort(); } },
+    get busy() { return current !== null; },
+  };
+}

@@ -190,7 +190,7 @@ export function readQuestion(record, text) {
   }
   // A question about people is about the class "person", whether or not any person was detected and whatever kind of entry
   // is asked for. Body movement and unmeasured time have no class of their own, so they are left as they are.
-  if (query.label === null && /\b(people|persons?|anyone|anybody|someone|somebody)\b/.test(text.toLowerCase()) && !['movement', 'gap'].includes(query.group)) query.label = 'person';
+  if (query.label === null && /\b(people|persons?|anyone|anybody|someone|somebody)\b/.test(text.toLowerCase()) && !['movement', 'gap', 'together'].includes(query.group)) query.label = 'person';
   // An area was asked for but nothing more specific: time in that area.
   if (query.area && (!query.group || query.group === 'objects')) query.group = 'visit';
   if (query.area && query.group === 'stay') query.group = 'visit';

@@ -151,3 +151,31 @@ test('nothing about an object is joined across time known to be unmeasured', () 
   assert.equal(stops.length, 1);
   assert.equal(stops[0].start, 10.5);
 });
+
+test('time while a person covers the place is not counted as the place being in view without the object', () => {
+  // A bag alone from the start. Person #3 comes to it at 20-24 s; its box ends at 27.5 s. The person steps off the place for one
+  // picture at 30 s, covers it again until 49 s, and is off it from 49.5 s. Two glimpses 19 s apart are not 19 s in view.
+  const away = t => t >= 30 && t < 30.5 || t >= 49.5;
+  const scene = end => t => [...(t < 28 ? [bag(7, .42)] : []), ...(t >= 20 ? [person(3, away(t) ? .9 : lerp(t, 20, 24, 0, .4))] : [])].filter(() => t < end);
+  // The recording ends at 55 s: the place was in view for half a second, then for 5 s. Neither reaches the 10 s set.
+  assert.equal(kinds(run(scene(55), 55), 'object-leaves').length, 0);
+  // With 15 s in view in one go at the end, it is reported, and the time stated is that stretch only.
+  const [gone] = kinds(run(scene(65), 65), 'object-leaves');
+  assert.match(gone.label, /Its place was then in view for 15 seconds without it$/);
+  assert.equal(gone.checked_until_seconds, 64.5);
+});
+
+test('an arrival and the time alone, or time alone and a departure, are never put together across a cut or a shift', () => {
+  // As the first case: the bag arrives beside person #1 at 5 s and is first on its own at 12 s. With the picture shifted
+  // at 9-11 s, the time on its own comes after the shift, so it says nothing about the arrival before it.
+  const arrive = t => [...(t < 14 ? [person(1, t < 5 ? lerp(t, 0, 5, 0, .4) : lerp(t, 8, 14, .4, .9))] : []), ...(t >= 5 ? [bag(7, .42)] : [])];
+  assert.equal(kinds(run(arrive, 40), 'object-stays').length, 1);
+  assert.equal(kinds(run(arrive, 40, {shifts:[[9, 11]]}), 'object-stays').length, 0);
+  assert.equal(kinds(run(arrive, 40, {cuts:[[9, 9.5]]}), 'object-stays').length, 0);
+  // A bag alone from the start, gone after person #3 stood over it from 24 s. With a shift at 16-18 s the time alone
+  // was before the shift and the person came after it: the two are not put together.
+  const leave = t => [...(t < 28 ? [bag(7, .42)] : []), ...(t >= 20 && t < 34 ? [person(3, t < 24 ? lerp(t, 20, 24, 0, .4) : lerp(t, 28, 34, .4, .95))] : [])];
+  assert.equal(kinds(run(leave, 60), 'object-leaves').length, 1);
+  assert.equal(kinds(run(leave, 60, {shifts:[[16, 18]]}), 'object-leaves').length, 0);
+  assert.equal(kinds(run(leave, 60, {cuts:[[16, 16.5]]}), 'object-leaves').length, 0);
+});

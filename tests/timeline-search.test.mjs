@@ -210,3 +210,15 @@ test('a kind with no row in the timeline is not measured, never "none found"', (
   // Searching for unmeasured time itself still works.
   assert.equal(searchTimeline(live, {group:'gap'}).coverage.none, false);
 });
+
+test('“objects with people” names a kind of entry, not the class person', () => {
+  for (const text of ['objects with people', 'objects with a person']) {
+    const {query} = readQuestion(record, text);
+    assert.equal(query.group, 'together', text);
+    assert.equal(query.label, null, text);
+  }
+  // Entries of this kind carry the object's class, so a person filter would hide every one of them.
+  const entry = {id:'object-stays-7', channel:'together', kind:'object-stays', class:'backpack', track:7, tracks:[1], start:12, end:30, label:'backpack #7', refs:['track-7']};
+  const withBag = {...record, entries:[...record.entries, entry]};
+  assert.deepEqual(searchTimeline(withBag, readQuestion(withBag, 'objects with people').query).entries.map(e => e.id), ['object-stays-7']);
+});

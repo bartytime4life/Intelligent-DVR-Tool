@@ -65,7 +65,8 @@ export function openSavedTimeline(value) {
   if (Array.isArray(p.areas) && areas.length !== p.areas.length) notes.push('Some saved areas were not valid and were left out.');
   const named = new Set(), unique = areas.filter(a => !named.has(a.name) && named.add(a.name));
   let settings = defaultSettings;
-  try { settings = checkSettings(Object.fromEntries(Object.keys(defaultSettings).map(k => [k, p.settings?.[k]]))); }
+  // A file saved before a threshold existed does not have it: that one takes its usual value, and the saved ones are kept and checked.
+  try { settings = checkSettings(Object.fromEntries(Object.keys(defaultSettings).map(k => [k, p.settings?.[k] === undefined ? defaultSettings[k] : p.settings[k]]))); }
   catch { notes.push('The saved thresholds were not valid, so the usual ones are used.'); }
   let people = null;
   if (value.movement != null) {

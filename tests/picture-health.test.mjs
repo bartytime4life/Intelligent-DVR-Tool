@@ -148,3 +148,26 @@ test('a saved timeline keeps the measured numbers, and drops them with a note if
   assert.equal(other.health, null);
   assert.deepEqual(other.notes, ['The saved picture health did not belong to this recording and was left out.']);
 });
+
+test('a stopped check keeps what it measured; a check whose review was replaced gives nothing', async () => {
+  const { healthJobs } = await import('../src/picture-health.mjs');
+  // As measureHealth does: when told to stop it still resolves, with what it had.
+  const measure = signal => new Promise(done => signal.addEventListener('abort', () => done({stopped:'stopped', samples:[1]})));
+  let jobs = healthJobs(), result = jobs.run(measure);
+  assert.equal(jobs.busy, true);
+  jobs.stop();
+  assert.deepEqual(await result, {stopped:'stopped', samples:[1]});
+  assert.equal(jobs.busy, false);
+  jobs = healthJobs(); result = jobs.run(measure);
+  jobs.discard();
+  assert.equal(await result, null);
+  // A second check replaces the first, whose late result is dropped too.
+  jobs = healthJobs(); const first = jobs.run(measure), second = jobs.run(measure);
+  assert.equal(await first, null);
+  jobs.stop();
+  assert.deepEqual(await second, {stopped:'stopped', samples:[1]});
+  // A failure after discard is not reported either.
+  jobs = healthJobs(); result = jobs.run(signal => new Promise((_, fail) => signal.addEventListener('abort', () => fail(Error('late')))));
+  jobs.discard();
+  assert.equal(await result, null);
+});

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { clock } from './context-timeline.mjs';
-import { checkHealthSettings, defaultHealthSettings, healthDefinitions, healthIntervals, healthLabels, healthMoments, healthSettings, measureHealth } from './picture-health.mjs';
+import { checkHealthSettings, defaultHealthSettings, healthDefinitions, healthIntervals, healthLabels, healthMoments, healthJobs, healthSettings, measureHealth } from './picture-health.mjs';
 
 const names = {dark:'Dark', covered:'Covered or blank', frozen:'No change at all', moved:'Shifted', changed:'Changed everywhere'};
 const span = e => e.end > e.start ? `${clock(e.start)} – ${clock(e.end)}` : clock(e.start);
@@ -12,21 +12,21 @@ const span = e => e.end > e.start ? `${clock(e.start)} – ${clock(e.end)}` : cl
  */
 export default function PictureHealth({run, value, player, matched, extent, fixedCamera, onChange, onOpen}) {
   const [work, setWork] = useState(null), [message, setMessage] = useState(''), [typed, setTyped] = useState({});
-  const job = useRef(null);
-  useEffect(() => () => job.current?.abort(), []);
+  const jobs = useRef(null); jobs.current ??= healthJobs();
+  // When this review is replaced, an unfinished check is dropped: its partial result belongs to the old review.
+  useEffect(() => () => jobs.current.discard(), []);
   const settings = value?.settings ?? defaultHealthSettings;
   const found = useMemo(() => value ? healthIntervals(value.record, settings) : [], [value, settings]);
   const plan = healthMoments(extent);
   async function check() {
-    job.current?.abort();
-    const control = job.current = new AbortController();
     setMessage(''); setWork({done:0, total:plan.times.length});
     try {
-      const record = await measureHealth(player.current?.currentSrc, run.receipt.source_sha256, extent, {signal:control.signal, onProgress:(done, total) => setWork({done, total})});
+      const record = await jobs.current.run(signal => measureHealth(player.current?.currentSrc, run.receipt.source_sha256, extent, {signal, onProgress:(done, total) => setWork({done, total})}));
+      if (!record) return;
       onChange({record, settings});
       setMessage(record.stopped === 'stopped' ? 'Stopped. What was checked so far is kept; the rest is marked not measured.' : record.stopped ? 'The recording could not be read to the end. The rest is marked not measured.' : '');
     } catch (error) { setMessage(error.message); }
-    finally { if (job.current === control) setWork(null); }
+    finally { if (!jobs.current.busy) setWork(null); }
   }
   function setting(id, raw) {
     setTyped(t => ({...t, [id]:raw}));
@@ -37,7 +37,7 @@ export default function PictureHealth({run, value, player, matched, extent, fixe
   return <section className="person-movement picture-health" aria-label="Picture health">
     <h3>Picture health</h3>
     <p>Checks whether the picture itself went dark, lost its detail, stopped changing, or shifted as a whole. It looks at {plan.times.length} moments, one every {plan.interval} {plan.interval === 1 ? 'second' : 'seconds'}, on this computer. No picture is kept or sent anywhere.</p>
-    {work ? <><p role="status">Checking the picture… {work.done} of {work.total}</p><button type="button" className="button" onClick={() => job.current?.abort()}>Stop</button></> :
+    {work ? <><p role="status">Checking the picture… {work.done} of {work.total}</p><button type="button" className="button" onClick={() => jobs.current.stop()}>Stop</button></> :
       <button type="button" className="button" disabled={!matched} onClick={check}>{value ? 'Check picture health again' : 'Check picture health'}</button>}
     {!matched && !work && <p className="hint">Match the original recording to check its picture.</p>}
     {message && <p className="recognition-error" role="alert">{message}</p>}

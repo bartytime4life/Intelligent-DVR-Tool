@@ -41,8 +41,8 @@ export const patternDefinitions = {
   return:'The same track number was seen to leave an area and, after the time away, seen to enter it again. A new track number is never counted as a return.',
   travel:'The center moved at least the travel distance one way without moving back by as much. Times leave out the first and last tenth of that distance, because boxes drift while someone stands still.',
   near:`Two people’s boxes were within the near distance, and neither was more than ${SIZE_RATIO} times the height of the other, for the near time.`,
-  'object-stays':'An object’s track began with a person box beside it, while pictures were being checked just before, and the last earlier picture that showed its place had no box of that kind there. Later it stayed in view, standing still, with no person box beside it for the time set. It says an object was seen beside a person and then on its own. It does not say whose it is or why it is there.',
-  'object-leaves':'An object stood still with no person beside it for the time set. Later its track ended while a person box was beside it, and afterwards its place was in view, with no box of that kind there, for the time set. If the place was never in view again, nothing is listed. It does not say the object was taken, or by whom.',
+  'object-stays':'An object’s track began with a person box beside it, while pictures were being checked just before, and the last earlier picture that showed its place had no box of that kind there. Later, with no break and no shift of the picture in between, it stayed in view, standing still, with no person box beside it for the time set. It says an object was seen beside a person and then on its own. It does not say whose it is or why it is there.',
+  'object-leaves':'An object stood still with no person beside it for the time set. Later its track ended while a person box was beside it, and afterwards its place was in view, with no box of that kind there, for the time set in one go. Time while a person covers the place is not counted. If the place was never in view that long, nothing is listed. The time on its own and the person beside it must be in one stretch with no break and no shift of the picture between them. It does not say the object was taken, or by whom.',
   'vehicle-stop':`A ${VEHICLES.join(', ')} track stood still for the vehicle stop time and then moved more than twice the standing-still distance. It says whether the vehicle was seen arriving before it stopped.`,
 };
 
@@ -294,22 +294,29 @@ function objectEvents({frames, seconds, tracks, settings, joined, put, trackName
       if (frames[i].detections.some(d => d.label === label && iou(d.box, first.box) >= PLACE_IOU)) { wasThere = true; break; }
       if (!people[i].some(p => overlap(p.box, first.box) > 0)) break;
     }
-    if (near[0].length && checkedBefore && !wasThere && runs.length) {
-      const [a, b] = runs[0], withTracks = near[0];
+    // Arrival and the time on its own must be one unbroken stretch: a run after a cut or a shift of the picture is not evidence about this arrival.
+    let firstEnd = 0; while (firstEnd + 1 < seen.length && unbroken(seen[firstEnd], seen[firstEnd + 1])) firstEnd++;
+    let lastStart = seen.length - 1; while (lastStart > 0 && unbroken(seen[lastStart - 1], seen[lastStart])) lastStart--;
+    const stayed = runs.find(([a]) => a <= firstEnd);
+    if (near[0].length && checkedBefore && !wasThere && stayed) {
+      const [a, b] = stayed, withTracks = near[0];
       put({id:`object-stays-${track}`, channel:'together', kind:'object-stays', track, tracks:withTracks, class:label, arrived_seconds:first.t,
         label:`${who} came into view beside ${withTracks.map(t => `person #${trackName(t)}`).join(' and ')} at ${clockText(first.t)} and stayed in view for ${length(seen[b].t - seen[a].t)} with no person beside it`,
         refs:[basis, ...withTracks.map(t => `track-${t}`)]}, seen[a], seen[b]);
     }
     // Left with a person: it had been on its own, its track ended beside a person, and its place was then in view without it.
     const last = seen.at(-1), company = near.at(-1);
-    if (company.length && runs.some(([, b]) => b < seen.length - 1)) {
-      let from = null, to = null, there = false;
+    if (company.length && runs.some(([a, b]) => b < seen.length - 1 && a >= lastStart)) {
+      // The place must be in view without it for the time set in one go. Time while a person covers the place is not counted,
+      // and two glimpses either side of it are not added together.
+      let from = null, to = null, there = false, open = null;
       for (let i = last.i + 1; i < frames.length && joined(seconds[i - 1], seconds[i]) && !shifted(seconds[i - 1], seconds[i]); i++) {
         if (frames[i].detections.some(d => d.label === label && iou(d.box, last.box) >= PLACE_IOU)) { there = true; break; }
-        if (people[i].some(p => overlap(p.box, last.box) > 0)) continue; // The place is hidden; nothing is known about it.
-        from ??= i; to = i;
+        if (people[i].some(p => overlap(p.box, last.box) > 0)) { open = null; continue; } // The place is hidden; nothing is known about it.
+        open ??= i;
+        if (from === null ? atLeast(seconds[i] - seconds[open], alone) : open === from) { from = open; to = i; }
       }
-      if (!there && from !== null && atLeast(seconds[to] - seconds[from], alone))
+      if (!there && from !== null)
         put({id:`object-leaves-${track}`, channel:'together', kind:'object-leaves', track, tracks:company, class:label, place:last.box, checked_until_seconds:seconds[to],
           label:`${who} was last seen beside ${company.map(t => `person #${trackName(t)}`).join(' and ')}. Its place was then in view for ${length(seconds[to] - seconds[from])} without it`,
           refs:[basis, ...company.map(t => `track-${t}`)]}, last);
