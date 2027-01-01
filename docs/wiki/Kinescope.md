@@ -11,7 +11,7 @@ This optional panel reads a local Kinescope 2 metadata export. Review is manual 
 
 ## When speech is withheld
 
-The companion and DVR require usable mouth gaps in at least 90% of samples, at least one complete five-sample mouth movement window, and a continuous-pts-v1 declaration from the speech adapter. This conservative review rule is experimental. It cannot distinguish speaking from silent facial movements. The declaration is unsigned and the browser cannot independently verify the original frame timestamps.
+No accuracy has been measured. The [lip-reading test](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Lip-reading-test) says what to record to measure it. The companion and DVR require usable mouth gaps in at least 90% of samples, at least one complete five-sample mouth movement window, and a continuous-pts-v1 declaration from the speech adapter. This conservative review rule is experimental. It cannot distinguish speaking from silent facial movements. The declaration is unsigned and the browser cannot independently verify the original frame timestamps.
 
 Old metadata remains usable for movement review. To see a speech candidate, run the [updated adapter](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/tools/kinescope/README.md) on the original recording and export again with the rebuilt companion. Keep prior outputs separately. A rejected recording should be reviewed manually. Re-encoding a broken timeline cannot establish missing evidence.
 

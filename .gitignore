@@ -126,3 +126,8 @@ Intelligent-DVR-PR138-Recovery-Worksheet*.xlsx
 !/docs/verification/five-camera-pilot/Opportunity-ledger.csv
 !/docs/verification/five-camera-pilot/Faults.csv
 !/docs/verification/xprotect/Field-checks.csv
+
+# Lip-reading test: recordings and results are private
+tools/kinescope/Review-*/
+tools/kinescope/Trials/*
+!tools/kinescope/Trials/plan.json
