@@ -55,7 +55,8 @@ export function searchTimeline(record, query = {}) {
   const unmeasured = channels.length ? Math.max(...channels.map(c => blind.filter(e => e.channel === c).reduce((n, e) => n + Math.max(0, Math.min(e.end, to) - Math.max(e.start, from)), 0)), 0) : 0;
   const reason = blind.map(e => e.label.match(/\(([^)]*)\)\s*$/)?.[1]).find(Boolean) ?? null;
   return {query:q, entries, coverage:{channels, missing, measured:looked.map(e => e.id), gaps:blind.map(e => e.id), unmeasured_seconds:Math.round(unmeasured * 10) / 10,
-    none:group?.id !== 'gap' && channels.length > 0 && (missing.length === channels.length || !looked.length), reason}};
+    // A kind with no row in this timeline, such as body movement on a live camera, was not measured. It is never an empty answer.
+    none:group?.id !== 'gap' && (channels.length === 0 || missing.length === channels.length || !looked.length), reason}};
 }
 
 /** The filter in plain words, so the person can see how a question was read. */
@@ -120,6 +121,9 @@ const filler = new Set(('a an the of in into to from at on for and or any all ev
   'show list find give me tell which what when where how many much long often count number times time total first last earliest latest longest shortest ever happen happened happens ' +
   'please recording video timeline entries entry after before between until since starting started start during while more less over under longer shorter least most only just also anything something each other screen picture camera raised').split(' '));
 
+// Words a question about one moment may use besides the moment itself.
+const momentWords = new Set('who whats going seen view around visible shown showing see occurred occur'.split(' '));
+
 /**
  * Reads one typed line. Returns {ask, query, at?} when the grammar covers all of it,
  * {outside:text} when it asks for something no measurement here can show, or
@@ -146,7 +150,14 @@ export function readQuestion(record, text) {
 
   // "What happened at 2:15" asks about one moment, not a range.
   const at = rest.match(new RegExp(String.raw`\b(?:what|anything|who|which)\b.*\b(?:at|around)\s+${MOMENT}`)) ?? rest.match(new RegExp(String.raw`^ (?:at|around)\s+${MOMENT} $`));
-  if (at) { const t = moment(at, 1); return t === null ? {unread:[at[1]]} : {ask:'at', at:t, query}; }
+  if (at) {
+    const t = moment(at, 1);
+    if (t === null) return {unread:[at[1]]};
+    // A moment question takes no other condition. Anything else in it is reported back, not dropped.
+    take(new RegExp(String.raw`\b(?:at|around)\s+${MOMENT}`));
+    const extra = rest.split(' ').filter(w => w && !filler.has(w) && !momentWords.has(w) && !/^[-–.:]+$/.test(w));
+    return extra.length ? {unread:extra} : {ask:'at', at:t, query};
+  }
 
   // Durations first, so "longer than 30 seconds" is not read as a time of day.
   const length = (pattern, key) => take(new RegExp(String.raw`\b(?:${pattern})\s+(?:than\s+)?${LENGTH}`), m => { query[key] = Number(m[1]) * unit[m[2]]; });
@@ -168,7 +179,9 @@ export function readQuestion(record, text) {
   for (const label of labels) {
     if (take(new RegExp(String.raw`(?<![\w])${label.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}s?(?![\w])`))) { query.label = label; query.group ??= 'objects'; break; }
   }
-  if (query.label === null && /\b(people|persons?|anyone|anybody|someone|somebody)\b/.test(text.toLowerCase()) && labels.includes('person') && ['objects', 'stay'].includes(query.group)) query.label = 'person';
+  // A question about people is about the class "person", whether or not any person was detected and whatever kind of entry
+  // is asked for. Body movement and unmeasured time have no class of their own, so they are left as they are.
+  if (query.label === null && /\b(people|persons?|anyone|anybody|someone|somebody)\b/.test(text.toLowerCase()) && !['movement', 'gap'].includes(query.group)) query.label = 'person';
   // An area was asked for but nothing more specific: time in that area.
   if (query.area && (!query.group || query.group === 'objects')) query.group = 'visit';
   if (query.area && query.group === 'stay') query.group = 'visit';

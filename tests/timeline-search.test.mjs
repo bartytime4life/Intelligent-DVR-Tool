@@ -167,3 +167,46 @@ test('questions outside what was measured are refused plainly, and nothing is gu
   assert.match(ask('entries after 5:00').text, /^The timeline ends at 3:00\.0/);
   assert.equal(ask('x'.repeat(5000)).kind, 'unread');
 });
+
+// Review findings on the find-and-ask pull request. Each of these fails without its fix.
+test('a question about people never counts other classes, even when no person was detected', () => {
+  const cars = f => [...(between(f, 0, 60) ? [{key:'v', label:'car', box:[lerp(f, 5, 25, .05, .6), .6, .2, .2]}] : []), ...(between(f, 80, 120) ? [{key:'w', label:'car', box:[.1, .6, .2, .2]}] : [])];
+  const {manifest, reviews} = wholeFixture({scene:cars, parts:[{first:0, end:1800}]});
+  const only = buildContext(joinParts(manifest, reviews), {patterns:{areas, fixedCamera:true}});
+  assert.equal(readQuestion(only, 'how many people').query.label, 'person');
+  const none = answerQuestion(only, 'how many people');
+  assert.match(none.text, /^None found/); assert.doesNotMatch(none.text, /2 tracks|car/);
+  assert.match(answerQuestion(only, 'how many cars').text, /^2 tracks match/);
+  // The class is kept when the question asks for another kind of entry, such as entries into an area.
+  assert.equal(only.entries.filter(e => e.kind === 'enter' && e.area === 'Door').length, 1);
+  const entered = readQuestion(only, 'how many people entered Door');
+  assert.deepEqual([entered.query.group, entered.query.label, entered.query.area], ['enter', 'person', 'Door']);
+  assert.doesNotMatch(answerQuestion(only, 'how many people entered Door').text, /^1 entr/);
+  assert.match(answerQuestion(only, 'how many cars entered Door').text, /^1 entry matches/);
+  // In the mixed record the person who entered Door is still counted, and the car in Staff door is not.
+  assert.match(ask('how many people entered Door').text, /^1 entry matches/);
+  // Body movement has no class, so "anyone" does not empty it.
+  assert.equal(readQuestion(record, 'did anyone raise a wrist').query?.label ?? null, null);
+});
+
+test('a question about one moment is read in full, and anything it cannot use is reported', () => {
+  assert.equal(ask('what happened at 0:45').kind, 'answer');
+  assert.equal(ask('what was seen around 0:45').kind, 'answer');
+  for (const text of ['what happened at 0:02 for track #99', 'what did purple elephants do at 0:02', 'what happened at 0:45 near the car']) {
+    const a = ask(text);
+    assert.equal(a.kind, 'unread', text); assert.match(a.text, /Nothing was guessed/); assert.deepEqual(a.refs, []);
+  }
+  assert.match(ask('what did purple elephants do at 0:02').text, /purple elephants/);
+});
+
+test('a kind with no row in the timeline is not measured, never "none found"', () => {
+  // A live timeline has no rows for wrists, posture or mouth.
+  const live = {...record, live:{}, channels:record.channels.filter(c => !['mouth', 'arms', 'posture'].includes(c.id) && !c.id.startsWith('person-')),
+    entries:record.entries.filter(e => !['mouth', 'arms', 'posture'].includes(e.channel) && !e.channel.startsWith('person-'))};
+  assert.equal(searchTimeline(live, {group:'movement'}).coverage.none, true);
+  const a = answerQuestion(live, 'wrist raised');
+  assert.equal(a.kind, 'not-measured'); assert.match(a.text, /Body movement .*not measured/); assert.doesNotMatch(a.text, /None found/);
+  assert.ok(a.refs.length > 0);
+  // Searching for unmeasured time itself still works.
+  assert.equal(searchTimeline(live, {group:'gap'}).coverage.none, false);
+});

@@ -37,6 +37,7 @@ const tasks = [
 
 export default function RecognitionReview({ onImport, onValidateImport, active = true, clip, onClip, reviews = [], evidence = null, onClearEvidence, onRecorderStatus, onZoneStill, taskRequest }) {
   const [measurements, setMeasurements] = useState(null);
+  const [savedOpened, setSavedOpened] = useState(0);
   // The player forgets its state on every seek; the matched file's length does not change.
   const [recordingLength, setRecordingLength] = useState(null);
   const [run, setRun] = useState(null), [index, setIndex] = useState(0);
@@ -137,7 +138,7 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
       transfer.current.cancel(); // Also invalidate a Send begun while file.text() was pending.
       setRun(parsed); setDetectionInput('original'); setSource(null); setMedia({}); setIndex(0); setLocal(null); setMatches(null);
       if (saved) {
-        setPatternState({...saved.patterns, run:parsed}); setPersonMovement(saved.people ? {run:parsed, value:saved.people} : null);
+        setPatternState({...saved.patterns, run:parsed}); setSavedOpened(n => n + 1); setPersonMovement(saved.people ? {run:parsed, value:saved.people} : null);
         setStatus(`Saved timeline opened. Choose its original recording${saved.name ? ` (${saved.name})` : ''} to verify it and view its moments. ${saved.notes.join(' ')}`.trim());
       } else setStatus('Results loaded. Choose the original recording to verify and view the detections.');
     } catch (err) { if (ticket === generation.current && reviewOpening.current.isCurrent(intent)) { setError(err.message); setStatus(''); } }
@@ -470,7 +471,8 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
               : <PersonMovement key={source?.url} origin={source?.playback} run={run} value={people} fixedCamera={patterns.fixedCamera} onChange={value => {
               setPersonMovement({run, value}); if (value) setPatternState({...patterns, run, fixedCamera:value.fixedCamera});
             }} />}
-            {run.tracking && <PatternSettings key={run.trace.run_id} value={patterns} areas={analysisAreas} onChange={setPatterns} onDraft={setDraftArea} />}
+            {/* Opening a saved timeline restores its thresholds, so the form starts again and cannot show values typed before. */}
+            {run.tracking && <PatternSettings key={`${run.trace.run_id}-${savedOpened}`} value={patterns} areas={analysisAreas} onChange={setPatterns} onDraft={setDraftArea} />}
           </ContextTimeline>
           {onZoneStill && source && <button className="text-button recognition-zone-still" disabled={!boxesVisible} onClick={() => {
             const picture = video.current;

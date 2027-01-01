@@ -87,6 +87,18 @@ test('find and ask answers from the entries, and a saved timeline reopens only w
   expect(text).not.toMatch(/data:image|blob:/);
   await expect(page.locator('.recognition-status, [role=status]').filter({hasText:'Timeline file saved as'}).first()).toBeVisible();
 
+  // Change a threshold after saving, then open the saved file in the same page: the form shows the saved value again,
+  // the one the timeline is made with, not the one typed since.
+  const settings = page.getByRole('region', {name:'Areas and patterns'});
+  await settings.getByText('How each pattern is decided').click();
+  const nearTime = settings.getByLabel(/^Time near/);
+  await expect(nearTime).toHaveValue('2');
+  await nearTime.fill('7');
+  await expect(nearTime).toHaveValue('7');
+  await page.getByLabel('Open recognition results').setInputFiles({name:'saved-timeline.json', mimeType:'application/json', buffer:Buffer.from(text)});
+  await expect(page.getByText('Saved timeline opened.')).toBeVisible({timeout:20000});
+  await expect(page.getByRole('region', {name:'Areas and patterns'}).getByLabel(/^Time near/)).toHaveValue('2');
+
   // Open it again in a fresh page. Nothing is shown from the video until the right recording is matched.
   await page.reload();
   await page.getByLabel('Open recognition results').setInputFiles({name:'saved-timeline.json', mimeType:'application/json', buffer:Buffer.from(text)});
