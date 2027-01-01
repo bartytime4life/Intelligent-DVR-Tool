@@ -7,6 +7,7 @@ import hashlib
 from pathlib import Path
 
 from edge.evaluation import MANIFEST_SCHEMA, TRACE_SCHEMA, canonical_hash, digest
+from edge.media_coverage import SOURCE_CLOCK, unchecked
 from edge.model_profiles import ASSETS, DEFAULT_PROFILE
 from edge.rules import Rule, RuleEngine
 from edge.tracking import Tracker
@@ -95,6 +96,30 @@ def make_fixture(root, truth_frames=None, predictions=None, fps=10, stride=2, tr
                            'frames': [{'frame_index': i*stride, 'seconds': i*stride/fps, 'objects': objects}
                                       for i, objects in enumerate(truth_frames)]}]}
     write_json(root/'trace.json', trace); write_json(root/'manifest.json', manifest)
+    return manifest, trace
+
+
+def make_timed_fixture(root, ticks, rate, fps, stride):
+    """Empty synthetic clip. Ticks include the final frame's exclusive end."""
+    count = len(ticks)-1
+    indices = range(0, count, stride)
+    manifest, trace = make_fixture(root, [[] for _ in indices], fps=fps, stride=stride)
+    manifest['classes'] = ['person']
+    clip = manifest['clips'][0]
+    clip['frame_count'] = count
+    coverage = unchecked(trace['source_sha256'], count, 'source-end')
+    coverage.update(status='inventory-matched', validated_frames=count, declared_frames=count,
+                    decoded_duration_seconds=ticks[-1]/rate, anchor='frames', validator_version='fixture')
+    trace.update(frames_read=count, origin='offline-analyzer', decision_clock=SOURCE_CLOCK,
+                 source_start_pts=80, source_time_base=[1, rate], source_timing='pyav-relative-pts-v1',
+                 media_coverage=coverage)
+    for index, frame, label in zip(indices, trace['frames'], clip['frames']):
+        label['seconds'] = ticks[index]/rate
+        frame.update(seconds=label['seconds'], source_seconds=label['seconds'], source_pts=80+ticks[index],
+                     source_end_seconds=ticks[index+1]/rate)
+    write_json(root/'trace.json', trace)
+    # Prepare a direct manifest independently so importer refusal cannot mask a scoring bug.
+    write_json(root/'manifest.json', manifest)
     return manifest, trace
 
 

@@ -10,6 +10,7 @@
 .context-scale { grid-column: 2; display: flex; justify-content: space-between; font-size: 11px; color: #9fb1bb; }
 .context-objects { fill: #55d8ca; } .context-rules { fill: #f5b94e; }
 .context-mouth { fill: #8be9a9; } .context-arms { fill: #bdabff; } .context-posture { fill: #7fb8ff; } .context-person { fill: #ff9f7a; }
+.context-areas { fill: #ffd479; } .context-travel { fill: #7fe0ff; } .context-near { fill: #ff8fb8; }
 .person-movement { margin-top: 20px; padding: 2px 16px 16px; border: 1px solid #304450; border-radius: 8px; background: #101d27; }
 .person-movement label { display: block; margin: 12px 0; font-size: 13px; line-height: 1.5; color: #dce7ec; }
 .context-timeline .context-key { display: flex; gap: 8px; align-items: center; font-size: 12px; margin-top: 10px; }
@@ -39,3 +40,12 @@
 }
 @media print { .context-lanes svg { cursor: default; } }
 .context-timeline .text-button { color: #8be9d9; white-space: nowrap; }
+
+.pattern-areas { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 6px; font-size: 13px; color: #b4c6cf; }
+.pattern-areas li { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pattern-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 14px; align-items: start; }
+.pattern-form input { display: block; width: 100%; box-sizing: border-box; margin-top: 5px; min-height: 36px; }
+.pattern-form small { display: block; color: #9fb1bb; margin-top: 5px; }
+.pattern-form > p, .pattern-form > div { grid-column: 1 / -1; }
+.pattern-settings details { margin-top: 14px; } .pattern-settings summary { cursor: pointer; font-size: 13px; }
+.pattern-settings dt { font-size: 13px; font-weight: 600; margin-top: 10px; } .pattern-settings dd { margin: 2px 0 0; font-size: 13px; line-height: 1.5; color: #b4c1cb; }

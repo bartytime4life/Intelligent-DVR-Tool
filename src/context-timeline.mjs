@@ -1,10 +1,11 @@
 import { mergeRecognitionEvents } from './recognition.mjs';
 import { nearest } from './kinescope.mjs';
+import { findPatterns, patternDefinitions, PATTERN_METHOD, defaultSettings, ruleAreas } from './patterns.mjs';
 import { checkMovement, gapReasons, movementKinds, movementLanes } from './track-movement.mjs';
 
 // One account of one recording. Joins results the app already has; it runs no
 // model and infers nothing between the pieces. Speech guesses never enter it.
-export const CONTEXT_SCHEMA = 'intelligent-dvr.context-timeline.v2';
+export const CONTEXT_SCHEMA = 'intelligent-dvr.context-timeline.v3';
 export const CONTEXT_METHOD = 'joined-results-v1';
 export const SIGHTING_SCORE = .5;
 export const MAX_ENTRIES = 5000;
@@ -18,9 +19,15 @@ export const channels = [
   {id:'arms', label:'Raised wrists'},
   {id:'posture', label:'Posture and reach'},
 ];
+const patternChannels = [
+  {id:'areas', label:'Time in areas'},
+  {id:'travel', label:'Direction of travel'},
+  {id:'near', label:'People near each other'},
+];
 const personId = track => `person-${track}`, personLabel = track => `Person #${track} movement`;
 // Measured channels only. Rules are decided on the same samples as objects.
-const measuredName = {objects:'People and objects', mouth:'Mouth movement', arms:'Raised wrists', posture:'Posture and reach'};
+const measuredName = {objects:'People and objects', mouth:'Mouth movement', arms:'Raised wrists', posture:'Posture and reach',
+  areas:'Time in areas', travel:'Direction of travel', near:'People near each other'};
 
 export function clock(seconds) {
   const tenths = Math.round(Math.max(0, seconds) * 10);
@@ -50,13 +57,18 @@ function outside(intervals, end) {
   return out;
 }
 
+// The part of each interval that no hole covers. Holes may come in any order.
+const without = (intervals, holes) => intervals.flatMap(([a, b]) =>
+  outside(holes.toSorted((x, y) => x[0] - y[0]).filter(([x, y]) => y > a && x < b).map(([x, y]) => [Math.max(a, x) - a, Math.min(b, y) - a]), b - a).map(([x, y]) => [a + x, a + y]));
+
 /**
  * run: value returned by parseRecognition.
  * movement: {hash, data} from the movement panel, or null.
  * people: {record, fixedCamera} with movement measured for each tracked person, or null.
+ * patterns: {areas, settings, fixedCamera} to work out patterns over time, or null.
  * duration: length the player reported for the matched file, if known.
  */
-export function buildContext(run, {movement = null, people = null, reviews = [], duration = null, sourceMatched = false} = {}) {
+export function buildContext(run, {movement = null, people = null, patterns = null, reviews = [], duration = null, sourceMatched = false} = {}) {
   const {receipt, trace, tracking, timeline} = run;
   const source = receipt.source_sha256;
   if (movement && (movement.hash !== source || (movement.data?.sourceHash && movement.data.sourceHash !== source)))
@@ -157,6 +169,22 @@ export function buildContext(run, {movement = null, people = null, reviews = [],
     for (const e of lane.found) add({id:`${channel}-${e.kind}-${times[e.kind] = (times[e.kind] || 0) + 1}`, channel, kind:e.kind,
       label:e.label, track:lane.track, start:clip([e.start, e.end])[0], end:clip([e.start, e.end])[1], sample:nearest(display, e.start)?.index ?? null});
   }
+  // Patterns over time come from the same tracks, so they cover no more time than objects do.
+  const areas = patterns ? [...ruleAreas(trace), ...(patterns.areas || [])] : [];
+  const settings = {...defaultSettings, ...patterns?.settings}, fixedCamera = Boolean(patterns?.fixedCamera);
+  const found = patterns && findPatterns(trace.frames, seconds, {settings, areas, fixedCamera}), withheld = {};
+  if (found) {
+    const whole = without(measured.objects, [...found.breaks, ...(found.full === null ? [] : [[found.full, extent]])]);
+    const untrackedRun = tracking ? null : 'these results have no tracks';
+    withheld.areas = untrackedRun || (areas.length ? null : 'no area is set');
+    withheld.travel = untrackedRun || (fixedCamera ? null : 'the camera was not declared fixed');
+    withheld.near = untrackedRun;
+    for (const {id} of patternChannels) measured[id] = withheld[id] ? [] : id === 'near' ? without(whole, found.crowded) : whole;
+    for (const {segments, ...e} of found.entries) add(segments ? {...e, segments:segments.map(s => s.map(round))} : e);
+  }
+  const patternGap = (channel, a) => withheld[channel] || (found.breaks.some(([x, y]) => a >= x - 1e-3 && a < y) ? 'no picture was checked often enough' :
+    found.full !== null && a >= found.full - 1e-3 ? 'the list is full' : found.crowded.some(([x, y]) => a >= x - 1e-3 && a < y) ? 'too many people to compare' : null);
+
   // One short entry per reason a stretch was not measured, taken from the measurement itself.
   const reasonsIn = (channel, a, b) => [...new Set((why[channel] || []).filter(g => g.start < b - 1e-3 && g.end > a + 1e-3).map(g => gapReasons[g.reason]))];
 
@@ -173,7 +201,9 @@ export function buildContext(run, {movement = null, people = null, reviews = [],
   // State where each channel looked, and where it did not, as entries of their own.
   const coverageRows = [], tracked = new Map(lanes.map(l => [personId(l.track), l.track]));
   const name = channel => tracked.has(channel) ? personLabel(tracked.get(channel)) : measuredName[channel];
-  const because = (channel, a, b) => { const list = reasonsIn(channel, a, b); return list.length ? ` (${list.join(', ')})` : tracked.has(channel) ? ' (not in view)' : ''; };
+  const because = (channel, a, b) => {
+    if (patternChannels.some(c => c.id === channel)) { const reason = patternGap(channel, a); return reason ? ` (${reason})` : ''; }
+    const list = reasonsIn(channel, a, b); return list.length ? ` (${list.join(', ')})` : tracked.has(channel) ? ' (not in view)' : ''; };
   if (people && !movement) { delete measured.arms; delete measured.posture; }
   for (const [channel, intervals] of Object.entries(measured)) {
     const gaps = outside(intervals, extent), sum = list => round(list.reduce((n, [a, b]) => n + b - a, 0));
@@ -200,8 +230,11 @@ export function buildContext(run, {movement = null, people = null, reviews = [],
     people:people ? {model:people.record.model.name, method:people.record.method, moments:people.record.seconds.length,
       fixed_camera_declared:Boolean(people.fixedCamera), tracks:lanes.map(l => l.track), tracks_omitted:people.record.tracks_omitted,
       stopped:people.record.stopped, linked_to_track:true} : null,
+    patterns:found ? {method:PATTERN_METHOD, settings, definitions:patternDefinitions, fixed_camera_declared:fixedCamera,
+      areas:areas.map(a => ({name:a.name, rect:a.rect, classes:a.labels ?? null, from:a.from ?? 'reviewer'})), entries_omitted:found.omitted} : null,
     // With a lane for each person, the rows for one unlinked person appear only when that was measured too.
     channels:[...channels.filter(c => !people || movement || !['arms', 'posture'].includes(c.id)),
+      ...(patterns ? patternChannels : []),
       ...lanes.map(l => ({id:personId(l.track), label:personLabel(l.track)}))],
     coverage:coverageRows, entries, entries_omitted:dropped.size,
   };
@@ -215,6 +248,11 @@ export function buildContext(run, {movement = null, people = null, reviews = [],
     ...(people && !people.fixedCamera ? ['The camera was not declared fixed, so direction and sitting or standing changes are left out.'] : []),
     ...(people?.record.stopped ? [`Movement was not measured to the end: ${gapReasons[people.record.stopped]}.`] : []),
     ...(people?.record.tracks_omitted ? [`${plural(people.record.tracks_omitted, 'shorter person track')} ${people.record.tracks_omitted === 1 ? 'was' : 'were'} not measured for movement.`] : []),
+    ...(found ? ['Patterns are arithmetic on boxes, using the thresholds stored in this record. They do not show why anyone moved, waited or came back.',
+      'Entries, exits and returns follow one track number. Somebody who was lost and found again has a new number, so returns are undercounted.',
+      'Near means close in the picture. People at different distances from the camera can look close, and being near does not show that they know each other.'] : []),
+    ...(found && areas.length ? ['Areas are fixed rectangles on the picture. They are wrong if the camera moved.'] : []),
+    ...(found?.omitted ? [`The pattern list is full. ${found.omitted} later ${found.omitted === 1 ? 'entry was' : 'entries were'} left out and that time is marked not measured.`] : []),
     'Mouth movement does not show that anyone spoke. Movements do not show emotion, intent or identity.',
     'Time marked not measured says nothing about what happened then. Not finding something does not show it was absent.',
     ...(dropped.size ? [`The list is full. ${plural(dropped.size, 'later sighting')} were left out and that time is marked not measured.`] : []),
@@ -261,6 +299,8 @@ export function summarize(record) {
   }
   if (rules.size > 6) say(`${plural(rules.size - 6, 'other rule')} also had observations.`, [...rules.values()].slice(6).flat());
 
+  if (record.patterns) describePatterns(record, say);
+
   for (const [id, kinds] of [['mouth', ['mouth']], ['arms', ['left-wrist', 'right-wrist', 'wrist']],
     ['posture', ['standing', 'seated', 'reach', 'rise', 'lower', 'right', 'left']]]) {
     if (!row(id)) continue;
@@ -295,6 +335,40 @@ export function summarize(record) {
     // The entry that starts second opens the overlap itself.
     [...new Set(pairs.flatMap(pair => pair.sort((a, b) => b.start - a.start)))]);
   return out;
+}
+
+function describePatterns({entries, coverage, patterns}, say) {
+  const of = (channel, ...kinds) => entries.filter(e => e.channel === channel && (!kinds.length || kinds.includes(e.kind)));
+  const open = id => coverage.find(c => c.channel === id).status !== 'not-measured';
+  const big = text => text[0].toUpperCase() + text.slice(1), stay = e => e.end - e.start;
+  const began = {'first-seen':'already inside when first seen'};
+  const ended = {lost:'the box was lost there', 'not-checked':'no later picture was checked in time', end:'still inside at the last sample'};
+  const names = [...new Set(patterns.areas.map(a => a.name))];
+  if (open('areas')) for (const name of names.slice(0, 4)) {
+    const visits = of('areas', 'visit').filter(e => e.area === name);
+    if (!visits.length) { say(`${name}: no track stayed inside for ${patterns.settings.settle_seconds} seconds in the part that was checked.`, of('areas', 'measured')); continue; }
+    const longest = [...visits].sort((a, b) => stay(b) - stay(a) || a.start - b.start)[0], who = new Set(visits.map(e => e.track)).size;
+    const notes = [began[longest.began], ended[longest.ended]].filter(Boolean);
+    say(`${name}: ${plural(who, 'track')}, ${plural(visits.length, 'visit')}. The longest is ${longest.class} #${longest.track}, ${stay(longest).toFixed(1)} seconds ${when(longest)}${notes.length ? ` (${notes.join('; ')})` : ''}.`,
+      [longest, ...visits.filter(e => e !== longest)]);
+    for (const [kind, verb] of [['enter', 'entered'], ['exit', 'left']]) {
+      const list = of('areas', kind).filter(e => e.area === name);
+      if (list.length) say(`${name} was ${verb} ${times(list.length)}${list.length > 1 ? ', first' : ''} at ${clock(list[0].start)}, by ${list[0].class} #${list[0].track}.`, list);
+    }
+  }
+  if (open('areas') && names.length > 4) say(`${plural(names.length - 4, 'more area')} also checked.`, of('areas').filter(e => !names.slice(0, 4).includes(e.area)).concat(of('areas', 'measured')));
+  const byId = new Map(entries.map(e => [e.id, e])), returns = of('areas', 'return');
+  for (const e of returns.slice(0, 4)) say(`${big(e.label)} ${times(e.visits - 1)} after leaving, next at ${clock(byId.get(e.refs[1]).start)}.`, [byId.get(e.refs[1]), e, ...e.refs.filter((_, i) => i !== 1).map(id => byId.get(id))]);
+  if (returns.length > 4) say(`${plural(returns.length - 4, 'more track')} also came back to an area.`, returns.slice(4));
+  for (const kind of ['travel-left', 'travel-right', 'travel-up', 'travel-down']) {
+    const list = of('travel', kind); if (!list.length) continue;
+    say(`Movement ${list[0].label.split(' moved ')[1]} ${times(list.length)}${list.length > 1 ? ', first' : ''} ${when(list[0])}, by ${list[0].class} #${list[0].track}.`, list);
+  }
+  if (open('travel') && !of('travel').some(e => e.kind.startsWith('travel-'))) say(`No track moved ${Math.round(patterns.settings.travel_share * 100)}% of the picture one way in the part that was checked.`, of('travel', 'measured'));
+  const near = of('near', 'near').sort((a, b) => stay(b) - stay(a) || a.start - b.start);
+  if (near.length) say(`People were near each other in the picture ${times(near.length)}. The longest is person #${near[0].tracks[0]} and person #${near[0].tracks[1]}, ${stay(near[0]).toFixed(1)} seconds ${when(near[0])}.`, near);
+  else if (open('near') && new Set(entries.filter(e => e.kind === 'track' && e.class === 'person').map(e => e.track)).size > 1)
+    say(`No two people were near each other for ${patterns.settings.near_seconds} seconds in the part that was checked.`, of('near', 'measured'));
 }
 
 // Largest number of tracks sharing one moment. Ends are inclusive: both endpoints were observed.

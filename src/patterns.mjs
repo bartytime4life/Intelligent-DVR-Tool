@@ -1,0 +1,214 @@
+// Patterns over time, worked out from the track numbers and boxes an analysis already has.
+// Every result is arithmetic on stated thresholds. Nothing here recognizes a person or a reason.
+export const PATTERN_METHOD = 'track-geometry-v1';
+export const MAX_PATTERNS = 2500, MAX_OWN_AREAS = 8;
+const MAX_PEOPLE_COMPARED = 50; // People compared with each other at one moment.
+const finite = Number.isFinite;
+
+// One list drives the defaults, the accepted ranges, the form and the exported definitions.
+export const patternSettings = [
+  {id:'max_gap_seconds', label:'Longest break', unit:'seconds', value:2, min:.1, max:30, step:.1,
+    help:'If a track is missing for longer than this, or no picture was checked for longer, nothing is joined across the break.'},
+  {id:'settle_seconds', label:'Settle time', unit:'seconds', value:.5, min:0, max:10, step:.1,
+    help:'Crossing an edge counts only after the track stays on the new side this long.'},
+  {id:'away_seconds', label:'Time away before a return', unit:'seconds', value:3, min:0, max:3600, step:1,
+    help:'Coming back counts as a return only after at least this long between the last sample inside and the next entry.'},
+  {id:'travel_share', label:'Travel distance', unit:'of the picture', value:.15, min:.02, max:1, step:.01,
+    help:'How far a track must move across or along the picture. 0.15 is 15% of its width or height.'},
+  {id:'near_heights', label:'Near distance', unit:'body heights', value:1, min:.1, max:5, step:.1,
+    help:'Two people are near when their box centers are within this many average box heights.'},
+  {id:'near_seconds', label:'Time near', unit:'seconds', value:2, min:0, max:600, step:.5,
+    help:'How long two people must stay near each other before it is listed.'},
+];
+const SIZE_RATIO = 1.5; // Boxes of very different height are probably at different distances.
+export const defaultSettings = Object.fromEntries(patternSettings.map(s => [s.id, s.value]));
+
+export const patternDefinitions = {
+  enter:'The center of the box was seen outside an area, then inside, and stayed inside for the settle time.',
+  exit:'The center was seen inside, then outside, and stayed outside for the settle time.',
+  visit:'The time from the first to the last sample inside. It starts or ends without an entry or exit when the track was first seen inside, was lost, or the recording stopped.',
+  return:'The same track number was seen to leave an area and, after the time away, seen to enter it again. A new track number is never counted as a return.',
+  travel:'The center moved at least the travel distance one way without moving back by as much. Times leave out the first and last tenth of that distance, because boxes drift while someone stands still.',
+  near:`Two people’s boxes were within the near distance, and neither was more than ${SIZE_RATIO} times the height of the other, for the near time.`,
+};
+
+const text = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
+export function checkArea(area) {
+  const r = area?.rect;
+  if (!text(area?.name, 60)) return 'Name the area, in up to 60 characters.';
+  if (!Array.isArray(r) || r.length !== 4 || !r.every(finite) || r[0] < 0 || r[1] < 0 || r[2] <= 0 || r[3] <= 0 || r[0] + r[2] > 1 + 1e-9 || r[1] + r[3] > 1 + 1e-9)
+    return 'Keep the whole area inside the picture, with a width and height above zero.';
+  return null;
+}
+export function checkSettings(value) {
+  for (const s of patternSettings) if (!finite(value?.[s.id]) || value[s.id] < s.min || value[s.id] > s.max)
+    throw Error(`${s.label} must be from ${s.min} to ${s.max} ${s.unit}.`);
+  return value;
+}
+
+/** Areas the analysis already used in its rules, without duplicates or whole-picture rules. */
+export function ruleAreas(trace) {
+  const areas = new Map();
+  for (const rule of Array.isArray(trace.rules) ? trace.rules : []) {
+    if (!text(rule?.label, 80) || checkArea(rule)) continue;
+    if (rule.rect[2] > .98 && rule.rect[3] > .98) continue; // Nothing can enter or leave it.
+    const key = rule.rect.join(','), known = areas.get(key);
+    if (known) known.labels.push(rule.label); else areas.set(key, {name:rule.name, rect:rule.rect, labels:[rule.label], from:'rule'});
+  }
+  return [...areas.values()];
+}
+
+// Decimal sample times carry rounding error. A wait of exactly the threshold must count.
+const atLeast = (elapsed, limit) => elapsed >= limit - 1e-6;
+
+/**
+ * Stays on the true side of a yes/no observation.
+ * seen: [{i, t, on}] in time order, only where it could be observed.
+ * times: every analyzed sample time. A break is longer than `gap`.
+ */
+export function stays(seen, times, {gap, settle}) {
+  const out = []; let side = null, next = null, since = 0, open = null;
+  const close = (to, ended) => { if (open) { out.push({...open, last:to, ended}); open = null; } };
+  for (let k = 0; k < seen.length; k++) {
+    const s = seen[k], before = seen[k - 1];
+    if (before && !atLeast(gap, s.t - before.t)) {
+      // Nothing is known about the break, so neither an entry nor an exit is claimed.
+      if (open) close(lastOn(seen, k - 1), sampled(times, before.i, s.i, gap) ? 'lost' : 'not-checked');
+      side = next = null;
+    }
+    if (s.on !== next) { next = s.on; since = k; }
+    if (next === side || !atLeast(s.t - seen[since].t, settle)) continue;
+    const observed = side !== null;
+    side = next;
+    if (side) open = {first:since, began:observed ? 'entered' : 'first-seen'};
+    else close(since - 1, 'left');
+  }
+  if (open) {
+    const end = seen.at(-1);
+    close(lastOn(seen, seen.length - 1), end.i === times.length - 1 ? 'end' :
+      sampled(times, end.i, Math.min(times.length - 1, end.i + 1), gap) ? 'lost' : 'not-checked');
+  }
+  return out.map(({first, last, began, ended}) => ({start:seen[first], end:seen[last], began, ended,
+    // Samples inside this stay that did not show the track, or showed it briefly on the other side.
+    missed:seen[last].i - seen[first].i + 1 - seen.slice(first, last + 1).filter(s => s.on).length}));
+}
+function lastOn(seen, k) { while (k > 0 && !seen[k].on) k--; return k; }
+// True when pictures were checked throughout, so an absence means the box was lost.
+function sampled(times, a, b, gap) {
+  for (let i = a + 1; i <= b; i++) if (!atLeast(gap, times[i] - times[i - 1])) return false;
+  return true;
+}
+
+// Legs of movement along one axis: from one turning point to the next, when far enough apart.
+export function legs(points, distance) {
+  const out = []; if (!points.length) return out;
+  let low = points[0], high = points[0], from = null, far = null, way = 0;
+  const far_enough = (a, b) => atLeast(Math.abs(a.v - b.v), distance);
+  for (const p of points) {
+    if (!way) {
+      // Keep the latest extreme, so waiting still before setting off is not part of the leg.
+      if (p.v <= low.v) low = p; if (p.v >= high.v) high = p;
+      if (p.v > low.v && far_enough(p, low)) { way = 1; from = low; far = p; }
+      else if (p.v < high.v && far_enough(p, high)) { way = -1; from = high; far = p; }
+    } else if ((p.v - far.v) * way > 0) far = p;
+    else if (far_enough(p, far)) { out.push({from, to:far, way}); way = -way; from = far; far = p; }
+  }
+  if (way) out.push({from, to:far, way});
+  // Boxes drift slightly while someone stands still. Time the move itself, without its first and last tenth.
+  const slack = distance * .1;
+  return out.map(leg => {
+    const within = points.slice(points.indexOf(leg.from), points.indexOf(leg.to) + 1);
+    return {way:leg.way, share:Math.abs(leg.to.v - leg.from.v), from:within.findLast(p => Math.abs(p.v - leg.from.v) <= slack),
+      to:within.find(p => Math.abs(p.v - leg.to.v) <= slack)};
+  });
+}
+
+const way = {h:{1:['travel-right', 'toward screen right'], '-1':['travel-left', 'toward screen left']},
+  v:{1:['travel-down', 'toward the bottom of the picture'], '-1':['travel-up', 'toward the top of the picture']}};
+
+/**
+ * frames: analyzed samples. seconds: their times. options: {settings, areas, fixedCamera}.
+ * Returns entries for the context timeline, each naming the entries it was worked out from.
+ */
+export function findPatterns(frames, seconds, {settings = defaultSettings, areas = [], fixedCamera = false} = {}) {
+  checkSettings(settings);
+  for (const area of areas) { const problem = checkArea(area); if (problem) throw Error(problem); }
+  const gap = settings.max_gap_seconds, settle = settings.settle_seconds, entries = [];
+  const tracks = new Map(), pairs = new Map(), crowded = [];
+  frames.forEach((frame, i) => {
+    const people = [];
+    for (const d of frame.detections) {
+      if (!Number.isInteger(d.track)) continue;
+      const [x, y, w, h] = d.box, at = {i, t:seconds[i], x:x + w / 2, y:y + h / 2};
+      if (!tracks.has(d.track)) tracks.set(d.track, {label:d.label, seen:[]});
+      tracks.get(d.track).seen.push(at);
+      if (d.label === 'person') people.push({track:d.track, x:at.x * frame.width, y:at.y * frame.height, h:h * frame.height});
+    }
+    if (people.length > MAX_PEOPLE_COMPARED) { crowded.push(i); return; }
+    people.sort((a, b) => a.track - b.track);
+    people.forEach((a, n) => people.slice(n + 1).forEach(b => {
+      const key = `${a.track}-${b.track}`;
+      if (!pairs.has(key)) pairs.set(key, {tracks:[a.track, b.track], seen:[]});
+      pairs.get(key).seen.push({i, t:seconds[i], on:Math.hypot(a.x - b.x, a.y - b.y) <= settings.near_heights * (a.h + b.h) / 2 &&
+        Math.max(a.h, b.h) <= SIZE_RATIO * Math.min(a.h, b.h)});
+    }));
+  });
+  const put = (entry, a, b = a) => { entries.push({...entry, start:a.t, end:b.t, sample:a.i}); return entry.id; };
+
+  for (const [track, {label, seen}] of tracks) {
+    const who = `${label} #${track}`, basis = [`track-${track}`];
+    areas.forEach((area, n) => {
+      if (area.labels && !area.labels.includes(label)) return;
+      const [x, y, w, h] = area.rect, common = {channel:'areas', track, class:label, area:area.name};
+      const list = stays(seen.map(s => ({i:s.i, t:s.t, on:s.x >= x && s.x <= x + w && s.y >= y && s.y <= y + h})), seconds, {gap, settle});
+      let chain = []; // Visits joined by observed returns.
+      const finish = () => {
+        if (chain.length > 1) put({...common, id:`return-${track}-${n + 1}-${chain[0].number}`, kind:'return', label:`${who} came back to ${area.name}`,
+          // The time outside is not part of it.
+          visits:chain.length, segments:chain.map(v => [v.start.t, v.end.t]), refs:chain.map(v => v.id)}, chain[0].start, chain.at(-1).end);
+        chain = [];
+      };
+      list.forEach((stay, k) => {
+        const id = `visit-${track}-${n + 1}-${k + 1}`;
+        put({...common, id, kind:'visit', label:`${who} in ${area.name}`, began:stay.began, ended:stay.ended, samples_missed:stay.missed, refs:basis}, stay.start, stay.end);
+        if (stay.began === 'entered') put({...common, id:id.replace('visit', 'enter'), kind:'enter', label:`${who} entered ${area.name}`, refs:[id]}, stay.start);
+        if (stay.ended === 'left') {
+          const out = seen[seen.findIndex(s => s.i === stay.end.i) + 1];
+          put({...common, id:id.replace('visit', 'exit'), kind:'exit', label:`${who} left ${area.name}`, refs:[id]}, out);
+        }
+        const last = chain.at(-1);
+        if (!last || last.ended !== 'left' || stay.began !== 'entered' || !atLeast(stay.start.t - last.end.t, settings.away_seconds)) finish();
+        chain.push({...stay, id, number:k + 1});
+      });
+      finish();
+    });
+    if (fixedCamera) {
+      // Split at every break, then follow each axis on its own.
+      const pieces = [];
+      for (const s of seen) { const piece = pieces.at(-1); if (piece && atLeast(gap, s.t - piece.at(-1).t)) piece.push(s); else pieces.push([s]); }
+      let n = 0;
+      for (const piece of pieces) for (const [axis, key] of [['h', 'x'], ['v', 'y']])
+        for (const leg of legs(piece.map(s => ({...s, v:s[key]})), settings.travel_share)) {
+          const [kind, words] = way[axis][leg.way];
+          put({id:`travel-${track}-${++n}`, channel:'travel', kind, label:`${who} moved ${words}`, track, class:label,
+            distance_share:Math.round(leg.share * 1e4) / 1e4, refs:basis}, leg.from, leg.to);
+        }
+    }
+  }
+  for (const {tracks:[a, b], seen} of pairs.values())
+    stays(seen, seconds, {gap, settle}).filter(s => atLeast(s.end.t - s.start.t, settings.near_seconds)).forEach((s, k) =>
+      put({id:`near-${a}-${b}-${k + 1}`, channel:'near', kind:'near', label:`person #${a} and person #${b} near each other`, class:'person', tracks:[a, b],
+        began:s.began === 'entered' ? 'came-near' : 'first-seen', ended:s.ended === 'left' ? 'moved-apart' : s.ended, samples_missed:s.missed,
+        refs:[`track-${a}`, `track-${b}`]}, s.start, s.end));
+
+  entries.sort((a, b) => a.start - b.start || a.end - b.end || (a.id < b.id ? -1 : 1));
+  // A list this long is noise. Keep the earliest and say where it stops.
+  const full = entries.length > MAX_PATTERNS ? entries[MAX_PATTERNS].start : null;
+  let kept = full === null ? entries : entries.filter(e => e.start < full);
+  const ids = new Set(kept.map(e => e.id));
+  kept = kept.filter(e => e.refs.every(id => id.startsWith('track-') || ids.has(id)));
+  // Time without a picture often enough is not measured for patterns.
+  const breaks = []; for (let i = 1; i < seconds.length; i++) if (!atLeast(gap, seconds[i] - seconds[i - 1])) breaks.push([seconds[i - 1], seconds[i]]);
+  const busy = crowded.map(i => [seconds[i], seconds[i + 1] ?? seconds[i] + 1e-3]);
+  return {entries:kept, omitted:entries.length - kept.length, full, breaks, crowded:busy};
+}

@@ -56,6 +56,25 @@ Check detects missing/changed files. These are integrity checks, not signatures.
 Artifacts expire after 90 days; rerun the workflow for a new copy of the reviewed
 revision. Do not treat an unreviewed PR artifact as a trusted install.
 
+### Match a kit to its test results
+
+For runs that include archive receipts, open the Linux and Windows
+`pc-install-evidence-*` artifacts from the same successful workflow run.
+Compare `source_commit` and `archive_sha256` in both copies of
+`tested-archive.json`. Before extracting the inner `Intelligent-DVR-PC.zip`,
+run `sha256sum Intelligent-DVR-PC.zip` on Linux or
+`Get-FileHash Intelligent-DVR-PC.zip -Algorithm SHA256` in PowerShell.
+Ignore letter case. If a hash differs or a receipt is missing, you cannot
+use those receipts to establish that your copy passed both platforms.
+
+In each artifact, check `tracking-1.json` and `tracking-2.json` for the two
+clean installs. Alongside eight synthetic cases, `source_clock_controls`
+records 12 scored samples at stride 30 from a generated 29 fps sequence.
+A second case shortens frame 30 by 1/58 second while keeping the sampled
+start times fixed. The expected result is a refusal at frame 30 with exit
+code 2 and no tracking report. These checks cover sampled timing and
+scoring behavior. Physical camera accuracy and playback still need separate tests.
+
 ## Prerequisites
 
 - 64-bit **Python 3.12**, including pip and venv. On Ubuntu, use the supported

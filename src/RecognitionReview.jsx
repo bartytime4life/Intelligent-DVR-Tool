@@ -11,6 +11,8 @@ import AcceptanceReceipts from './AcceptanceReceipts.jsx';
 import RecognitionReport from './RecognitionReport.jsx';
 import ContextTimeline from './ContextTimeline.jsx';
 import { originalLength } from './playback-copy.mjs';
+import PatternSettings from './PatternSettings.jsx';
+import { defaultSettings, ruleAreas } from './patterns.mjs';
 import PersonMovement from './PersonMovement.jsx';
 import { jointsAt } from './track-movement.mjs';
 import { bones } from './kinescope-motion.mjs';
@@ -39,6 +41,14 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
   // The original stays the matched source. A copy is only what the player shows when it cannot play the original.
   const [unplayable, setUnplayable] = useState(null), [madeCopy, setMadeCopy] = useState(null);
   const copy = source && madeCopy?.source === source ? madeCopy : null, playUrl = copy?.url ?? source?.url;
+  // Areas and the fixed-camera statement belong to one analysis. Thresholds carry over.
+  const [patternState, setPatternState] = useState({run:null, settings:defaultSettings}), [draftArea, setDraftArea] = useState(null);
+  const patterns = useMemo(() => patternState.run === run ? patternState : {areas:[], fixedCamera:false, settings:patternState.settings}, [patternState, run]);
+  const analysisAreas = useMemo(() => run ? ruleAreas(run.trace) : [], [run]);
+  function setPatterns(value) {
+    setPatternState({...value, run});
+    setPersonMovement(old => old?.value ? {...old, value:{...old.value, fixedCamera:value.fixedCamera}} : old);
+  }
   // Movement of each tracked person, kept only for the run it was measured from.
   const [personMovement, setPersonMovement] = useState(null);
   const people = personMovement?.run === run ? personMovement?.value ?? null : null;
@@ -404,6 +414,10 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
                 onLoadedData={readMedia} onSeeked={readMedia} onSeeking={readMedia}
                 onTimeUpdate={readMedia} onPlay={readMedia} onPause={readMedia} onEnded={readMedia}
                 onError={cannotPlay} />
+              {(boxesVisible || draftArea) && <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" className="recognition-areas" aria-hidden="true">
+                {[...analysisAreas, ...patterns.areas, ...(draftArea ? [{...draftArea, draft:true}] : [])].map((a, i) =>
+                  <rect key={i} className={a.draft ? 'draft' : undefined} x={a.rect[0]*1000} y={a.rect[1]*1000} width={a.rect[2]*1000} height={a.rect[3]*1000} />)}
+              </svg>}
               {boxesVisible && <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" className="recognition-boxes" aria-label="Detections on verified sampled frame">
                 {displayed.map((d, i) => <rect key={i} x={d.box[0]*1000} y={d.box[1]*1000} width={d.box[2]*1000} height={d.box[3]*1000}><title>{d.label} · score {d.score.toFixed(2)}</title></rect>)}
                 {people && jointsAt(people.record, target.seconds).map(({track, joints}) => <g key={track} className="recognition-joints">{bones.filter(([a, b]) => joints[a] && joints[b]).map(([a, b]) =>
@@ -433,8 +447,11 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
           <ContextTimeline key={run.receipt.source_sha256 + run.receipt.rules_sha256} run={run} reviews={reviews} matched={Boolean(source)}
             movement={measurements?.hash === run.receipt.source_sha256 ? measurements : null}
             duration={recordingLength?.source === source ? recordingLength?.seconds ?? null : null}
-            player={video} sourceKey={playUrl} people={people} seconds={(target ?? frame).seconds} onOpen={openMoment}>
-            <PersonMovement key={source?.url} origin={source?.playback} run={run} value={people} onChange={value => setPersonMovement({run, value})} />
+            player={video} sourceKey={playUrl} people={people} patterns={patterns} seconds={(target ?? frame).seconds} onOpen={openMoment}>
+            <PersonMovement key={source?.url} origin={source?.playback} run={run} value={people} fixedCamera={patterns.fixedCamera} onChange={value => {
+              setPersonMovement({run, value}); if (value) setPatternState({...patterns, run, fixedCamera:value.fixedCamera});
+            }} />
+            {run.tracking && <PatternSettings key={run.trace.run_id} value={patterns} areas={analysisAreas} onChange={setPatterns} onDraft={setDraftArea} />}
           </ContextTimeline>
           {onZoneStill && source && <button className="text-button recognition-zone-still" disabled={!boxesVisible} onClick={() => {
             const picture = video.current;

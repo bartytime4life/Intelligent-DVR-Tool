@@ -9,9 +9,11 @@ const stops = {limit:'It stopped at its time limit, so later movement is marked 
   'ended-early':'The recording ended early, so later movement is marked not measured.'};
 
 // Measures every tracked person in the analyzed recording. Nothing starts until the button is pressed.
-export default function PersonMovement({origin, run, value, onChange}) {
+export default function PersonMovement({origin, run, value, fixedCamera = false, onChange}) {
   const [done, setDone] = useState(null), [message, setMessage] = useState('');
   const job = useRef(null), frames = run.trace.frames.at(-1).frame_index + 1;
+  // A measurement can take minutes. Use what the reviewer has set by then, not what was set at the start.
+  const latest = useRef(); latest.current = {run, fixedCamera, onChange};
   useAbandon(job, origin, cancelMovement, () => setDone(null));
   const people = new Set(run.trace.frames.flatMap(f => f.detections.filter(d => d.label === 'person' && Number.isInteger(d.track)).map(d => d.track)));
   if (!people.size) return null;
@@ -20,7 +22,8 @@ export default function PersonMovement({origin, run, value, onChange}) {
     setDone(0); setMessage('');
     try {
       const record = await measureMovement(origin, run, {signal:controller.signal, progress:n => setDone(n)});
-      if (!controller.signal.aborted) onChange({record, fixedCamera:false});
+      const now = latest.current;
+      if (!controller.signal.aborted && now.run === run) now.onChange({record, fixedCamera:now.fixedCamera});
     } catch (error) { if (!controller.signal.aborted) setMessage(error.message); }
     finally { if (job.current === controller) { job.current = null; setDone(null); } }
   }

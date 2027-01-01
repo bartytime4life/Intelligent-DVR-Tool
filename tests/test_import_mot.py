@@ -8,10 +8,9 @@ import unittest
 
 from edge.evaluation import digest, evaluate
 from edge.import_mot import PLAN_SCHEMA, convert, main
-from edge.media_coverage import SOURCE_CLOCK, unchecked
 from edge.tracking_evaluation import evaluate_tracking
 from evaluation_fixtures import write_json
-from tracking_evaluation_fixtures import make_fixture, obj
+from tracking_evaluation_fixtures import make_fixture, make_timed_fixture, obj
 
 
 class MotImportTest(unittest.TestCase):
@@ -42,26 +41,9 @@ class MotImportTest(unittest.TestCase):
     def convert(self): return convert(self.root/'template.json', self.root/'gt.txt', self.root/'plan.json')
 
     def timed_sequence(self, ticks, rate=10000, fps=10, stride=2):
-        """Empty synthetic clip. Ticks include the final frame's exclusive end."""
-        count = len(ticks)-1
-        indices = range(0, count, stride)
-        self.manifest, self.trace = make_fixture(self.root, [[] for _ in indices], fps=fps, stride=stride)
-        self.manifest['classes'] = ['person']
+        self.manifest, self.trace = make_timed_fixture(self.root, ticks, rate, fps, stride)
+        count = self.trace['frames_read']
         clip = self.manifest['clips'][0]
-        clip['frame_count'] = count
-        coverage = unchecked(self.trace['source_sha256'], count, 'source-end')
-        coverage.update(status='inventory-matched', validated_frames=count, declared_frames=count,
-                        decoded_duration_seconds=ticks[-1]/rate, anchor='frames', validator_version='fixture')
-        self.trace.update(frames_read=count, origin='offline-analyzer', decision_clock=SOURCE_CLOCK,
-                          source_start_pts=80, source_time_base=[1, rate], source_timing='pyav-relative-pts-v1',
-                          media_coverage=coverage)
-        for index, frame, label in zip(indices, self.trace['frames'], clip['frames']):
-            label['seconds'] = ticks[index]/rate
-            frame.update(seconds=label['seconds'], source_seconds=label['seconds'], source_pts=80+ticks[index],
-                         source_end_seconds=ticks[index+1]/rate)
-        write_json(self.root/'trace.json', self.trace)
-        # Prepare a direct manifest independently so importer refusal cannot mask a scoring bug.
-        write_json(self.root/'manifest.json', self.manifest)
         clip['frames'] = []
         self.plan.update(sequence_length=count, fps=fps)
         self.lines = []
