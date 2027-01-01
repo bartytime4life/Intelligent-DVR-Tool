@@ -32,14 +32,19 @@ def draw(seconds, np, empty=None):
     return image
 
 
+def encoder(keyframe, browser):
+    """H.264 with B-frames, as DVR exports commonly have. With `browser`, VP9 instead: the Chromium that the
+    browser checks install plays no H.264, and those checks look at the recording's own pictures."""
+    if browser:
+        return 'libvpx-vp9', {'deadline': 'realtime', 'cpu-used': '8', 'g': str(keyframe), 'keyint_min': str(keyframe), 'auto-alt-ref': '0', 'crf': '40', 'b': '0'}
+    return 'libx264', {'preset': 'ultrafast', 'g': str(keyframe), 'bf': '2', 'crf': '30'}
+
+
 def write(path, minutes, rate=6, keyframe=30, empty=None, browser=False):
-    """H.264 in MP4 with a keyframe every `keyframe` frames and B-frames, as DVR exports commonly have.
-    With `browser`, VP9 in MP4 instead: the Chromium that the browser checks install plays no H.264,
-    and those checks look at the recording's own pictures."""
+    """An MP4 with a keyframe every `keyframe` frames."""
     import av
     import numpy as np
-    codec, options = ('libvpx-vp9', {'deadline': 'realtime', 'cpu-used': '8', 'g': str(keyframe), 'keyint_min': str(keyframe), 'auto-alt-ref': '0', 'crf': '40', 'b': '0'}) if browser \
-        else ('libx264', {'preset': 'ultrafast', 'g': str(keyframe), 'bf': '2', 'crf': '30'})
+    codec, options = encoder(keyframe, browser)
     with av.open(str(path), 'w') as output:
         stream = output.add_stream(codec, rate=rate, options=options)
         stream.width, stream.height, stream.pix_fmt = *SIZE, 'yuv420p'
@@ -76,9 +81,8 @@ def draw_moved(seconds, np):
 def write_moved(path, rate=6, keyframe=30, browser=False):
     import av
     import numpy as np
+    codec, options = encoder(keyframe, browser)
     with av.open(str(path), 'w') as output:
-        codec, options = ('libvpx-vp9', {'deadline': 'realtime', 'cpu-used': '8', 'g': str(keyframe), 'keyint_min': str(keyframe), 'auto-alt-ref': '0', 'crf': '40', 'b': '0'}) if browser \
-            else ('libx264', {'preset': 'ultrafast', 'g': str(keyframe), 'bf': '2', 'crf': '30'})
         stream = output.add_stream(codec, rate=rate, options=options)
         stream.width, stream.height, stream.pix_fmt = *SIZE, 'yuv420p'
         for i in range(90 * rate):
