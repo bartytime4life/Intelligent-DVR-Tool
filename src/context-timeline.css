@@ -145,3 +145,5 @@ button.chapter-open:focus-visible, button.moment-open:focus-visible { outline: 2
 .trial h4 { font-size: 12px; margin: 14px 0 6px; color: #b4c6cf; font-weight: 600; }
 .trial-report, .trial-notes { margin: 0 0 10px; padding-left: 18px; font-size: 13px; color: #d8e3e8; display: grid; gap: 5px; } .trial-notes { color: #9fb1bb; font-size: 12px; }
 .context-timeline .trial-fault { color: #ffb4a8; }
+.saved-live label.button { position: relative; overflow: hidden; } .saved-live input[type=file] { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.saved-live label.button:focus-within { outline: 2px solid #5fd4c1; outline-offset: 2px; }

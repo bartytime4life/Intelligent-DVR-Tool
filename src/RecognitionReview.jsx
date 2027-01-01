@@ -163,7 +163,9 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
     setError(''); setStatus('Reading recognition results…');
     try {
       if (file.size > MAX_SAVED_BYTES) throw Error('This file is larger than 64 MiB, so it was not opened.');
-      const value = JSON.parse(await file.text()), saved = value?.schema === SAVED_SCHEMA ? openSavedTimeline(value) : null;
+      const value = JSON.parse(await file.text());
+      if (value?.schema === 'intelligent-dvr.saved-live-timeline.v1') throw Error('This is a saved live timeline. It has no recording, so it opens on the Monitor page under Saved live timeline.');
+      const saved = value?.schema === SAVED_SCHEMA ? openSavedTimeline(value) : null;
       if (!saved && file.size > MAX_REVIEW_BYTES) throw Error('Recognition results exceed 32 MiB. Split the recording before analysis.');
       const parsed = saved ? saved.run : parseRecognition(value);
       if (ticket !== generation.current || !reviewOpening.current.isCurrent(intent)) return;

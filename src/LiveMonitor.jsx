@@ -6,8 +6,9 @@ import ClipCapture from './ClipCapture.jsx';
 import {backdropDismiss} from './dialog-dismiss.mjs';
 import {LiveOverlay, LiveTileAI} from './LiveDetection.jsx';
 import {liveDetector, captureJpeg, liveObservationEvent, liveSetupInfo} from './live-ai.mjs';
-import LiveTimelines, {LiveAreas} from './LiveTimelines.jsx';
+import LiveTimelines, {LiveAreas, SavedLive} from './LiveTimelines.jsx';
 import {timelineFor, peekTimeline, LIVE_GAP_SECONDS} from './live-timeline.mjs';
+import {greyCopy} from './picture-health.mjs';
 import {analysisRequest} from './local-analysis.mjs';
 import {pendingLiveReviews, canStartLiveReview, pruneLiveReviews, retainedLiveTiles, LIVE_REVIEW_LIMIT_MESSAGE} from './live-review.mjs';
 
@@ -101,14 +102,15 @@ export default function LiveMonitor({onZoneStill, queue, visibleTiles=4, onCount
     // A failed or stopped detector is replaced; its unsent observations carry over.
     detectors.current.delete(tile.id);
     const timeline = timelineFor(timelineKey(tile), tile.name);
-    let fresh = true;
+    let fresh = true, grey = null;
     const detector = liveDetector({token:sessionToken, model:aiInfo.live.models[0].id, rules:aiRule.id, camera:tile.name,
       observations:(aiStatesRef.current[tile.id]?.observations || []).filter(o => !o.sent),
       observationsDropped:aiStatesRef.current[tile.id]?.observationsDropped || 0,
-      capture: () => { fresh = pictureIsNew(tile.id); return captureJpeg(pictures.current.get(tile.id)); },
+      // The same picture that goes to AI also gives a small grey copy for picture health. Only its numbers are kept.
+      capture: () => { fresh = pictureIsNew(tile.id); grey = greyCopy(pictures.current.get(tile.id)); return captureJpeg(pictures.current.get(tile.id)); },
       onChange: snapshot => {
         if (detectors.current.get(tile.id) !== detector) return;
-        timeline.observe(snapshot, {fresh}); // Also while leaving Monitor, so the stop is recorded.
+        timeline.observe(snapshot, {fresh, grey}); // Also while leaving Monitor, so the stop is recorded.
         if (!alive.current) return;
         updateAi(tile.id,{...snapshot,cameraName:tile.name});
         if (snapshot.state === 'failed' && snapshot.errorCode === 'SESSION') {
@@ -384,6 +386,7 @@ export default function LiveMonitor({onZoneStill, queue, visibleTiles=4, onCount
         <button className="text-button" onClick={() => openSetup('dvr')}><Plug/>Set up local DVR</button><button className="text-button" onClick={() => openSetup('public')}><Globe/>Public webcams</button></div>
     </section>
     <LiveTimelines selected={timelineKey(tiles.find(t => t.id === selected))} onOutline={() => setClock(performance.now())} />
+    <SavedLive />
     {setup && <dialog className="modal wide feed-dialog" ref={dialog} aria-labelledby="feed-dialog-title" onCancel={e => {e.preventDefault(); closeSetup();}} {...backdropDismiss(closeSetup)}>
       <div className="modal-heading"><div><p className="eyebrow">EXPLICIT CONNECTION · SOURCE PREVIEW</p><h2 id="feed-dialog-title">Connect a camera source</h2></div><button className="icon-button" aria-label="Close connection setup" onClick={closeSetup}><X/></button></div>
       <div className="feed-kind" role="group" aria-label="Source type"><button className={`button ${setup === 'webcam' ? 'active' : ''}`} aria-pressed={setup === 'webcam'} onClick={() => switchSetup('webcam')}><Camera/>This computer’s webcam</button><button className={`button ${setup === 'dvr' ? 'active' : ''}`} aria-pressed={setup === 'dvr'} onClick={() => switchSetup('dvr')}><Plug/>Local DVR / IP camera</button><button className={`button ${publicMode ? 'active' : ''}`} aria-pressed={publicMode} onClick={() => switchSetup('public')}><Globe/>Public internet webcam</button></div>
