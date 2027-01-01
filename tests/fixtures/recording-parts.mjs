@@ -47,7 +47,7 @@ export function wholeFixture({parts, scene, stride = 5, fps = 10, complete = tru
     reviews.set(index, partReview({index, lead, end:p.end, scene, stride, fps, events:p.events}));
     return {...row, part_sha256:sha(index + 1), part_frames:p.end - lead, result_state:'completed'};
   });
-  const manifest = {schema:'intelligent-dvr.whole-recording.v1', method:'keyframe-parts-v1', key:'0123456789abcdef0123456789abcdef',
+  const manifest = {schema:'intelligent-dvr.whole-recording.v1', method:'keyframe-parts-v1', key:'ab'.repeat(16),
     parent:{name:'yard.mp4', sha256:parentSha, bytes:123456, frames_read:last, duration_seconds:complete ? last / fps : null, planned_until_seconds:last / fps, complete},
     analysis:{model:{id:'m', name:'Test model', sha256:modelSha, labels_sha256:'c'.repeat(64)}, rules:{id:'r', name:'Yard', sha256:rulesSha}, camera:'local-recording'},
     parts:rows};
