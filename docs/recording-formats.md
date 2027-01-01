@@ -22,7 +22,7 @@ any DVR model's exports work, or how accurate detection is.
 | H.264, H.265 or MPEG-2 in a transport stream (`.ts`, `.m2ts`, `.mts`) | Not listed | Analyzed; marked partial because the file holds no length to check | Make a playable copy |
 | MP4 with a variable frame rate and reordered pictures | Could be refused as incomplete | Analyzed with each picture's own time | As above |
 | Video stored sideways with a rotation mark | Refused as mismatched | Analyzed upright | As above |
-| AV1 | Refused, no next step | Refused; export as H.264 or H.265 | Not applicable |
+| AV1 | Linux: refused, no next step. Windows and Mac: analyzed | Linux: refused; export as H.264 or H.265. Windows and Mac: analyzed, because their video package includes an AV1 reader | Plays in most browsers; otherwise make a playable copy |
 | Damaged `.ts` with lost packets | Not listed | Refused; keep the original and export again | Not applicable |
 | Raw video (`.h264`, `.h265`, `.264`, `.265`) | Silently missing from the list | Listed with the reason: it has no frame times, so export as MP4 or `.ts` | Not applicable |
 | Maker-only files (`.dav`, `.bvr`) | Silently missing from the list | Listed with the reason: export with the maker's player | Not applicable |

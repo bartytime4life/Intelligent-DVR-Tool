@@ -68,9 +68,20 @@ class RecordingFormatsTest(unittest.TestCase):
                  local_capture=True)
         return read_json(out / 'review.json')
 
+    def opencv_reads(self, name):
+        import cv2
+        capture = cv2.VideoCapture(str(self.files / name))
+        try:
+            return capture.read()[0]
+        finally:
+            capture.release()
+
     def test_each_row_works_or_says_what_to_do_next(self):
         self.assertEqual({p.name for p in self.files.iterdir()}, set(EXPECTED))
         for name, expected in EXPECTED.items():
+            # Only some OpenCV builds read AV1. Where one does, the whole file must be analyzed.
+            if name == 'av1.mp4' and self.opencv_reads(name):
+                expected = CHECKED
             with self.subTest(name=name):
                 before = digest(self.files / name)
                 if isinstance(expected, str):
