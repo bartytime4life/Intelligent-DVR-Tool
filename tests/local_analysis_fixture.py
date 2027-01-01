@@ -64,7 +64,7 @@ def build(root, *, training_model=False, formats=False, people=0, long_minutes=0
         two_people.write(recordings / 'two-people.webm', people, codec='libvpx', options={'deadline': 'realtime', 'cpu-used': '8', 'b': '2000000'})
     if long_minutes:
         import long_recording
-        long_recording.write(recordings / 'long-yard.mp4', long_minutes)
+        long_recording.write(recordings / 'long-yard.mp4', long_minutes, browser=True)
     (root / 'labels.json').write_text('["person"]')
     (root / 'rules.json').write_text('[{"name":"whole frame","label":"person","rect":[0,0,1,1],"dwell":1}]')
     (root / 'config.json').write_text(json.dumps({'models': models,

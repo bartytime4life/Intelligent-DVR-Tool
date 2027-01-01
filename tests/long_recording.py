@@ -30,12 +30,16 @@ def draw(seconds, np):
     return image
 
 
-def write(path, minutes, rate=6, keyframe=30):
-    """H.264 in MP4 with a keyframe every `keyframe` frames and B-frames, as DVR exports commonly have."""
+def write(path, minutes, rate=6, keyframe=30, browser=False):
+    """H.264 in MP4 with a keyframe every `keyframe` frames and B-frames, as DVR exports commonly have.
+    With `browser`, VP9 in MP4 instead: the Chromium that the browser checks install plays no H.264,
+    and those checks look at the recording's own pictures."""
     import av
     import numpy as np
+    codec, options = ('libvpx-vp9', {'deadline': 'realtime', 'cpu-used': '8', 'g': str(keyframe), 'keyint_min': str(keyframe), 'auto-alt-ref': '0', 'crf': '40', 'b': '0'}) if browser \
+        else ('libx264', {'preset': 'ultrafast', 'g': str(keyframe), 'bf': '2', 'crf': '30'})
     with av.open(str(path), 'w') as output:
-        stream = output.add_stream('libx264', rate=rate, options={'preset': 'ultrafast', 'g': str(keyframe), 'bf': '2', 'crf': '30'})
+        stream = output.add_stream(codec, rate=rate, options=options)
         stream.width, stream.height, stream.pix_fmt = *SIZE, 'yuv420p'
         for i in range(int(minutes * 60 * rate)):
             frame = av.VideoFrame.from_ndarray(draw(i / rate, np), format='bgr24')
