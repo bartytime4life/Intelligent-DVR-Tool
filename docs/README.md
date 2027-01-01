@@ -1,12 +1,27 @@
 # Your guide to Intelligent DVR
 
+## Choose a task
+
+| Start here | Follow this path | How to know when to stop |
+| --- | --- | --- |
+| First visit | [Run the examples](getting-started.md#start-without-a-camera) → [Explore the report](autonomous-demo.md) | The report opens and the overlapping dataset is blocked |
+| Install or upgrade | [Windows and Linux kit](pc-testing.md) or [Mac source](setup-macos.md) → [Troubleshooting](troubleshooting.md) | Check passes in the intended folder. Keep the previous installation until saved work reopens |
+| Review a recording | [Recognition](recording-recognition.md#review-what-the-detector-observed) → [Events and reports](review-and-events.md) | Verify the paused picture, save the decision and reopen it before relying on the export |
+| Connect approved equipment | [Camera sources](local-camera-feeds.md) → [XProtect](xprotect.md), [OEM copies](oem-backup.md) or [LAN segments](lan-recording.md) | Check the source and recording separately. Stop each active job before disconnecting |
+| Plan a building | [Facility](facility-builder.md) → [Measurements](map-measurements-and-shapes.md) → [Calibration](facility-calibration.md) | Save and reopen the plan. Mark blind spots and retain site validation as a separate task |
+| Evaluate AI | [Training](training.md) → [Independent reviews](evaluation-run.md#collect-two-independent-tracking-reviews) → [Checked scoring](evaluation-run.md#score-a-checked-split) | Record split, coverage, thresholds and errors before changing a model or tracker |
+| Maintain the system | [Architecture](engineering/architecture.md) → [Contracts](engineering/contracts.md) → [Recovery](engineering/operations.md) → [Development](development.md) | Reproduce the issue and record the tested revision, environment and outcome |
+| Decide readiness | [December checkpoint](product-status.md#december-31-checkpoint) → [Verification index](verification/README.md) → [Field runbook](field-acceptance.md) | Leave unsupported claims on HOLD and identify the next measurement |
+
+Use this index for navigation. Follow the linked procedure for operating instructions and its dated evidence for the exact conditions tested.
+
 **[Engineering manual](engineering-manual.md)** — architecture, contracts, measurement, operations and verification.
 
 [Use an existing OEM DVR: local backup and guided LAN setup](oem-backup.md).
 
 [Home](../README.md) · [Visual handbook](how-to.md) · [First session](getting-started.md) · [Troubleshooting](troubleshooting.md) · [Product status](product-status.md)
 
-The [latest documentation check](verification/documentation-status-2026-11-12/README.md)
+The [November 12 documentation check](verification/documentation-status-2026-11-12/README.md)
 records the merged source, completed CI workflows and calibration work then
 under review, since merged as PR #117. Use [product status](product-status.md) to distinguish them.
 

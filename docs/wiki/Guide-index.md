@@ -1,12 +1,27 @@
 # Your guide to Intelligent DVR
 
+## Choose a task
+
+| Start here | Follow this path | How to know when to stop |
+| --- | --- | --- |
+| First visit | [Run the examples](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Getting-started#start-without-a-camera) → [Explore the report](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Autonomous-work-demo) | The report opens and the overlapping dataset is blocked |
+| Install or upgrade | [Windows and Linux kit](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/PC-testing) or [Mac source](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Mac-setup) → [Troubleshooting](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Troubleshooting) | Check passes in the intended folder. Keep the previous installation until saved work reopens |
+| Review a recording | [Recognition](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Recognition-details#review-what-the-detector-observed) → [Events and reports](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Review-and-events) | Verify the paused picture, save the decision and reopen it before relying on the export |
+| Connect approved equipment | [Camera sources](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Camera-sources) → [XProtect](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Milestone-XProtect), [OEM copies](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/OEM-backup) or [LAN segments](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/LAN-recording) | Check the source and recording separately. Stop each active job before disconnecting |
+| Plan a building | [Facility](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Facility-planning) → [Measurements](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Maps-and-shapes) → [Calibration](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Planar-calibration) | Save and reopen the plan. Mark blind spots and retain site validation as a separate task |
+| Evaluate AI | [Training](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Guided-training) → [Independent reviews](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Checked-evaluation-run#collect-two-independent-tracking-reviews) → [Checked scoring](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Checked-evaluation-run#score-a-checked-split) | Record split, coverage, thresholds and errors before changing a model or tracker |
+| Maintain the system | [Architecture](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Engineering-architecture) → [Contracts](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Engineering-contracts) → [Recovery](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Engineering-operations) → [Development](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Development-and-checks) | Reproduce the issue and record the tested revision, environment and outcome |
+| Decide readiness | [December checkpoint](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Product-status#december-31-checkpoint) → [Verification index](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Evidence-and-validation) → [Field runbook](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Field-acceptance) | Leave unsupported claims on HOLD and identify the next measurement |
+
+Use this index for navigation. Follow the linked procedure for operating instructions and its dated evidence for the exact conditions tested.
+
 **[Engineering manual](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Home)** — architecture, contracts, measurement, operations and verification.
 
 [Use an existing OEM DVR: local backup and guided LAN setup](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/OEM-backup).
 
 [Home](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Repository-overview) · [Visual handbook](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Visual-handbook) · [First session](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Getting-started) · [Troubleshooting](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Troubleshooting) · [Product status](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Product-status)
 
-The [latest documentation check](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/docs/verification/documentation-status-2026-11-12/README.md)
+The [November 12 documentation check](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/docs/verification/documentation-status-2026-11-12/README.md)
 records the merged source, completed CI workflows and calibration work then
 under review, since merged as PR #117. Use [product status](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Product-status) to distinguish them.
 

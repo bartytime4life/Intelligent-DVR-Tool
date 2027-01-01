@@ -16,6 +16,10 @@
 Open `DVR-Demo.py` with your project Python environment, check setup, run the
 generated examples, and explore the saved results. No camera is needed.
 
+**Choose your next step** · [First camera-free run](docs/getting-started.md#start-without-a-camera) · [Review a saved result](docs/recording-recognition.md#review-what-the-detector-observed) · [Plan a facility](docs/facility-builder.md) · [Check the evidence](docs/product-status.md#december-31-checkpoint)
+
+Field acceptance remains **HOLD**. Use a separate test profile and keep the original recording and review together. A successful demo establishes that the example ran. It cannot establish the accuracy of an installed camera.
+
 ## See the premises. Understand the moment.
 
 Local video tools for businesses and facility teams: plan rooms and camera positions,

@@ -1,5 +1,28 @@
 # Verification index
 
+## December 31 software checks
+
+These are GitHub Actions **push** results for the indicated merge revisions. The five workflows cover cross-platform checks, browser regression, guided demo, Mac source install and PC installation. A later green run does not change an earlier failure.
+
+| Change | Merge revision | Result and scope |
+| --- | --- | --- |
+| [#188](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/188) | `8706562` | 5/5 passed. Source-clock decisions and confirmed playback |
+| [#189](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/189) | `0342868` | 4/5 passed. PC evaluator packaging passed. [Guided demo failed](https://github.com/bartytime4life/Intelligent-DVR-Tool/actions/runs/53021837150) |
+| [#190](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/190) | `d9d8aa3` | 5/5 passed. Contradictory cadence rejected at import and scoring |
+| [#191](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/191) | `792b91e` | 5/5 passed. Segment timing and restart validation |
+| [#192](https://github.com/bartytime4life/Intelligent-DVR-Tool/pull/192) | `be7f09a` | 5/5 passed. Offline annotation handoff and human reconciliation |
+
+For the final revision inspect [cross-platform](https://github.com/bartytime4life/Intelligent-DVR-Tool/actions/runs/53036818399), [browser](https://github.com/bartytime4life/Intelligent-DVR-Tool/actions/runs/53036818387), [demo](https://github.com/bartytime4life/Intelligent-DVR-Tool/actions/runs/53036818317), [Mac](https://github.com/bartytime4life/Intelligent-DVR-Tool/actions/runs/53036818382) and [PC kit](https://github.com/bartytime4life/Intelligent-DVR-Tool/actions/runs/53036818371). The PC workflow passed all four jobs including Windows and Ubuntu installation.
+
+### Repeat on the exact release candidate
+
+1. Record the tested ZIP digest and source SHA. Extract into clean Windows and Ubuntu folders, preserve the previous installation and run [readiness checks](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/PC-testing). Invoke the installed evaluator from outside the checkout. Keep both installation receipts.
+2. Run the eight generated tracking cases. Add a constant-rate source-clock case and one with matching sampled starts but a contradictory decoded end. The first should score and the second must be refused. Sparse samples alone cannot certify the whole source. Keep variable-rate playback available.
+3. On the paired constant and variable fixtures check all 22 paused seeks against independently decoded pictures within 1 ms. Expect first dwell frames 30 and 60 with source timing, and 30 and 30 with historical decisions. Check wrong-file refusal, hidden boxes during scrubbing, late callbacks and missing confirmation, four saved stills, four reopened events, JSON, observation CSV and queue CSV. Keep the blank control empty.
+4. Record browser, decoder, operating system and test inputs. Separate replay from new inference. Follow the [field runbook](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Field-acceptance) before making deployment claims.
+
+## Earlier evidence
+
 [Privacy edits, December 17](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/docs/verification/privacy-2026-12-17.md) records the original and
 redacted checksums for three files. Historical run hashes describe the
 original copies.
