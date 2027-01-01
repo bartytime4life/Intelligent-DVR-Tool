@@ -1,0 +1,83 @@
+# Context timeline: one account of a recording
+
+[Guide index](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Guide-index) · [Recognition](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Recognition-details) · [Kinescope movement](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Kinescope) · [Data contracts](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Engineering-contracts)
+
+The Context timeline sits under the video in **Recognition**. It joins the results
+the app already has for one recording: people and objects, rule observations,
+mouth movement, raised wrists, and posture. It runs no model of its own.
+
+## Use it
+
+1. [Analyze a recording](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Recording-workflow) or open saved results, then match
+   the original file. The timeline appears straight away.
+2. To add movement, use **Measure movement** or attach an export under
+   [Kinescope Intelligence](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Kinescope). Clips up to 12 seconds are supported,
+   with one person in view. Longer recordings show movement as not measured.
+3. Read the **Summary**. Every sentence has a **Show** button that opens the video
+   at the entry behind it. **List all** shows every entry the sentence rests on.
+4. Check **At 0:07.0** to see what each source found at the moment on screen.
+5. Choose **Download timeline JSON** to keep the record. It contains no video,
+   but movement and review decisions are private information.
+
+Movement measured from a different file is refused. Clearing the movement data
+returns those rows to not measured.
+
+## "Not measured" and "Nothing found" are different
+
+| Reading | Meaning |
+| --- | --- |
+| Colored bar | The source reported something during this time |
+| Dark row, **Nothing found** | The source was working and reported nothing. Something may still have been missed |
+| Striped row, **Not measured** | The source did not cover this time. It says nothing about what happened |
+
+People and objects become not measured after an analysis stops early, for example
+at the 6,000-frame limit. Movement is not measured wherever the needed body or face
+points were not visible. Direction and sitting or standing changes also need a
+[declared fixed camera](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Kinescope#body-movement-review).
+
+## How entries are made
+
+- A **track** runs from the first to the last sample that shows its number.
+  Samples where the box was lost stay as gaps inside the entry.
+- Results without tracks are listed as **sightings**: consecutive samples with the
+  same class at a score of 0.50 or more. The display score slider does not change
+  the timeline.
+- A **rule** entry sits at the sample that met the rule. It shows a confirm or
+  dismiss decision when the same observation is in this browser's Events queue.
+- **Movement** entries use the existing [Kinescope intervals](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Kinescope),
+  measured 12 times a second. They open at the nearest analyzed sample within 0.25
+  seconds. Otherwise the player opens at the entry's own time, without boxes.
+- The summary uses fixed sentences. No language model writes it. Each sentence is
+  checked in tests to name at least one entry.
+
+## Limits
+
+A track is not a person, and movement is not linked to a track. Mouth movement does
+not show that anyone spoke. The record contains no speech guess, joint positions,
+emotion, intent or identity. Times are estimates unless the recording has a
+verified source clock. Recognition and movement accuracy remain unmeasured, and
+field acceptance stays on **HOLD**.
+
+## File format
+
+The download uses schema `intelligent-dvr.context-timeline.v1` and method
+`joined-results-v1`. It is an unsigned summary and cannot be imported.
+
+| Field | Contents |
+| --- | --- |
+| `source`, `analysis`, `movement` | Recording fingerprint, model and rules fingerprints, sampling, and whether movement was attached |
+| `time` | Length, whether the full length is known, clock basis and sampling interval |
+| `coverage` | Measured and unmeasured seconds for each source |
+| `entries` | Ordered findings, followed by `measured` and `not-measured` intervals |
+| `summary` | Each sentence with the `refs` of its entries |
+| `limits` | The limits that apply to this record |
+
+The list holds at most 5,000 entries. If flickering sightings exceed that, the later
+ones are left out and that time is marked not measured.
+
+Checks: `node --test tests/context-timeline.test.mjs` and
+`tests/browser/context-timeline.spec.mjs`. Both use generated inputs.
+
+---
+
+[Canonical source](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/docs/context-timeline.md) · Generated companion; dated evidence, examples and illustrations retain their labels.

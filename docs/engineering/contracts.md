@@ -14,6 +14,7 @@
 | Kinescope attachment | `kinescope.review.v2`; [kinescope.mjs](../../src/kinescope.mjs) | Unsigned optional measurements for one exact clip |
 | Pose field | `kinescope.pose.v1`; [kinescope-motion.mjs](../../src/kinescope-motion.mjs) | Twelve ordered image-space joints per sample |
 | Motion summary | `kinescope.motion-report.v1`; [motion-summary.mjs](../../src/motion-summary.mjs) | Selected-range measurements with HOLD status |
+| Context timeline | `intelligent-dvr.context-timeline.v1`; [context-timeline.mjs](../../src/context-timeline.mjs) | Joined, unsigned summary of one recording; export only ([guide](../context-timeline.md)) |
 | Facility model | [facility.mjs](../../src/facility.mjs), [portable plan guide](../saved-facilities.md) | Validated planning geometry; preserve v2 features |
 
 These are not interchangeable files. A Training Lab receipt is also a distinct

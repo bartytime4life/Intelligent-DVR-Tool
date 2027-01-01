@@ -73,6 +73,9 @@ selection, overrides and execution evidence. A trace can still be requested inde
 
 ## Review what the detector observed
 
+For one joined view of everything found in the recording, use the
+[Context timeline](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Context-timeline) under the video.
+
 1. Open **Recognition** (or the local application's `/#recognition` route).
 2. Choose **Open saved results**, then open the generated `pilot-01-review.json`.
 3. Choose the **original** recording. The browser computes its SHA-256 and

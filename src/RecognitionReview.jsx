@@ -9,6 +9,7 @@ import LanRecorder from './LanRecorder.jsx';
 import BackupLibrary from './BackupLibrary.jsx';
 import AcceptanceReceipts from './AcceptanceReceipts.jsx';
 import RecognitionReport from './RecognitionReport.jsx';
+import ContextTimeline from './ContextTimeline.jsx';
 import { coverageLabel } from './media-coverage.mjs';
 import { saveObservationStills } from './local-images.mjs';
 import { analysisRequest } from './local-analysis.mjs';
@@ -26,6 +27,8 @@ const tasks = [
 
 export default function RecognitionReview({ onImport, onValidateImport, active = true, clip, onClip, reviews = [], evidence = null, onClearEvidence, onRecorderStatus, onZoneStill, taskRequest }) {
   const [measurements, setMeasurements] = useState(null);
+  // The player forgets its state on every seek; the matched file's length does not change.
+  const [recordingLength, setRecordingLength] = useState(null);
   const [run, setRun] = useState(null), [index, setIndex] = useState(0);
   const [source, setSource] = useState(null), [media, setMedia] = useState({});
   const [threshold, setThreshold] = useState(0.5), [status, setStatus] = useState(''), [error, setError] = useState('');
@@ -237,12 +240,23 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
     const moved = event?.type === 'seeking' || !el.paused || el.seeking;
     const state = { source, duration:el.duration, ready:el.readyState >= 2, paused:el.paused,
       seeking:el.seeking, seconds:el.currentTime, width:el.videoWidth, height:el.videoHeight };
+    if (Number.isFinite(el.duration) && source) setRecordingLength(previous =>
+      previous?.source === source && previous.seconds === el.duration ? previous : {source, seconds:el.duration});
     setMedia(previous => ({...previous, ...state,
       presentation:moved ? null : previous.presentation}));
   }
   function seek(i) {
     confirmation.current?.abort();
     setIndex(i); setMedia({}); setRetry(n => n + 1);
+  }
+  // Timeline entries without a nearby analyzed sample still open at their own time, without boxes.
+  function openMoment(sample, seconds) {
+    if (sample !== null) { setDetectionInput('original'); seek(sample); }
+    else if (video.current) {
+      confirmation.current?.abort(); setMedia({});
+      video.current.pause(); video.current.currentTime = seconds;
+    }
+    sourceReview.current?.querySelector('.recognition-stage')?.scrollIntoView({block:'nearest'});
   }
   // Cancel late callbacks across workspace, source and sample changes.
   useEffect(() => {
@@ -391,6 +405,10 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
             <label>Sample {index+1} of {run.trace.frames.length}<input aria-label="Analyzed sample" type="range" min="0" max={run.trace.frames.length-1} value={index} onChange={e => seek(Number(e.target.value))} /></label>
             <button className="button" disabled={index === run.trace.frames.length-1} onClick={() => seek(index+1)}>Next sample</button>
           </div>
+          <ContextTimeline key={run.receipt.source_sha256 + run.receipt.rules_sha256} run={run} reviews={reviews} matched={Boolean(source)}
+            movement={measurements?.hash === run.receipt.source_sha256 ? measurements : null}
+            duration={recordingLength?.source === source ? recordingLength?.seconds ?? null : null}
+            player={video} sourceKey={source?.url} seconds={(target ?? frame).seconds} onOpen={openMoment} />
           {onZoneStill && source && <button className="text-button recognition-zone-still" disabled={!boxesVisible} onClick={() => {
             const picture = video.current;
             if (picture?.paused && !picture.seeking && picture.currentTime === media.presentation?.position) onZoneStill(picture, `${run.receipt.camera} · +${target.seconds.toFixed(6)}s`);

@@ -49,8 +49,8 @@ export default function KinescopePanel({onMeasurements, player, scene, hash, dur
   const [data,setData] = useState(example);
   useEffect(()=>{
     if (!onMeasurements || !data || example) return;
-    const { samples, mouth, arm, overlap, sides, motion, duration } = data;
-    onMeasurements({hash,data:{ samples, mouth, arm, overlap, sides, motion, duration }});
+    const { samples, mouth, arm, overlap, sides, motion, duration, model } = data;
+    onMeasurements({hash,data:{ samples, mouth, arm, overlap, sides, motion, duration, model }});
     return () => onMeasurements(null);
   },[data,hash,example,onMeasurements]);
   const [history,setHistory] = useState([]);
