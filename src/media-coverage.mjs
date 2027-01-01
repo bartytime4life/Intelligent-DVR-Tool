@@ -34,6 +34,7 @@ export function validateCoverage(receipt, trace) {
 export function coverageLabel(receipt) {
   const c=receipt.media_coverage;
   if (!c) return receipt.state === 'partial' ? 'PARTIAL · legacy result; coverage unverified' : 'Legacy result · recording coverage unverified';
+  if (c.whole) return c.status === 'parts-verified' ? 'Every part analyzed · frame times verified part by part' : 'PARTIAL · some of the recording has no result';
   if (c.termination === 'frame-limit') return 'PARTIAL · decoded-frame limit reached';
   if (c.termination === 'event-limit') return 'PARTIAL · observation limit reached';
   if (c.status === 'unverified') return 'PARTIAL · recording completeness unverified';

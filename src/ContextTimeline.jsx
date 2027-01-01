@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { buildContext, clock, contextAt, contextExport, channelLabel } from './context-timeline.mjs';
 import { downloadBlob } from './clip-capture.mjs';
+import { buildContextAsync, heavy } from './timeline-builder.mjs';
 import './context-timeline.css';
 
 const PATTERNS = ['areas', 'travel', 'near'];
-const PAGE = 40, WIDTH = 1000, LANE = 22;
+const PAGE = 40, WIDTH = 1000, LANE = 22, CLOSEST = 5; // The closest view spans five seconds.
 const statusText = {'nothing-found':'Nothing found', 'not-measured':'Not measured'};
 const range = e => e.end > e.start ? `${clock(e.start)} – ${clock(e.end)}` : clock(e.start);
 const mark = e => e.kind === 'not-measured' ? 'Gap' : e.review && e.review !== 'pending' ? e.review : e.kind === 'track' && e.samples_missed ? `lost for ${e.samples_missed} samples` : '';
@@ -20,10 +21,25 @@ function merged(intervals, least) {
 }
 
 export default function ContextTimeline({run, reviews, movement, people, patterns, duration, matched, player, sourceKey, seconds, onOpen, children}) {
-  const value = useMemo(() => {
+  // A long recording is built in the background, so the page keeps responding. Short ones are built at once.
+  const slow = heavy(run);
+  const direct = useMemo(() => {
+    if (slow) return null;
     try { return {record:buildContext(run, {movement, people, patterns, reviews, duration, sourceMatched:matched})}; }
     catch (error) { return {error:error.message}; }
-  }, [run, movement, people, patterns, reviews, duration, matched]);
+  }, [slow, run, movement, people, patterns, reviews, duration, matched]);
+  const [built, setBuilt] = useState(null);
+  useEffect(() => {
+    if (!slow) { setBuilt(null); return; }
+    let current = true;
+    setBuilt(old => old?.run === run && old.record ? {...old, updating:true} : {run, building:true});
+    buildContextAsync(run, {movement, people, patterns, reviews, duration, sourceMatched:matched})
+      .then(record => { if (current) setBuilt({run, record}); }, error => { if (current) setBuilt({run, error:error.message}); });
+    return () => { current = false; };
+  }, [slow, run, movement, people, patterns, reviews, duration, matched]);
+  const value = slow ? (built?.run === run ? built : {building:true}) : direct;
+  // The part of the recording the lanes show, in seconds. Null shows all of it.
+  const [view, setView] = useState(null), [inView, setInView] = useState(false);
   const [show, setShow] = useState('all'), [limit, setLimit] = useState(PAGE), [refs, setRefs] = useState(null);
   const [playing, setPlaying] = useState(null);
   // Follow playback; when paused on a sample the selected sample's own time is used.
@@ -38,24 +54,32 @@ export default function ContextTimeline({run, reviews, movement, people, pattern
   }, [player, sourceKey]);
   const {record} = value;
   const byId = useMemo(() => new Map(record?.entries.map(e => [e.id, e])), [record]);
+  const whole = record?.time.extent_seconds || 1, from = view ? view[0] : 0, to = view ? view[1] : whole;
   const lanes = useMemo(() => record && record.channels.map(({id, label}) => {
-    const least = record.time.extent_seconds * .003, own = record.entries.filter(e => e.channel === (id === 'rules' ? 'objects' : id));
+    const least = (to - from) * .003, own = record.entries.filter(e => e.channel === (id === 'rules' ? 'objects' : id));
     const posture = e => id.startsWith('person-') && ['standing', 'seated'].includes(e.kind);
-    const bars = keep => merged(record.entries.filter(e => e.channel === id && !['measured', 'not-measured'].includes(e.kind) && keep(e))
-      .flatMap(e => e.segments || [[e.start, e.end]]), least);
+    const bars = keep => merged(record.entries.filter(e => e.channel === id && !['measured', 'not-measured', 'break'].includes(e.kind) && keep(e))
+      .flatMap(e => e.segments || [[e.start, e.end]]).filter(([a, b]) => b >= from && a <= to), least);
     return {id, label,
-      blind:own.filter(e => e.kind === 'not-measured'),
+      blind:own.filter(e => e.kind === 'not-measured' && e.end > from && e.start < to),
       // A posture can last for minutes. Draw it thin so raised wrists and other movement stand out.
       posture:bars(posture), found:bars(e => !posture(e))};
-  }), [record]);
+  }), [record, from, to]);
+  if (value.building) return <section className="context-timeline" aria-label="Context timeline"><div className="context-heading"><div><p className="eyebrow">WHAT HAPPENS IN THIS VIDEO</p><h2>Context timeline</h2></div></div>
+    <p role="status" className="context-building">Building the timeline… You can keep using the page.</p></section>;
   // The report below raises the alert for the same cause; do not announce it twice.
   if (value.error) return <p className="recognition-error" role="status">Context timeline unavailable: {value.error}</p>;
 
-  const extent = record.time.extent_seconds || 1, x = t => Math.min(WIDTH, t / extent * WIDTH);
+  const extent = whole, x = t => Math.max(0, Math.min(WIDTH, (t - from) / (to - from) * WIDTH));
   const now = Math.min(playing ?? seconds, extent);
+  const zoomed = Boolean(view), closest = Math.min(CLOSEST, extent);
+  // Zoom around the current moment, and move the window without leaving the recording.
+  const showSpan = (a, b) => { const span = Math.max(closest, Math.min(extent, b - a)), start = Math.max(0, Math.min(extent - span, a)); setView(span >= extent - 1e-6 ? null : [start, start + span]); setLimit(PAGE); };
+  const zoom = factor => { const span = (to - from) * factor, center = now >= from && now <= to ? now : (from + to) / 2; showSpan(center - span / 2, center + span / 2); };
+  const slide = share => showSpan(from + (to - from) * share, to + (to - from) * share);
   const live = Boolean(record.live), open = entry => onOpen(entry.sample, entry.start); // A live timeline has nothing to open.
   const listed = record.entries.filter(e => refs ? refs.has(e.id) : e.kind !== 'measured' &&
-    (show === 'all' || (show === 'gaps' ? e.kind === 'not-measured' : e.kind !== 'not-measured' && (show === 'movement' ? !['objects', 'rules', ...PATTERNS].includes(e.channel) : show === 'patterns' ? PATTERNS.includes(e.channel) : e.channel === show))))
+    (!inView || !zoomed || (e.end >= from && e.start <= to)) && (show === 'all' || (show === 'gaps' ? e.kind === 'not-measured' : e.kind !== 'not-measured' && (show === 'movement' ? !['objects', 'rules', ...PATTERNS].includes(e.channel) : show === 'patterns' ? PATTERNS.includes(e.channel) : e.channel === show))))
     .sort((a, b) => a.start - b.start);
   const Row = live ? 'div' : 'button';
   const choose = value => { setShow(value); setRefs(null); setLimit(PAGE); };
@@ -65,7 +89,7 @@ export default function ContextTimeline({run, reviews, movement, people, pattern
     <div className="context-lanes" aria-hidden="true">
       <div className="context-names">{lanes.map(l => <span key={l.id}>{l.label}</span>)}</div>
       <svg viewBox={`0 0 ${WIDTH} ${lanes.length * LANE}`} preserveAspectRatio="none" style={{height:lanes.length * 26, ...(live ? {cursor:'default'} : {})}} onClick={live ? undefined : e => {
-        const box = e.currentTarget.getBoundingClientRect(), t = (e.clientX - box.left) / box.width * extent;
+        const box = e.currentTarget.getBoundingClientRect(), t = from + (e.clientX - box.left) / box.width * (to - from);
         const frames = run.timeline || run.trace.frames; let best = 0;
         frames.forEach((f, i) => { if (Math.abs(f.seconds - t) < Math.abs(frames[best].seconds - t)) best = i; });
         onOpen(Math.abs(frames[best].seconds - t) <= record.time.sample_interval_seconds || !matched ? best : null, t);
@@ -77,10 +101,19 @@ export default function ContextTimeline({run, reviews, movement, people, pattern
           {lane.posture.map(([a, b]) => <rect key={a} x={x(a)} y={LANE / 2 - 1.5} width={Math.max(2, x(b) - x(a))} height="3" className="context-person"/>)}
           {lane.found.map(([a, b]) => <rect key={a} x={Math.min(x(a), WIDTH - 2)} y="4" width={Math.max(2, x(b) - x(a))} height={LANE - 8} className={`context-${lane.id.replace(/-\d+$/, '')}`}/>)}
         </g>)}
-        <line x1={x(now)} x2={x(now)} y1="0" y2={lanes.length * LANE} stroke="#fff" strokeWidth="2" vectorEffect="non-scaling-stroke"/>
+        {now >= from && now <= to && <line x1={x(now)} x2={x(now)} y1="0" y2={lanes.length * LANE} stroke="#fff" strokeWidth="2" vectorEffect="non-scaling-stroke"/>}
       </svg>
-      <div className="context-scale"><span>0:00.0</span><span>{clock(extent)}</span></div>
+      <div className="context-scale"><span>{clock(from)}</span><span>{clock(to)}</span></div>
     </div>
+    {!live && <div className="context-zoom" role="group" aria-label="Timeline zoom">
+      <button type="button" className="button" disabled={to - from <= closest + 1e-6} onClick={() => zoom(.5)}>Zoom in</button>
+      <button type="button" className="button" disabled={!zoomed} onClick={() => zoom(2)}>Zoom out</button>
+      <button type="button" className="button" disabled={!zoomed || from <= 0} onClick={() => slide(-.5)}>Earlier</button>
+      <button type="button" className="button" disabled={!zoomed || to >= extent - 1e-6} onClick={() => slide(.5)}>Later</button>
+      <button type="button" className="text-button" disabled={!zoomed} onClick={() => setView(null)}>Whole recording</button>
+      <span role="status">{zoomed ? `Showing ${clock(from)} to ${clock(to)} of ${clock(extent)}` : `Showing all ${clock(extent)}`}</span>
+      {value.updating && <span role="status">Updating…</span>}
+    </div>}
     <p className="context-key"><i/> Striped areas were not measured. They do not mean nothing happened.</p>
 
     <h3>At {clock(now)}</h3>
@@ -99,7 +132,8 @@ export default function ContextTimeline({run, reviews, movement, people, pattern
     <div className="context-filter"><h3>Entries</h3>{refs ? <button type="button" className="text-button" onClick={() => choose('all')}>Showing {refs.size} for one sentence · Show everything</button> :
       <label>Show <select value={show} onChange={e => choose(e.target.value)}>
         <option value="all">Everything</option><option value="objects">People and objects</option><option value="rules">Rule observations</option>
-        {patterns && <option value="patterns">Areas and patterns</option>}{!live && <option value="movement">Movement</option>}<option value="gaps">Not measured</option></select></label>}</div>
+        {patterns && <option value="patterns">Areas and patterns</option>}{!live && <option value="movement">Movement</option>}<option value="gaps">Not measured</option></select></label>}
+      {zoomed && <label className="context-in-view"><input type="checkbox" checked={inView} onChange={e => { setInView(e.target.checked); setLimit(PAGE); }} /> Only the part shown above</label>}</div>
     {listed.length ? <ul className="context-entries">{listed.slice(0, limit).map(e => <li key={e.id}><Row {...(live ? {} : {type:'button', onClick:() => open(e)})} className={e.kind === 'not-measured' ? 'gap' : undefined}>
       <span>{range(e)}</span><strong>{e.label}</strong><small>{mark(e) || channelLabel(record, e.channel)}</small></Row></li>)}</ul> : <p>No entries of this kind.</p>}
     {listed.length > limit && <button type="button" className="button" onClick={() => setLimit(n => n + PAGE)}>Show {Math.min(PAGE, listed.length - limit)} more of {listed.length - limit}</button>}

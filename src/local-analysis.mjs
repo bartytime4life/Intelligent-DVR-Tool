@@ -1,4 +1,6 @@
 import { MAX_REVIEW_BYTES, MAX_VIDEO_BYTES, parseRecognition, matchRecording } from './recognition.mjs';
+import { parseManifest } from './recording-parts.mjs';
+import { joinPartsAsync } from './timeline-builder.mjs';
 
 export const localAnalysisOrigin = location => location?.protocol === 'http:' && location?.hostname === '127.0.0.1';
 export const activeJob = job => job && !['completed', 'cancelled', 'failed'].includes(job.state);
@@ -114,4 +116,28 @@ export function analysisBackendLabel(job, preference) {
   if (job && job.state === 'running') return 'Preparing analysis · runtime not confirmed';
   if (job) return 'Runtime not reported';
   return preference === 'cuda-preferred' ? 'GPU first · CPU fallback' : preference === 'opencv-cpu' ? 'CPU selected' : 'Local analysis';
+}
+
+// A whole-recording run: its manifest, every finished part, joined off the page. The recording itself
+// comes along only when it is small enough to hand over in one piece; otherwise the person chooses the file.
+export async function openWholeRun(key, token, signal, { fetcher = fetch, onProgress = () => {} } = {}) {
+  if (!/^[a-f0-9]{32}$/.test(key)) throw Error('This run has no saved result.');
+  const get = async (path, limit) => boundedBody(await analysisRequest(`/whole/runs/${key}/${path}`, { token, signal, fetcher }), limit, {signal});
+  const manifest = parseManifest(JSON.parse(await (await get('manifest', 1024 ** 2)).text()));
+  const done = manifest.parts.filter(part => part.state === 'completed'), reviews = new Map();
+  for (const [n, part] of done.entries()) {
+    onProgress(`Reading part ${n + 1} of ${done.length}…`);
+    reviews.set(part.index, JSON.parse(await (await get(`parts/${part.index}`, MAX_REVIEW_BYTES)).text()));
+  }
+  onProgress('Joining the parts into one timeline…');
+  const bundle = await joinPartsAsync(manifest, reviews);
+  if (signal?.aborted) throw new DOMException('Result opening cancelled', 'AbortError');
+  let file = null;
+  if (manifest.parent.bytes <= MAX_VIDEO_BYTES) try {
+    onProgress('Checking the recording fingerprint…');
+    const candidate = await get('source', MAX_VIDEO_BYTES);
+    await matchRecording(candidate, manifest.parent.sha256, {signal});
+    file = candidate;
+  } catch (error) { if (error?.name === 'AbortError' || signal?.aborted) throw error; /* The person can still choose the file. */ }
+  return { bundle, file, name: manifest.parent.name };
 }

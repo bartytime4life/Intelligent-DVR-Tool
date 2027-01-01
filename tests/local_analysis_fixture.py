@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 
-def build(root, *, training_model=False, formats=False, people=0):
+def build(root, *, training_model=False, formats=False, people=0, long_minutes=0):
     import cv2
     import numpy as np
     import onnx
@@ -62,6 +62,9 @@ def build(root, *, training_model=False, formats=False, people=0):
                        'labels': 'labels.json', 'profile': 'yolov8-raw-640',
                        'sha256': hashlib.sha256((root / 'two-figures.onnx').read_bytes()).hexdigest()})
         two_people.write(recordings / 'two-people.webm', people, codec='libvpx', options={'deadline': 'realtime', 'cpu-used': '8', 'b': '2000000'})
+    if long_minutes:
+        import long_recording
+        long_recording.write(recordings / 'long-yard.mp4', long_minutes)
     (root / 'labels.json').write_text('["person"]')
     (root / 'rules.json').write_text('[{"name":"whole frame","label":"person","rect":[0,0,1,1],"dwell":1}]')
     (root / 'config.json').write_text(json.dumps({'models': models,
@@ -75,5 +78,6 @@ if __name__ == '__main__':
     parser.add_argument('--training-model', action='store_true', help='Include the input-dependent light-response fixture')
     parser.add_argument('--formats', action='store_true', help='Include an H.265 transport stream and a maker-only file')
     parser.add_argument('--people', type=int, default=0, metavar='SECONDS', help='Include a drawn two-person recording and its detector')
+    parser.add_argument('--long', type=float, default=0, metavar='MINUTES', help='Include a long drawn recording for whole-recording checks (needs --people for its detector)')
     args = parser.parse_args()
-    build(args.output, training_model=args.training_model, formats=args.formats, people=args.people)
+    build(args.output, training_model=args.training_model, formats=args.formats, people=args.people, long_minutes=args.long)

@@ -39,6 +39,7 @@ from .enhancement import PROFILE as ENHANCEMENT_PROFILE, validate_trace as valid
 from .faces import DETECTOR as FACE_DETECTOR, RECOGNIZER as FACE_RECOGNIZER, EMBEDDING, verify_model
 from .people import PeopleStore, CONSENT_STATEMENT, PEOPLE_LIMIT, append_view, valid_name, now as utc_now
 from .media_coverage import HEADER_BYTES, transport_stream, validate as validate_coverage
+from .whole_recording import WholeRuns
 from .playback_copy import CopyError, PlaybackCopies
 from .movement import MovementRuns
 from .backup_library import BackupLibrary, LibraryError, atomic_private_json
@@ -225,7 +226,7 @@ def load_trained(directory):
 
 class Jobs:
     def __init__(self, recordings, catalog, *, wall_seconds=300, process_factory=subprocess.Popen, state_dir=None, allow_import=False,
-                 training_dir=None, people_dir=None, face_runner=None, backend=DEFAULT_BACKEND, gpu_slot=None):
+                 training_dir=None, people_dir=None, face_runner=None, backend=DEFAULT_BACKEND, gpu_slot=None, whole_dir=None):
         # Resolved once (OS links above it are fine); the folder and its entries are not links.
         recordings = anchor(recordings)
         if not recordings.is_dir() or recordings.is_symlink():
@@ -264,8 +265,11 @@ class Jobs:
         self.model_cache = None  # (path, sha256, file signature) verified for the current owner's session
         if self.store:
             self.job, self.retained_directory = self.store.job, self.store.job_directory
+        # Whole recordings, analyzed part by part. Without a folder, finished parts last until the service exits.
+        self.whole = WholeRuns(self, whole_dir, process_factory=process_factory)
 
     def available(self):
+        whole = self.whole.available()  # Before our own lock: a starting run takes its lock first, then ours.
         with self.lock:
             # Do not recursively scan disks or return filesystem paths.
             choices, unsupported = {}, []
@@ -300,6 +304,7 @@ class Jobs:
                     'training': {'enabled': self.training_dir is not None, 'limit': TRAINED_LIMIT},
                     'people': {'enabled': self.people is not None, 'statement': CONSENT_STATEMENT, 'limit': PEOPLE_LIMIT},
                     'retention': 'private-local-last-job' if self.store else 'temporary-until-service-exit',
+                    'whole': whole,
                     'ready': all(importlib.util.find_spec(x) is not None for x in ('cv2', 'numpy', 'av'))}
 
     def rule_choice(self, item):
@@ -956,6 +961,8 @@ class Jobs:
     def close(self):
         with self.lock:
             self.closed = True
+        self.whole.close()  # Its current part is cancelled below with everything else.
+        with self.lock:
             self.cancel_event.set()
         self.playback.close()
         self.movement.close()
@@ -1222,6 +1229,13 @@ class Handler(BaseHTTPRequestHandler):
             match = re.fullmatch('/api/analysis/jobs/([a-f0-9]{32})/cancel', path)
             if match:
                 return self._json(jobs.cancel(match[1]))
+            if path == '/api/analysis/whole':
+                return self._json(jobs.whole.start(body), 202)
+            if path == '/api/analysis/whole/cancel':
+                return self._json(jobs.whole.cancel())
+            match = re.fullmatch('/api/analysis/whole/runs/([a-f0-9]{32})/forget', path)
+            if match:
+                return self._json(jobs.whole.forget(match[1]))
         if self.command == 'GET':
             match = COPY_PATH.fullmatch(path)
             if match and not match[4] and jobs is not None:
@@ -1255,6 +1269,15 @@ class Handler(BaseHTTPRequestHandler):
                     self._headers(200, 'image/jpeg', len(data))
                     return self.wfile.write(data)
                 return self._json(feeds.status(match[1]))
+            if path == '/api/analysis/whole' and jobs is not None:
+                return self._json({'run': jobs.whole.snapshot(), 'saved': jobs.whole.saved()})
+            match = re.fullmatch('/api/analysis/whole/runs/([a-f0-9]{32})/(manifest|source|parts/([0-9]{1,3}))', path)
+            if match and jobs is not None:
+                if match[2] == 'manifest':
+                    return self._json(jobs.whole.manifest(match[1]))
+                if match[2] == 'source':
+                    return self._file(*jobs.whole.open_source(match[1]))
+                return self._file(jobs.whole.open_part(match[1], int(match[3])), 'application/json')
             match = re.fullmatch('/api/analysis/jobs/([a-f0-9]{32})(/(result|source))?', path)
             if match:
                 if match[3]:
@@ -1291,6 +1314,7 @@ def main(argv=None):
     parser.add_argument('--recordings', type=Path, help='Explicit local folder; direct recordings only')
     parser.add_argument('--config', type=Path, help='Local model/rule allowlist; see edge/local-analysis.example.json')
     parser.add_argument('--state-dir', type=Path, help='Opt-in Linux private last-job storage; no automatic analysis or resume')
+    parser.add_argument('--whole-state-dir', type=Path, help='Private folder for finished parts of whole-recording runs (default: .whole-recordings beside the config)')
     parser.add_argument('--backup-state-dir', type=Path, help='Enable OEM folder backup with private settings here; works without an analysis model, remains paused')
     parser.add_argument('--allow-recording-import', action='store_true', help='Allow explicit same-origin video imports up to 64 MiB; stored locally until manually moved or deleted')
     parser.add_argument('--allow-training', action='store_true', help='Allow guided training to save tuned rule sets in the catalog folder\'s trained/ folder; never overwrites')
@@ -1337,7 +1361,8 @@ def main(argv=None):
             jobs = Jobs(args.recordings, load_catalog(args.config.absolute()), state_dir=args.state_dir, allow_import=args.allow_recording_import,
                         training_dir=args.config.absolute().parent / 'trained' if args.allow_training else None,
                         people_dir=args.config.absolute().parent / 'people' if args.allow_face_enrollment else None,
-                        backend=args.analysis_backend or DEFAULT_BACKEND, gpu_slot=gpu_slot)
+                        backend=args.analysis_backend or DEFAULT_BACKEND, gpu_slot=gpu_slot,
+                        whole_dir=args.whole_state_dir or args.config.absolute().parent / '.whole-recordings')
             diagnostics = jobs.diagnostics
             library = BackupLibrary(jobs, args.backup_state_dir or args.config.absolute().parent / '.backup-library')
             # Live AI reuses the reviewed catalog; it runs only after Start AI on a Monitor tile.

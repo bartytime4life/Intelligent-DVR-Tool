@@ -56,6 +56,18 @@ MOVEMENT = {
     'WORKER_KILLED': 'The operating system stopped the measurement, possibly for low memory. Check free memory and retry.',
     'WORKER_CRASHED': 'The measurement stopped in native code. Analyze the recording again, then retry.',
 }
+# Whole-recording children (edge.whole_recording): plan the parts, then copy one part. The original is never changed.
+WHOLE = {
+    'WHOLE_SOURCE': 'The recording could not be read in full, so it could not be divided into parts. Export it again from the DVR as MP4, then retry.',
+    'WHOLE_TIMING': 'This recording has missing or repeated frame times, so its parts could not be placed in time. Export it again from the DVR as MP4.',
+    'WHOLE_SIZE': 'This recording is over the 8 GiB limit for one run. Export a shorter part from the DVR.',
+    'DEPENDENCY_MISSING': 'Required video dependencies are missing or incompatible. Rerun the installer.',
+    'MEMORY_LIMIT': 'Reading the recording reached its memory limit. Export a shorter part from the DVR.',
+    'CPU_LIMIT': 'Reading the recording reached its CPU-time limit. Export a shorter part from the DVR.',
+    'FILE_SIZE_LIMIT': 'One part of the recording would exceed 512 MiB. Export it at a lower quality, then retry.',
+    'WORKER_KILLED': 'The operating system stopped the work, possibly for low memory. Check free memory and retry.',
+    'WORKER_CRASHED': 'Reading the recording stopped in native video code. Export it again from the DVR as MP4, then retry.',
+}
 # Segment capture and RTSP/public preview children.
 _RTSP = ('STREAM_OPEN_FAILED', 'STREAM_INTERRUPTED', 'UPSTREAM_UNREACHABLE', 'REDIRECT_REFUSED',
          'RTSP_RESPONSE_INVALID', 'RTSP_UNAUTHORIZED', 'RTSP_NOT_FOUND', 'RTSP_STATUS_4XX', 'RTSP_STATUS_5XX',

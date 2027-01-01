@@ -4,6 +4,7 @@ import { downloadBlob } from './clip-capture.mjs';
 import { loopbackAddress } from './live-feeds.mjs';
 import { analysisAnnouncement } from './status-announcements.mjs';
 import { createReviewTransfer } from './review-transfer.mjs';
+import WholeRecording from './WholeRecording.jsx';
 import { DEFAULT_RULES_KEY, TRAINING_SELECTION_EVENT, readTrainingSelection, resolveTrainingSelection } from './training.mjs';
 
 export default function LocalAnalysis({ onResult, onBusy, clip, onClip, recorderBusy = false, currentRun = null, reviewOpening, active = true }) {
@@ -23,10 +24,12 @@ export default function LocalAnalysis({ onResult, onBusy, clip, onClip, recorder
   const jobIntent = useRef(null);
   const pollMisses = useRef(0);
   const resultHandler = useRef(onResult); resultHandler.current = onResult;
-  const recorderActive = Boolean(recorderBusy || catalog?.recorder_active);
-  const busy = Boolean(working || opening || activeJob(job) || recorderActive);
+  // A whole-recording run borrows the analysis slot for each of its parts; that is not the LAN recorder.
+  const [wholeBusy, setWholeBusy] = useState(false);
+  const recorderActive = Boolean(recorderBusy || (catalog?.recorder_active && !wholeBusy && catalog?.whole?.run?.state !== 'running'));
+  const busy = Boolean(working || opening || activeJob(job) || recorderActive || wholeBusy);
   const local = localAnalysisOrigin(globalThis.location), loopback = loopbackAddress(globalThis.location);
-  useEffect(() => { onBusy(Boolean(working || opening || activeJob(job))); }, [working, opening, job, onBusy]);
+  useEffect(() => { onBusy(Boolean(working || opening || activeJob(job) || wholeBusy)); }, [working, opening, job, onBusy, wholeBusy]);
   useEffect(() => () => { version.current++; controller.current?.abort(); transfers.current.cancel(); }, []);
   useEffect(() => { if (!active) transfers.current.cancel(); }, [active]);
   useEffect(() => {
@@ -202,7 +205,7 @@ export default function LocalAnalysis({ onResult, onBusy, clip, onClip, recorder
     {!catalog && <p>Choose from your configured recordings folder. One bounded job runs at a time; footage and inference stay on this computer.</p>}
     {!local && <p>Analysis is available in the local application. This hosted preview can still open exported recognition results below.{loopback && <> <a href={loopback}>Open this page at 127.0.0.1</a></>}</p>}
     <div className="local-analysis-actions">
-      <button className="button" disabled={!local || working || opening || (connected && Boolean(activeJob(job)))} onClick={connect}>{connected ? 'Refresh choices' : 'Connect local analysis'}</button>
+      <button className="button" disabled={!local || working || opening || (connected && Boolean(activeJob(job)))} onClick={() => connect()}>{connected ? 'Refresh choices' : 'Connect local analysis'}</button>
       {opening && <button className="button" onClick={() => transfers.current.cancel()}>Cancel result opening</button>}
       {!catalog && <a href="https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/docs/local-analysis-service.md" target="_blank" rel="noreferrer">Local setup guide</a>}
     </div>
@@ -241,6 +244,8 @@ export default function LocalAnalysis({ onResult, onBusy, clip, onClip, recorder
         {activeJob(job) && <button className="button" disabled={working || !connected} onClick={cancel}>Cancel analysis</button>}
         {job?.state === 'completed' && !busy && <button className="button" disabled={!connected} onClick={() => { jobIntent.current = reviewOpening.begin(); opened.current = ''; autoOpen.current = job.id; runAtStart.current = runRef.current; setJob({...job}); }}>{opened.current === job.id ? 'Open results again' : 'Open results'}</button>}
       </div>
+      {catalog.whole && <WholeRecording token={token} whole={catalog.whole} model={model} rules={rules} compatible={compatible} ready={catalog.ready} connected={connected}
+        blocked={Boolean(working || opening || activeJob(job) || recorderActive)} onRunning={setWholeBusy} onResult={(value, intent) => resultHandler.current(value, intent)} reviewOpening={reviewOpening} active={active} />}
     </>}
     <p className="local-analysis-announcement" role="status" aria-live="polite" aria-atomic="true">{analysisAnnouncement(job, connected)}</p>
     {job && <div className="local-analysis-job">

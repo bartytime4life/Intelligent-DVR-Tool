@@ -232,9 +232,10 @@ const recordingWorker = () => typeof Worker === 'function'
 
 // Streams 4 MiB slices (no whole-recording buffer, no secure-context requirement). An
 // aborted options.signal rejects with its reason and stops reading.
-export async function matchRecording(file, expectedHash, { signal, createWorker = recordingWorker } = {}) {
+export async function matchRecording(file, expectedHash, { signal, createWorker = recordingWorker, maxBytes = MAX_VIDEO_BYTES } = {}) {
   require(hash(expectedHash), 'Invalid source fingerprint.');
-  require(file && file.size > 0 && file.size <= MAX_VIDEO_BYTES, 'Choose a nonempty recording up to 512 MiB; split larger recordings before analysis.');
+  require(file && file.size > 0 && file.size <= maxBytes, maxBytes === MAX_VIDEO_BYTES ? 'Choose a nonempty recording up to 512 MiB; split larger recordings before analysis.'
+    : `Choose the original recording. It is no larger than ${(maxBytes / 1024 ** 3).toFixed(0)} GiB.`);
   const actual = await sha256File(file, { signal, createWorker });
   require(actual === expectedHash, 'This recording does not match the analyzed source. Choose the original file.');
   return actual;
