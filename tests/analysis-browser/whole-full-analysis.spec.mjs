@@ -30,7 +30,16 @@ test('one Full analysis action gives one timeline with objects, movement, patter
   // Continue. Finished parts are not analyzed again, and the rest follows without another click.
   await page.evaluate(() => { window.__gap = 0; let last = performance.now(); const tick = now => { window.__gap = Math.max(window.__gap, now - last); last = now; window.__raf = requestAnimationFrame(tick); }; window.__raf = requestAnimationFrame(tick); });
   await saved.getByRole('button', {name:'Continue full analysis'}).click();
-  await expect(step('Picture health')).toContainText('Done', {timeout:420000});
+  // Leave Recognition while the run goes on. It finishes while the person is elsewhere, where nothing can be opened,
+  // and the last step is taken up when they come back, without another click.
+  await page.evaluate(() => { window.location.hash = '#events'; });
+  await expect(page).toHaveURL(/#events$/);
+  // The workspace is hidden, not gone, so its words are read from the page itself.
+  const away = name => page.locator('.full-analysis li', {hasText:name});
+  await expect(away('Movement of each person')).toContainText('Done in part', {timeout:420000});
+  await expect(away('Picture health')).not.toContainText('Done');
+  await page.evaluate(() => { window.location.hash = '#recognition'; });
+  await expect(step('Picture health')).toContainText('Done', {timeout:120000});
   const longest = await page.evaluate(() => { cancelAnimationFrame(window.__raf); return window.__gap; });
   expect(longest).toBeLessThan(1500);
   await expect(panel.locator('.local-analysis-job')).toContainText(`${kept} kept from before, not analyzed again`);

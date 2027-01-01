@@ -34,7 +34,8 @@ export function joinMovement(run, manifest, reviews, records) {
     if (row.state !== 'measured') continue; // The part itself has no result, so it has no tracks to follow either.
     const part = manifest.parts[row.index], m = part.movement, base = {index:row.index, start:row.start, end:row.end};
     if (!m) { parts.push({...base, state:'not-measured', reason:'not-asked'}); continue; }
-    if (m.state === 'skipped' && m.reason === 'no-people') { parts.push({...base, state:'measured', offset:part.offset_seconds, record:null}); continue; }
+    // Nothing to measure: nobody was tracked, or nobody was seen often enough to follow. Tracks seen too briefly are still named below.
+    if (m.state === 'skipped' && m.reason !== 'budget') { parts.push({...base, state:'measured', offset:part.offset_seconds, record:null}); continue; }
     if (m.state !== 'completed') { parts.push({...base, state:'not-measured', reason:m.state === 'skipped' ? 'budget' : 'failed'}); continue; }
     const record = get(records, row.index);
     try {
@@ -94,7 +95,13 @@ export function wholeLanes(record, run, {fixedCamera = false} = {}) {
       leftOut.push({part:p.index, start:p.start, end:p.end, reason:p.reason, tracks:[...seen.keys()].sort((a, b) => a - b)});
       continue;
     }
-    if (!p.record) continue;
+    if (!p.record) {
+      // No measurement was made in this part. Any person track seen in it was not taken on, and says so; it is not dropped.
+      const passed = [...seen.keys()].sort((a, b) => a - b);
+      for (const track of passed) { const [a, b] = seen.get(track); lane(track).gaps.push({reason:'not-chosen', start:round(a), end:round(Math.min(p.end, b + step))}); }
+      if (passed.length) leftOut.push({part:p.index, start:p.start, end:p.end, reason:'not-chosen', tracks:passed});
+      continue;
+    }
     const names = run.partTracks[p.index] || {}, shift = e => ({...e, start:round(e.start + p.offset), end:round(e.end + p.offset)});
     const own = record.parts.length ? [p.start, p.end] : null;
     moments += p.record.seconds.filter(t => t + p.offset >= p.start - 1e-6).length;
@@ -132,8 +139,19 @@ export function wholeJointsAt(record, run, time) {
   return jointsAt(p.record, time - p.offset).filter(j => names[j.track] !== undefined).map(j => ({...j, track:names[j.track]}));
 }
 
-/** Plain words for what was and was not measured. */
+/**
+ * Plain words for what was and was not measured. Working this out goes through every track of every part, and the page
+ * draws again on every tick of the player, so the lines are kept for the record and run they were made from.
+ */
+const summaries = new WeakMap();
 export function movementSummary(record, run) {
+  const kept = summaries.get(record);
+  if (kept?.run === run) return kept.lines;
+  const lines = summarize(record, run);
+  summaries.set(record, {run, lines});
+  return lines;
+}
+function summarize(record, run) {
   const {leftOut, lanes, rowsOmitted} = wholeLanes(record, run), measured = record.parts.filter(p => p.state === 'measured').length;
   const out = [`Movement was measured in ${measured} of ${record.parts.length} ${record.parts.length === 1 ? 'part' : 'parts'}, for ${lanes.length + rowsOmitted.length} person ${lanes.length + rowsOmitted.length === 1 ? 'track' : 'tracks'}.`];
   const by = {};

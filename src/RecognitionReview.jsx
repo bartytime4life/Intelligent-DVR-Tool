@@ -19,7 +19,7 @@ import { defaultSettings, ruleAreas } from './patterns.mjs';
 import PersonMovement, { WholeMovement } from './PersonMovement.jsx';
 import { jointsAt } from './track-movement.mjs';
 import { wholeJointsAt, WHOLE_MOVEMENT_SCHEMA } from './whole-movement.mjs';
-import { setFull, storedHealth, storeHealth } from './full-analysis.mjs';
+import { keepHealth, setFull, storedHealth } from './full-analysis.mjs';
 import { defaultHealthSettings, healthMoments, measureHealth } from './picture-health.mjs';
 import { bones } from './kinescope-motion.mjs';
 import PlaybackCopy, { CopyNotice } from './PlaybackCopy.jsx';
@@ -75,9 +75,9 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
       if (gone) return;
       fullHealth.current = null;
       setPictureHealth({run, value:{record, settings:defaultHealthSettings}});
-      storeHealth(record);
+      const unkept = keepHealth(record);
       say(record.stopped === 'stopped' ? {state:'partial', message:'stopped. What was checked is kept; the rest reads as not measured'}
-        : record.stopped ? {state:'partial', message:'the recording could not be read to the end. The rest reads as not measured'} : {state:'done'});
+        : record.stopped ? {state:'partial', message:'the recording could not be read to the end. The rest reads as not measured'} : unkept ? {state:'done', message:unkept} : {state:'done'});
     }, error => {
       if (gone) return;
       fullHealth.current = null;
@@ -512,7 +512,7 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
             {/* Opening a saved timeline restores its thresholds, so the form starts again and cannot show values typed before. */}
             {run.tracking && <PatternSettings key={`${run.trace.run_id}-${savedOpened}`} value={patterns} areas={analysisAreas} onChange={setPatterns} onDraft={setDraftArea} />}
             <PictureHealth key={`health-${source?.url}`} run={run} value={health?.record ? health : null} failed={Boolean(health?.failed)} player={video} matched={Boolean(source)} fixedCamera={patterns.fixedCamera} onOpen={openMoment}
-              extent={(recordingLength?.source === source ? recordingLength?.seconds : null) ?? run.whole?.extent_seconds ?? ((run.timeline ?? run.trace.frames).at(-1).seconds + 1)} onChange={value => { setPictureHealth({run, value}); if (run.whole) storeHealth(value.record); }} />
+              extent={(recordingLength?.source === source ? recordingLength?.seconds : null) ?? run.whole?.extent_seconds ?? ((run.timeline ?? run.trace.frames).at(-1).seconds + 1)} onChange={value => { setPictureHealth({run, value}); const unkept = run.whole ? keepHealth(value.record) : null; if (unkept) setStatus(unkept); }} />
           </ContextTimeline>
           {onZoneStill && source && <button className="text-button recognition-zone-still" disabled={!boxesVisible} onClick={() => {
             const picture = video.current;

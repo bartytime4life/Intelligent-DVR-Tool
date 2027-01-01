@@ -256,12 +256,30 @@ class Stopped(Exception):
         self.code = code
 
 
+# Why a part has no movement although nothing went wrong: nobody was tracked in it, or nobody was seen often enough to follow.
+NOTHING_TO_MEASURE = ('no-people', 'too-brief')
+
+
 def movement_counts(manifest):
-    """How many parts have movement, and how many were asked for and have none."""
-    states = [(part.get('movement') or {}).get('state') for part in manifest['parts']]
-    return {'movement_measured': states.count('completed'),
-            'movement_left_out': sum(state in ('failed', 'skipped') and (part.get('movement') or {}).get('reason') != 'no-people'
-                                     for state, part in zip(states, manifest['parts']))}
+    """How many parts have movement, and how many were asked for and have none.
+    A finished part that was asked for movement and has no answer yet (the run was cancelled or interrupted
+    while measuring it) is still owed, so it counts as left out until a later run measures it."""
+    asked = bool(manifest.get('movement'))
+    rows = [(part, part.get('movement') or {}) for part in manifest['parts']]
+    return {'movement_measured': sum(m.get('state') == 'completed' for _, m in rows),
+            'movement_left_out': sum((m.get('state') in ('failed', 'skipped') and m.get('reason') not in NOTHING_TO_MEASURE)
+                                     or (asked and part['state'] == 'completed' and not m) for part, m in rows)}
+
+
+def nothing_to_measure(trace):
+    """Why a part's movement cannot be measured at all, or None when some person track can be followed.
+    Nobody to follow is not the same as nobody there: a person seen in one picture only cannot be followed,
+    and the page names that track as not measured instead of leaving it out."""
+    from . import movement
+    if movement.choose(trace)[0]:
+        return None
+    people = any(d['label'] == 'person' and type(d.get('track')) is int for frame in trace['frames'] for d in frame['detections'])
+    return 'too-brief' if people else 'no-people'
 
 
 def now():
@@ -557,7 +575,7 @@ class WholeRuns:
                     if part['state'] == 'failed':
                         part.update(state='planned', error=None)
                     # Movement that failed or ran out of budget before is tried again when it is asked for again.
-                    if request.get('movement') and (part.get('movement') or {}).get('state') in ('failed', 'skipped') and part['movement'].get('reason') != 'no-people':
+                    if request.get('movement') and (part.get('movement') or {}).get('state') in ('failed', 'skipped') and part['movement'].get('reason') not in NOTHING_TO_MEASURE:
                         part.pop('movement')
             wanted = bool(request.get('movement'))
             if wanted:
@@ -668,9 +686,9 @@ class WholeRuns:
         from . import movement
         index, left = part['index'], budget['budget_seconds'] - budget['used_seconds']
         review = folder / f'part-{index:04d}.json'
-        chosen, _ = movement.choose(read_json(review, 32 * 1024**2)['trace'])
-        if not chosen:
-            part['movement'] = {'state': 'skipped', 'reason': 'no-people'}
+        nothing = nothing_to_measure(read_json(review, 32 * 1024**2)['trace'])
+        if nothing:
+            part['movement'] = {'state': 'skipped', 'reason': nothing}
             return
         if left < 30:  # Too little left to measure anything useful. Stated, never silently dropped.
             part['movement'] = {'state': 'skipped', 'reason': 'budget'}
