@@ -31,11 +31,38 @@ start, because those entries are sampled too.
 5. Press **Download worksheet and counts** when you finish. You can stop and come back:
    the worksheet is kept in this browser for that recording until you remove it.
 
+## Read the three together
+
+When you have a worksheet for each recording:
+
+1. Open **Recognition**, choose **Open saved results**, and find **Combine checks of
+   several recordings**.
+2. Choose **Open trial worksheets** and select the downloaded worksheets together (2 to 12,
+   one for each recording).
+3. Give each recording a label, such as **day**, **night** or **rain**.
+4. Read **Counts across these recordings**. Kinds with the most wrong and unclear marks
+   come first, each with its counts for every label.
+5. Choose **Download combined report** to keep it (`intelligent-dvr.trial-set-report.v1`).
+
+A range appears only when a kind has 30 clear marks across the recordings. A label gets a
+range of its own only when it has 30 clear marks too. Below that you get counts.
+
+### What another setting would have listed
+
+Under the counts, pick one setting (**Time near** or **Vehicle stop**) and type values to
+compare. For each value the app re-counts the entries you sampled and marked: how many
+would still be listed, and how many of those you marked right and wrong.
+
+This is a guide to what to try next, not a result. It uses only entries you sampled. It
+cannot say what a lower setting would add, because entries that were never listed were
+never sampled. To know, change the setting, analyze again and check a new sample.
+
 ## How long it takes
 
 About 20 to 30 seconds per item. A recording with people, one area and the default
 sample sizes gives roughly 50 to 70 items, so **20 to 35 minutes per recording**, and
-about an hour and a half for all three.
+about an hour and a half for all three. Combining the three worksheets takes about five
+minutes more. Three recordings and one afternoon are all it needs.
 
 ## What the three kinds of item tell you
 
@@ -71,4 +98,5 @@ uploaded. **Remove worksheet** deletes it from this browser.
   the worksheet and start a new check for the new timeline.
 - Lip-reading guesses are never sampled.
 - A live timeline has no recording to check against, so it has no check.
+- The combined report reads worksheets only. It never opens a recording, and the worksheets stay on this computer.
 - The kit itself has only been run on generated recordings.
