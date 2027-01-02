@@ -55,7 +55,7 @@ class Letters:
 
 class Text(unittest.TestCase):
     def test_time_of_day_and_dates_are_told_from_other_print(self):
-        for text, seconds in (('2027-01-13 23:59:40', 86380), ('01/13/2027 12:00:05 AM', 5), ('11.59.40 pm', 86380), ('08: 15: 10', 29710), ('CAM 01', None), ('2027-01-13', None), ('27:00:00', None)):
+        for text, seconds in (('2027-01-13 23:59:40', 86380), ('01/13/2027 12:00:05 AM', 5), ('11.59.40 pm', 86380), ('08: 15: 10', 29710), ('CAM 01', None), ('2027-01-13', None), ('27:00:00', None), ('2027.01.13', None), ('13.01.2027', None), ('2027.01.13 23:59:40', 86380), ('01/13/202712:00:05', 43205)):
             self.assertEqual(printed_clock.second_of_day(text), seconds, text)
         for text in ('2027-01-13', '01/13/2027', '13-Jan-2027', 'Jan 13, 2027', '13.01.27'):
             self.assertTrue(printed_clock.DATE.search(text), text)
@@ -115,6 +115,17 @@ class Reading(unittest.TestCase):
         self.assertEqual(len(record['places']), 2)
         self.right(record, lambda t: f'{date(t)} {clock(t)}')
         self.assertNotIn('SJ', json.dumps([r[1] for r in record['readings']]))
+
+    def test_a_date_written_with_dots_is_not_taken_for_the_time(self):
+        class Lines:  # Every line is one row of the picture; its first pixel says which.
+            def __init__(self, *texts): self.texts = texts
+            def find(self, picture): return [[0, 30 * n, 100, 30 * n + 20] for n in range(len(self.texts))]
+            def read(self, line): return self.texts[int(line[0, 0, 0])], .9
+        import numpy as np
+        picture = np.repeat(np.arange(4, dtype=np.uint8), 30)[:, None, None] * np.ones((1, 100, 3), np.uint8)
+        for texts, expected in ((('2027.01.13', '12:34:56', 'CAM 1'), [0, 1]), (('12:34:56', '13.01.27'), [1, 0]), (('2027.01.13 12:34:56', 'x'), [0]), (('2027-01-13', '11.59.40'), [0, 1]), (('2027.01.13', 'CAM 1'), [])):
+            places = printed_clock.locate(Lines(*texts), [picture] * 3)
+            self.assertEqual([int(p[1]) // 30 for p in places], expected, texts)
 
     def test_no_clock_or_a_wrong_area_gives_no_readings(self):
         blank = self.made.write(self.root / 'blank.mp4', 3, lambda t: None)

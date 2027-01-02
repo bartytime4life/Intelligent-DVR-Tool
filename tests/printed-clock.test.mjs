@@ -112,6 +112,9 @@ test('two recordings line up from their confirmed printed clocks', () => {
   assert.equal(offsets[0], 0); assert.ok(Math.abs(offsets[1] - 12.5) <= 1, String(offsets[1])); assert.deepEqual(basis, ['the printed clock', 'the printed clock']);
   const period = buildPeriod(cameras.map((c, i) => ({name:`C${i}`, record:c.record, offset:offsets[i]})), {basis}); assert.match(period.summary.at(-1), /proposed from the printed clock and have not been confirmed/);
   assert.equal(proposeOffsets([cameras[0], {file:'b.mp4', record:camera(12.7, false)}]).basis, null);
+  // With the first seconds unread, a jump there cannot be ruled out, so no start is worked out from later readings.
+  const late = buildContext(run, {duration:60, printedClock:{record:record(reads(60, t => START + t).slice(8)), order:null, confirmed:true}});
+  assert.equal(startOf(late.printed_clock), null); assert.equal(proposeOffsets([cameras[0], {file:'b.mp4', record:late}]).basis, null);
   const jumpy = buildContext(run, {duration:60, printedClock:{record:record(reads(60, t => START + t + (t >= 20 ? 300 : 0))), order:null, confirmed:true}});
   const mixed = proposeOffsets([cameras[0], {file:'c.mp4', record:jumpy}]); assert.match(mixed.basis[1], /before its first jump/);
   assert.ok(buildPeriod([{name:'A', record:cameras[0].record, offset:0}, {name:'B', record:jumpy, offset:0}]).limits.some(l => /printed clock of B jumps/.test(l)));

@@ -36,6 +36,7 @@ MODELS = {
 NAME = {'name': 'PP-OCRv4 mobile text finder and reader', 'sha256': MODELS['reader']['sha256']}
 LOOSE = re.compile(r'(?<=\d)\s*([-/:.;])\s*(?=\d)')  # The reader sometimes puts a space beside a mark.
 TIME = re.compile(r'(\d{1,2})[:.;](\d{2})[:.;](\d{2})(?!\d)')
+WHOLE_TIME = re.compile(r'(?<!\d)' + TIME.pattern)  # Not a piece of a longer number.
 DATE = re.compile(r'\d{4}[-/.年]\d{1,2}[-/.月]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}|\d{1,2}[- ]?[A-Za-z]{3,9}[-, ]*\d{2,4}|[A-Za-z]{3,9}[- ]?\d{1,2},? ?\d{4}')
 
 
@@ -168,6 +169,13 @@ class Pictures:
                 due = (int(at / step + 1e-6) + 1) * step
 
 
+def time_in(text):
+    """(match, clear) of a printed time. Dates are blanked first, because 2027.01.13 holds 27.01.13. A time written
+    with dots looks like a short date too, so it still counts, but not as clear."""
+    clear = TIME.search(DATE.sub(lambda m: ' ' * len(m[0]), text))
+    return (clear, True) if clear else (WHOLE_TIME.search(text), False)
+
+
 def rows(boxes):
     """Boxes on one line with little space between them, joined."""
     out = []
@@ -188,7 +196,7 @@ def cut(picture, box):
 
 def locate(reader, looks, area=None):
     """Where the clock is printed, as one or two pixel boxes: the line with the time, and the date if it is apart."""
-    groups = []  # [box, looks with a time, looks with a date]
+    groups = []  # [box, looks with a clear time, looks with any time, looks with a date]
     for picture in looks:
         h, w = picture.shape[:2]
         left, top, right, bottom = (area[0] * w, area[1] * h, (area[0] + area[2]) * w, (area[1] + area[3]) * h) if area else (0, 0, w, h)
@@ -196,7 +204,8 @@ def locate(reader, looks, area=None):
         found = [[x + int(left), y + int(top), X + int(left), Y + int(top)] for x, y, X, Y in rows(reader.find(part))]
         for box in found or ([[left, top, right, bottom]] if area else []):
             text = LOOSE.sub(r'\1', reader.read(cut(picture, box))[0])
-            has = bool(TIME.search(text)), bool(DATE.search(text))
+            time, clear = time_in(text)
+            has = bool(time and clear), bool(time), bool(DATE.search(text))
             if not any(has):
                 continue
             for group in groups:
@@ -204,20 +213,20 @@ def locate(reader, looks, area=None):
                 shared = max(0, min(a[2], box[2]) - max(a[0], box[0])) * max(0, min(a[3], box[3]) - max(a[1], box[1]))
                 if shared > .5 * min((a[2] - a[0]) * (a[3] - a[1]), (box[2] - box[0]) * (box[3] - box[1])):
                     group[0] = [min(a[0], box[0]), min(a[1], box[1]), max(a[2], box[2]), max(a[3], box[3])]
-                    group[1] += has[0]
-                    group[2] += has[1]
+                    group[1:] = [count + seen for count, seen in zip(group[1:], has)]
                     break
             else:
                 groups.append([box, *map(int, has)])
-    timed = max(groups, key=lambda g: (g[1], g[2]), default=None)
-    if not timed or not timed[1]:
+    timed = max(groups, key=lambda g: g[1:], default=None)
+    if not timed or not timed[2]:
         return []
     places = [timed[0]]
-    if timed[2] < timed[1] / 2:
+    # A dotted time alone also reads as a short date, so that does not count as having found the date.
+    if not timed[1] or timed[3] < timed[1] / 2:
         middle = lambda b: ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)
         x, y = middle(timed[0])
-        dated = max((g for g in groups if g is not timed and g[2]), default=None,
-                    key=lambda g: (g[2], -abs(middle(g[0])[0] - x) - abs(middle(g[0])[1] - y)))
+        dated = max((g for g in groups if g is not timed and g[3]), default=None,
+                    key=lambda g: (g[3], -abs(middle(g[0])[0] - x) - abs(middle(g[0])[1] - y)))
         if dated:
             places.insert(0, dated[0])
     return places
@@ -226,7 +235,7 @@ def locate(reader, looks, area=None):
 def second_of_day(text):
     """Seconds since midnight, or None. Only used to look closer at a jump."""
     text = LOOSE.sub(r'\1', text)
-    match = TIME.search(text)
+    match, _ = time_in(text)
     if not match:
         return None
     h, m, s = map(int, match.groups())

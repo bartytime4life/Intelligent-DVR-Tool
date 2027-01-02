@@ -162,7 +162,8 @@ export const textAt = (clock, t) => { const v = valueAt(clock, t); return v === 
 export function startOf(clock) {
   if (!clock?.dated || !clock.segments.length) return null;
   const first = clock.segments[0], v = first.points[0][1], d = new Date(Math.round(v * 1000));
-  if (clock.stops.some(s => s.start < first.start)) return null;
+  // Before the first agreeing reading the clock may have jumped, so nothing is worked out backwards from it.
+  if (clock.stops.some(s => s.start < first.start) || valueAt(clock, 0) === null) return null;
   return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds(), d.getUTCMilliseconds()).getTime();
 }
 
