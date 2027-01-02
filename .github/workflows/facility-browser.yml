@@ -18,7 +18,10 @@ jobs:
     # The full serial run exceeded 30 minutes after 321 test executions passed
     # (Actions run 43102486404). Leave time for native backup checks and artifacts;
     # individual test timeouts and all suites remain unchanged.
-    timeout-minutes: 45
+    # Since the analysis browser suite gained the whole-recording, live, period and trial checks,
+    # complete runs took 37 to 44 minutes and two were cut off at 45 with every step before the
+    # cut passing (Actions runs 53234649709 and the run on main 1c3c2eb). No test was removed.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
