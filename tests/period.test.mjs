@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildContext } from '../src/context-timeline.mjs';
 import { joinParts } from '../src/recording-parts.mjs';
-import { askPeriod, buildPeriod, periodChapters, periodExport, proposeOffsets, readOffset, timeInName, typedOffset, PERIOD_SCHEMA } from '../src/period.mjs';
+import { askPeriod, buildPeriod, latestOnly, periodChapters, periodExport, proposeOffsets, readOffset, timeInName, typedOffset, PERIOD_SCHEMA } from '../src/period.mjs';
 import { wholeFixture } from './fixtures/recording-parts.mjs';
 
 // Generated metadata only. Two cameras watch the same made-up scene; the second starts 12.5 s after the first.
@@ -159,4 +159,18 @@ test('text that is not an offset leaves that camera without one, so no period is
     assert.throws(() => buildPeriod([cameras[0], {...cameras[1], ...patch}], {confirmed:true}), /The offset for Yard must be a number of seconds/);
   }
   assert.deepEqual(typedOffset('0:12'), {typed:'0:12', offset:12});
+});
+
+test('files chosen earlier never replace files chosen after them, whichever is read first', async () => {
+  const newest = latestOnly();
+  let slow, bad;
+  const first = newest(() => new Promise(resolve => { slow = resolve; }));
+  const failed = newest(() => new Promise((_, reject) => { bad = reject; }));
+  const second = newest(async () => 'second');
+  assert.deepEqual(await second, {value:'second'});
+  slow('first'); bad(Error('the earlier file was damaged'));
+  assert.equal(await first, null); assert.equal(await failed, null);
+  // With nothing started after it, a result or an error is kept.
+  assert.deepEqual(await newest(async () => 'third'), {value:'third'});
+  assert.equal((await newest(async () => { throw Error('not a saved timeline'); })).error.message, 'not a saved timeline');
 });

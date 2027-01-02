@@ -1,8 +1,8 @@
-import React, { useId, useMemo, useState } from 'react';
+import React, { useId, useMemo, useRef, useState } from 'react';
 import { buildContext, clock } from './context-timeline.mjs';
 import { MAX_SAVED_BYTES, SAVED_SCHEMA, openSavedTimeline } from './saved-timeline.mjs';
 import { SAVED_LIVE_SCHEMA, openSavedLive } from './saved-live.mjs';
-import { askPeriod, buildPeriod, periodChapters, periodExport, proposeOffsets, typedOffset, MAX_CAMERAS, MIN_CAMERAS, MAX_NAME } from './period.mjs';
+import { askPeriod, buildPeriod, periodChapters, periodExport, latestOnly, proposeOffsets, typedOffset, MAX_CAMERAS, MIN_CAMERAS, MAX_NAME } from './period.mjs';
 import { MAX_QUESTION } from './timeline-search.mjs';
 import { downloadBlob } from './clip-capture.mjs';
 
@@ -23,13 +23,15 @@ async function read(file) {
 // Two to four saved timelines on one shared clock. Read-only: no video is opened here, and each camera is read on its own.
 export default function Period() {
   const id = useId();
+  const newest = useRef(null); newest.current ??= latestOnly();
   const [cameras, setCameras] = useState([]), [basis, setBasis] = useState(null), [confirmed, setConfirmed] = useState(false), [fault, setFault] = useState('');
   const [text, setText] = useState(''), [reply, setReply] = useState(null), [limit, setLimit] = useState(PAGE), [only, setOnly] = useState('');
 
   async function choose(event) {
     const files = [...event.target.files]; event.target.value = '';
     if (!files.length) return;
-    try {
+    // Reading can take a while. A choice made while an earlier one is still being read replaces it, whichever ends first.
+    const done = await newest.current(async () => {
       if (files.length < MIN_CAMERAS || files.length > MAX_CAMERAS) throw Error(`Choose ${MIN_CAMERAS} to ${MAX_CAMERAS} saved timeline files together.`);
       const opened = []; for (const file of files) opened.push(await read(file));
       const proposal = proposeOffsets(opened), used = new Set();
@@ -39,8 +41,11 @@ export default function Period() {
         used.add(name);
         return {...c, name, offset:proposal.offsets[i], typed:String(proposal.offsets[i])};
       });
-      setCameras(named); setBasis(proposal.basis); setConfirmed(false); setFault(''); setReply(null); setOnly(''); setLimit(PAGE);
-    } catch (error) { setFault(error.message); }
+      return {named, basis:proposal.basis};
+    });
+    if (!done) return;
+    if (done.error) { setFault(done.error.message); return; }
+    setCameras(done.value.named); setBasis(done.value.basis); setConfirmed(false); setFault(''); setReply(null); setOnly(''); setLimit(PAGE);
   }
   const made = useMemo(() => {
     if (cameras.length < MIN_CAMERAS) return null;

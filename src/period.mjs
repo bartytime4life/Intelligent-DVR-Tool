@@ -39,6 +39,19 @@ export function readOffset(text) {
   return Math.abs(value) <= MAX_OFFSET_SECONDS ? round(value) : null;
 }
 
+/**
+ * Runs one piece of work at a time as far as its result goes: when another is started before this one ends, this one's
+ * result or error is dropped (null is returned), so files chosen earlier never replace files chosen after them.
+ */
+export function latestOnly() {
+  let turn = 0;
+  return async work => {
+    const mine = ++turn;
+    try { const value = await work(); return mine === turn ? {value} : null; }
+    catch (error) { return mine === turn ? {error} : null; }
+  };
+}
+
 /** What typing in a camera's offset box changes. Text that is not an offset leaves that camera without one, so no period is built from a number no longer shown. */
 export const typedOffset = typed => ({typed, offset:readOffset(typed)});
 
