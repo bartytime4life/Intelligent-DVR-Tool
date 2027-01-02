@@ -6,11 +6,12 @@ import { wholeGaps } from './recording-parts.mjs';
 import { checkMovement, gapReasons, movementKinds, movementLanes } from './track-movement.mjs';
 import { checkWholeMovement, movementSummary, partReasons, wholeLanes, WHOLE_MOVEMENT_METHOD, WHOLE_MOVEMENT_SCHEMA } from './whole-movement.mjs';
 import { checkHealth, checkHealthSettings, defaultHealthSettings, healthDefinitions, healthIntervals, healthLabels, HEALTH_METHOD } from './picture-health.mjs';
+import { checkClock, clockChannel, clockDefinitions, clockLanes, clockLimits, describeClock, readClock, CLOCK_METHOD } from './printed-clock.mjs';
 import { checkSound, describeSound, soundChannels, soundDefinitions, soundLanes, soundLimits, SOUND_METHOD } from './sound.mjs';
 
 // One account of one recording. Joins results the app already has; it runs no
 // model and infers nothing between the pieces. Speech guesses never enter it.
-export const CONTEXT_SCHEMA = 'intelligent-dvr.context-timeline.v9';
+export const CONTEXT_SCHEMA = 'intelligent-dvr.context-timeline.v10';
 export const CONTEXT_METHOD = 'joined-results-v1';
 export const SIGHTING_SCORE = .5;
 export const MAX_ENTRIES = 5000;
@@ -37,7 +38,7 @@ const PLACED = ['travel', 'together', 'vehicles'];
 const personId = track => `person-${track}`, personLabel = track => `Person #${track} movement`;
 // Measured channels only. Rules are decided on the same samples as objects.
 const measuredName = {objects:'People and objects', mouth:'Mouth movement', arms:'Raised wrists', posture:'Posture and reach',
-  areas:'Time in areas', travel:'Direction of travel', near:'People near each other', together:'Objects with people', vehicles:'Vehicles stopping', picture:'Picture health', ...Object.fromEntries(soundChannels.map(c => [c.id, c.label]))};
+  areas:'Time in areas', travel:'Direction of travel', near:'People near each other', together:'Objects with people', vehicles:'Vehicles stopping', picture:'Picture health', clock:'Printed clock', ...Object.fromEntries(soundChannels.map(c => [c.id, c.label]))};
 
 export function clock(seconds) {
   const tenths = Math.round(Math.max(0, seconds) * 10);
@@ -78,9 +79,10 @@ const without = (intervals, holes) => intervals.flatMap(([a, b]) =>
  * patterns: {areas, settings, fixedCamera} to work out patterns over time, or null.
  * health: {record, settings} from a picture health check of the same recording, or null.
  * sound: {record} from listening to the same recording, or null.
+ * printedClock: {record, order, confirmed} from reading the clock on the same recording, or null. Used only once a person confirmed it.
  * duration: length the player reported for the matched file, if known.
  */
-export function buildContext(run, {movement = null, people = null, patterns = null, health = null, sound = null, reviews = [], duration = null, sourceMatched = false} = {}) {
+export function buildContext(run, {movement = null, people = null, patterns = null, health = null, sound = null, printedClock = null, reviews = [], duration = null, sourceMatched = false} = {}) {
   let healthFailed = false;
   const {receipt, trace, tracking, timeline, live = null, whole = null} = run, trackName = live ? liveTrackName : String;
   // Stretches with no result and a stated reason: a live pause, or a part of a long recording that was not analyzed.
@@ -94,6 +96,8 @@ export function buildContext(run, {movement = null, people = null, patterns = nu
   if (health?.failed && !health.record) health = null, healthFailed = true;
   if (health) (live ? checkLiveHealth : checkHealth)(health.record, run);
   if (sound) checkSound(sound.record, run);
+  const clockRead = !live && printedClock?.confirmed === true ? readClock(checkClock(printedClock.record, run), {order:printedClock.order}) : null;
+  const clocked = clockRead?.state === 'read' ? clockRead : null;
   const healthUsed = health && checkHealthSettings({...defaultHealthSettings, ...health.settings});
   // A live stretch never runs through a pause: nothing is known about the picture while no sample arrived.
   const apart = e => live && !['moved', 'changed'].includes(e.kind) ? without([[e.start, e.end]], holes.map(g => [g.start, g.end])).map(([a, b]) => ({...e, start:a, end:b})) : [e];
@@ -231,6 +235,12 @@ export function buildContext(run, {movement = null, people = null, patterns = nu
     sick.forEach((e, n) => add({id:`picture-${e.kind}-${n + 1}`, channel:'picture', kind:`picture-${e.kind}`, label:healthLabels[e.kind], start:Math.min(e.start, extent), end:Math.min(e.end, extent),
       sample:nearest(display, e.start)?.index ?? null, ...(e.detail ? {detail:e.detail} : {})}));
   }
+  // The printed clock: known time, and where it jumps or stands still.
+  const shown = clocked ? clockLanes(clocked, extent) : null;
+  if (shown) {
+    measured.clock = shown.measured;
+    for (const e of shown.entries) add({...e, sample:nearest(display, e.start)?.index ?? null});
+  }
   // What was heard. Each kind states its own unmeasured time, because the models can be missing while loudness is not.
   const heard = sound ? soundLanes(sound.record, extent) : null;
   if (heard) {
@@ -261,6 +271,7 @@ export function buildContext(run, {movement = null, people = null, patterns = nu
   const because = (channel, a, b) => {
     if (channel === 'objects' && liveGap(a, b)) return ` (${liveGap(a, b)})`;
     if (patternChannels.some(c => c.id === channel)) { const reason = patternGap(channel, a, b); return reason ? ` (${reason})` : ''; }
+    if (channel === 'clock') return ' (the clock could not be read)';
     if (heard && soundChannels.some(c => c.id === channel)) return ` (${heard.why(channel, a, b)})`;
     const list = reasonsIn(channel, a, b); return list.length ? ` (${list.join(', ')})` : tracked.has(channel) ? ' (not in view)' : ''; };
   if (people && !movement) { delete measured.arms; delete measured.posture; }
@@ -297,6 +308,8 @@ export function buildContext(run, {movement = null, people = null, patterns = nu
       areas:areas.map(a => ({name:a.name, rect:a.rect, classes:a.labels ?? null, from:a.from ?? 'reviewer'})), entries_omitted:found.omitted} : null,
     picture_health:health ? {method:HEALTH_METHOD, settings:healthUsed, definitions:healthDefinitions, moments:health.record.samples.length, interval_seconds:health.record.interval_seconds,
       stopped:health.record.stopped, shifted_while_declared_fixed:fixedCamera && shifts.length > 0} : null,
+    printed_clock:clocked && {method:CLOCK_METHOD, definitions:clockDefinitions, confirmed_by_person:true, dated:clocked.dated, date_order:clocked.order, segments:clocked.segments, stops:clocked.stops,
+      jumps:clocked.jumps, misread:clocked.misread, readings:clocked.asked, entries_omitted:shown.omitted, time_zone:null},
     sound:sound ? {method:SOUND_METHOD, definitions:soundDefinitions, track:sound.record.track, read_until:sound.record.read_until, stopped:sound.record.stopped,
       speech:{state:sound.record.speech.state, model:sound.record.speech.model}, sounds:{state:sound.record.sounds.state, model:sound.record.sounds.model},
       loud:{settings:sound.record.loud.settings ?? null, omitted:sound.record.loud.omitted}, speakers_identified:false} : null,
@@ -308,7 +321,7 @@ export function buildContext(run, {movement = null, people = null, patterns = nu
       parts:whole.parts, gaps:whole.gaps, breaks:whole.breaks},
     // With a lane for each person, the rows for one unlinked person appear only when that was measured too.
     channels:[...channels.filter(c => !live || ['objects', 'rules'].includes(c.id)).filter(c => !people || movement || !['arms', 'posture'].includes(c.id)),
-      ...(patterns ? patternChannels : []), ...(health || healthFailed ? [pictureChannel] : []), ...(sound ? soundChannels : []),
+      ...(patterns ? patternChannels : []), ...(health || healthFailed ? [pictureChannel] : []), ...(sound ? soundChannels : []), ...(clocked ? [clockChannel] : []),
       ...lanes.map(l => ({id:personId(l.track), label:personLabel(l.track)}))],
     coverage:coverageRows, entries, entries_omitted:dropped.size,
   };
@@ -344,6 +357,7 @@ export function buildContext(run, {movement = null, people = null, patterns = nu
       'A shift is found by comparing whole pictures. Something large moving across most of the view can read as a shift, and a slow drift can be missed.'] : []),
     ...(health && fixedCamera && shifts.length ? ['“This camera does not move” was ticked, but the picture shifted or changed. Direction of travel, objects with people and vehicles stopping are not measured during those stretches, and nothing is followed across them. Areas drawn before a shift may no longer fit.'] : []),
     ...(sound ? soundLimits(sound.record) : []),
+    ...(clocked ? clockLimits : []),
     ...(found?.omitted ? [`The pattern list is full. ${found.omitted} later ${found.omitted === 1 ? 'entry was' : 'entries were'} left out and that time is marked not measured.`] : []),
     'Mouth movement does not show that anyone spoke. Movements do not show emotion, intent or identity.',
     'Time marked not measured says nothing about what happened then. Not finding something does not show it was absent.',
@@ -410,6 +424,7 @@ export function summarize(record) {
 
   if (record.patterns) describePatterns(record, say);
   if (record.picture_health) describePicture(record, say);
+  if (record.printed_clock) describeClock(record, say, {clock, times});
   if (record.sound) describeSound(record, say, {clock, when, times, plural});
 
   for (const [id, kinds] of live ? [] : [['mouth', ['mouth']], ['arms', ['left-wrist', 'right-wrist', 'wrist']],

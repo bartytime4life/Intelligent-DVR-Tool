@@ -73,7 +73,7 @@ going dark and coming back is one finding, not three.
 
 ## Saved record
 
-The timeline download (`intelligent-dvr.context-timeline.v9`) has a `picture_health`
+The timeline download (`intelligent-dvr.context-timeline.v10`) has a `picture_health`
 field with the method `sampled-picture-v1`, the thresholds, the definitions, how many
 moments were checked, and whether a shift was found while the camera was declared
 fixed. The findings are entries on the `picture` row. A [saved timeline](find-and-ask.md)

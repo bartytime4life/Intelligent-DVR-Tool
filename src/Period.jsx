@@ -17,7 +17,7 @@ async function read(file) {
   if (value?.schema !== SAVED_SCHEMA) throw Error(`${file.name} is not a saved timeline. Use Save timeline file on a recording's timeline or a live timeline first.`);
   const saved = openSavedTimeline(value);
   // A recording's own name can carry its start time; the saved file's name does not.
-  return {file:saved.name ?? file.name, record:buildContext(saved.run, {patterns:saved.patterns, people:saved.people, health:saved.health, sound:saved.sound})};
+  return {file:saved.name ?? file.name, record:buildContext(saved.run, {patterns:saved.patterns, people:saved.people, health:saved.health, sound:saved.sound, printedClock:saved.printedClock})};
 }
 
 // Two to four saved timelines on one shared clock. Read-only: no video is opened here, and each camera is read on its own.

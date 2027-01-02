@@ -348,7 +348,8 @@ def work(directory, arguments, progress):
 class SoundRuns(PlaybackCopies):
     """One recording at a time. Stopping keeps what was heard so far; the rest reads as not measured."""
     module, codes = 'edge.sound', failures.SOUND
-    folder_prefix, disk_bytes, artifact = 'intelligent-dvr-sound-', 2 * RESULT_BYTES, None
+    folder_prefix, disk_bytes, artifact, wall = 'intelligent-dvr-sound-', 2 * RESULT_BYTES, None, WALL_SECONDS
+    schema = SCHEMA
     texts = {
         'busy': 'Another recording is being listened to. Wait for it or stop it first.',
         'disk': 'Listening needs about 100 MiB of free disk space. Free some space, then retry.',
@@ -359,14 +360,14 @@ class SoundRuns(PlaybackCopies):
     }
 
     def __init__(self, models=None, **options):
-        super().__init__(**{'wall_seconds': WALL_SECONDS, **options})
+        super().__init__(**{'wall_seconds': self.wall, **options})
         self.models = models
 
-    def start(self, key, source, expected_sha=None):
+    def start(self, key, source, expected_sha=None, **arguments):
         with self.lock:
             if not self.running:
-                self._discard()  # Asking again listens again, for example after the models were installed.
-            return super().start(key, source, expected_sha, **({'models': str(self.models)} if self.models else {}))
+                self._discard()  # Asking again does the work again, for example after the models were installed.
+            return super().start(key, source, expected_sha, **arguments, **({'models': str(self.models)} if self.models else {}))
 
     def cancel(self, key):
         with self.lock:
@@ -379,8 +380,8 @@ class SoundRuns(PlaybackCopies):
         return super().cancel(key)
 
     def accept(self, record, expected_sha):
-        if record['schema'] != SCHEMA or (expected_sha is not None and record['source_sha256'] != expected_sha):
-            raise ValueError('Unexpected sound record')
+        if record['schema'] != self.schema or (expected_sha is not None and record['source_sha256'] != expected_sha):
+            raise ValueError('Unexpected record')
         return int(record['read_until'])
 
 

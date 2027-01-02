@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { buildContext, clock, contextAt, contextExport, channelLabel } from './context-timeline.mjs';
+import { textAt } from './printed-clock.mjs';
 import { downloadBlob } from './clip-capture.mjs';
 import { buildContextAsync, heavy } from './timeline-builder.mjs';
 import Chapters from './Chapters.jsx';
@@ -24,24 +25,24 @@ function merged(intervals, least) {
   return out;
 }
 
-export default function ContextTimeline({run, reviews, movement, people, patterns, health, sound, duration, matched, player, sourceKey, seconds, onOpen, onSave, children}) {
+export default function ContextTimeline({run, reviews, movement, people, patterns, health, sound, printedClock, duration, matched, player, sourceKey, seconds, onOpen, onSave, children}) {
   // A long recording is built in the background, so the page keeps responding. Short ones are built at once.
   const slow = heavy(run);
   const direct = useMemo(() => {
     if (slow) return null;
-    try { return {record:buildContext(run, {movement, people, patterns, health, sound, reviews, duration, sourceMatched:matched})}; }
+    try { return {record:buildContext(run, {movement, people, patterns, health, sound, printedClock, reviews, duration, sourceMatched:matched})}; }
     catch (error) { return {error:error.message}; }
-  }, [slow, run, movement, people, patterns, health, sound, reviews, duration, matched]);
+  }, [slow, run, movement, people, patterns, health, sound, printedClock, reviews, duration, matched]);
   const [built, setBuilt] = useState(null);
   const entriesTitle = useRef(null); // Each timeline on the page scrolls to its own entries.
   useEffect(() => {
     if (!slow) { setBuilt(null); return; }
     let current = true;
     setBuilt(old => old?.run === run && old.record ? {...old, updating:true} : {run, building:true});
-    buildContextAsync(run, {movement, people, patterns, health, sound, reviews, duration, sourceMatched:matched})
+    buildContextAsync(run, {movement, people, patterns, health, sound, printedClock, reviews, duration, sourceMatched:matched})
       .then(record => { if (current) setBuilt({run, record}); }, error => { if (current) setBuilt({run, error:error.message}); });
     return () => { current = false; };
-  }, [slow, run, movement, people, patterns, health, sound, reviews, duration, matched]);
+  }, [slow, run, movement, people, patterns, health, sound, printedClock, reviews, duration, matched]);
   const value = slow ? (built?.run === run ? built : {building:true}) : direct;
   // The part of the recording the lanes show, in seconds. Null shows all of it.
   const [view, setView] = useState(null), [inView, setInView] = useState(false);
@@ -82,9 +83,10 @@ export default function ContextTimeline({run, reviews, movement, people, pattern
   const showSpan = (a, b) => { const span = Math.max(closest, Math.min(extent, b - a)), start = Math.max(0, Math.min(extent - span, a)); setView(span >= extent - 1e-6 ? null : [start, start + span]); setLimit(PAGE); };
   const zoom = factor => { const span = (to - from) * factor, center = now >= from && now <= to ? now : (from + to) / 2; showSpan(center - span / 2, center + span / 2); };
   const slide = share => showSpan(from + (to - from) * share, to + (to - from) * share);
+  const real = t => record.printed_clock ? textAt(record.printed_clock, t) : null; // What the recorder's own clock showed, once confirmed.
   const live = Boolean(record.live), open = entry => onOpen(entry.sample, entry.start); // A live timeline has nothing to open.
   const listed = record.entries.filter(e => refs ? refs.has(e.id) : e.kind !== 'measured' &&
-    (!inView || !zoomed || (e.end >= from && e.start <= to)) && (show === 'all' || (show === 'gaps' ? e.kind === 'not-measured' : e.kind !== 'not-measured' && (show === 'movement' ? !['objects', 'rules', 'picture', ...PATTERNS, ...HEARD].includes(e.channel) : show === 'patterns' ? PATTERNS.includes(e.channel) : show === 'sound' ? HEARD.includes(e.channel) : e.channel === show))))
+    (!inView || !zoomed || (e.end >= from && e.start <= to)) && (show === 'all' || (show === 'gaps' ? e.kind === 'not-measured' : e.kind !== 'not-measured' && (show === 'movement' ? !['objects', 'rules', 'picture', 'clock', ...PATTERNS, ...HEARD].includes(e.channel) : show === 'patterns' ? PATTERNS.includes(e.channel) : show === 'sound' ? HEARD.includes(e.channel) : e.channel === show))))
     .sort((a, b) => a.start - b.start);
   const Row = live ? 'div' : 'button';
   const choose = value => { setShow(value); setRefs(null); setLimit(PAGE); };
@@ -108,7 +110,7 @@ export default function ContextTimeline({run, reviews, movement, people, pattern
         </g>)}
         {now >= from && now <= to && <line x1={x(now)} x2={x(now)} y1="0" y2={lanes.length * LANE} stroke="#fff" strokeWidth="2" vectorEffect="non-scaling-stroke"/>}
       </svg>
-      <div className="context-scale"><span>{clock(from)}</span><span>{clock(to)}</span></div>
+      <div className="context-scale"><span>{clock(from)}{real(from) && <small className="context-printed"> · {real(from)}</small>}</span><span>{clock(to)}{real(to) && <small className="context-printed"> · {real(to)}</small>}</span></div>
     </div>
     {!live && <div className="context-zoom" role="group" aria-label="Timeline zoom">
       <button type="button" className="button" disabled={to - from <= closest + 1e-6} onClick={() => zoom(.5)}>Zoom in</button>
@@ -121,9 +123,9 @@ export default function ContextTimeline({run, reviews, movement, people, pattern
     </div>}
     <p className="context-key"><i/> Striped areas were not measured. They do not mean nothing happened.</p>
 
-    <h3>At {clock(now)}</h3>
+    <h3>At {clock(now)}{record.printed_clock && <span className="context-printed"> · printed clock {real(now) ?? 'not known here'}</span>}</h3>
     <dl className="context-now">{contextAt(record, now).map(c => <div key={c.channel} className={c.status}><dt>{c.label}</dt>
-      <dd>{c.status === 'found' ? c.entries.slice(0, 6).map(e => e.label).join(', ') + (c.entries.length > 6 ? ` and ${c.entries.length - 6} more` : '') : statusText[c.status]}</dd></div>)}</dl>
+      <dd>{c.channel === 'clock' && c.status === 'nothing-found' ? 'Runs with the recording' : c.status === 'found' ? c.entries.slice(0, 6).map(e => e.label).join(', ') + (c.entries.length > 6 ? ` and ${c.entries.length - 6} more` : '') : statusText[c.status]}</dd></div>)}</dl>
 
     <h3>Summary</h3>
     <ol className="context-summary">{record.summary.map(({text, refs:ids}, i) => {
@@ -141,10 +143,10 @@ export default function ContextTimeline({run, reviews, movement, people, pattern
     <div className="context-filter"><h3 ref={entriesTitle} className="context-entries-title" tabIndex="-1">Entries</h3>{refs ? <button type="button" className="text-button" onClick={() => choose('all')}>Showing {refs.size} chosen {refs.size === 1 ? 'entry' : 'entries'} · Show everything</button> :
       <label>Show <select value={show} onChange={e => choose(e.target.value)}>
         <option value="all">Everything</option><option value="objects">People and objects</option><option value="rules">Rule observations</option>
-        {patterns && <option value="patterns">Areas and patterns</option>}{health && <option value="picture">Picture health</option>}{sound && <option value="sound">Sound</option>}{!live && <option value="movement">Movement</option>}<option value="gaps">Not measured</option></select></label>}
+        {patterns && <option value="patterns">Areas and patterns</option>}{health && <option value="picture">Picture health</option>}{sound && <option value="sound">Sound</option>}{record.printed_clock && <option value="clock">Printed clock</option>}{!live && <option value="movement">Movement</option>}<option value="gaps">Not measured</option></select></label>}
       {zoomed && <label className="context-in-view"><input type="checkbox" checked={inView} onChange={e => { setInView(e.target.checked); setLimit(PAGE); }} /> Only the part shown above</label>}</div>
     {listed.length ? <ul className="context-entries">{listed.slice(0, limit).map(e => <li key={e.id}><Row {...(live ? {} : {type:'button', onClick:() => open(e)})} className={e.kind === 'not-measured' ? 'gap' : undefined}>
-      <span>{range(e)}</span><strong>{e.label}</strong><small>{mark(e) || channelLabel(record, e.channel)}</small></Row></li>)}</ul> : <p>No entries of this kind.</p>}
+      <span>{range(e)}{real(e.start) && <small className="context-printed">{real(e.start)}</small>}</span><strong>{e.label}</strong><small>{mark(e) || channelLabel(record, e.channel)}</small></Row></li>)}</ul> : <p>No entries of this kind.</p>}
     {listed.length > limit && <button type="button" className="button" onClick={() => setLimit(n => n + PAGE)}>Show {Math.min(PAGE, listed.length - limit)} more of {listed.length - limit}</button>}
     <details className="context-limits"><summary>What this can and cannot tell you</summary><ul>{record.limits.map(l => <li key={l}>{l}</li>)}</ul></details>
   </section>;

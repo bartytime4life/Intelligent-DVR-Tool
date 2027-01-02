@@ -71,7 +71,7 @@ field acceptance stays on **HOLD**.
 
 ## File format
 
-The download uses schema `intelligent-dvr.context-timeline.v9` and method
+The download uses schema `intelligent-dvr.context-timeline.v10` and method
 `joined-results-v1`. It is an unsigned summary and cannot be imported.
 
 | Field | Contents |
@@ -84,6 +84,7 @@ The download uses schema `intelligent-dvr.context-timeline.v9` and method
 | `picture_health` | Method, thresholds and definitions behind [picture health](picture-health.md), or null. The `patterns` method is `track-geometry-v2`, which adds objects with people and vehicles stopping. New in v6 |
 | `people.in_parts` | For a [full analysis](full-analysis.md) of a recording in parts: how many parts had movement measured, the budget, each stretch left out with its reason and person tracks, and tracks without a row. New in v7 |
 | `sound` | Method, definitions, models and state behind [speech and sound](sound.md), or null. Its entries are on the `speech`, `sounds` and `loud` rows. New in v9 |
+| `printed_clock` | The [clock printed on the picture](printed-clock.md) once a person confirmed it: segments, jumps, stops and the date order, or null. Its entries are on the `clock` row. New in v10 |
 | `live.thinned`, `live.keep_seconds`, `live.limits`, `live.recording`, `live.saved_at` | For a [live timeline](live-timeline.md): which older stretch was thinned and how far apart its samples are, how long and how much is kept, that no recording is behind it, and when it was saved if it was opened from a file. New in v8 |
 | `time` | Length, whether the full length is known, clock basis and sampling interval |
 | `coverage` | Measured and unmeasured seconds for each source |

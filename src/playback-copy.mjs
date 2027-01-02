@@ -44,9 +44,9 @@ export const pause = (ms, signal) => new Promise((resolve, reject) => {
 export const cancelCopy = (origin, options) => call(origin, 'playback/cancel', {...options, body:{}});
 
 // Start one local task and wait for its final state. Starting again joins a task that is still running.
-export async function follow(origin, task, {signal, progress = () => {}, fetcher = fetch, interval = 400, failed}) {
+export async function follow(origin, task, {signal, progress = () => {}, fetcher = fetch, interval = 400, failed, body = {}}) {
   const options = {signal, fetcher};
-  let state = await (await call(origin, task, {...options, body:{}})).json();
+  let state = await (await call(origin, task, {...options, body})).json();
   while (state.state === 'running') {
     progress(state.frames);
     await pause(interval, signal);

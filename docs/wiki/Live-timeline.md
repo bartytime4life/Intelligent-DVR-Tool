@@ -120,7 +120,7 @@ acceptance stays on **HOLD**.
 
 ## File format
 
-The download uses `intelligent-dvr.context-timeline.v9`, the
+The download uses `intelligent-dvr.context-timeline.v10`, the
 [same schema as a recording](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Context-timeline#file-format). `source.kind` is `live`,
 `source.sha256` is null, and `live` holds the sessions, the reason for each gap and the
 number of dropped pictures. Since v8 it also holds `thinned` (each thinned stretch and its

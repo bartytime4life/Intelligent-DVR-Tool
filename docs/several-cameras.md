@@ -25,14 +25,15 @@ An offset says how long after the period's zero a camera's own timeline starts. 
 earliest camera starts the period at zero.
 
 - **Proposed.** When every camera has a start time, the app proposes offsets: a live
-  timeline's own start time, or a date and time in a recording's file name such as
+  timeline's own start time, the [clock printed on the picture](printed-clock.md) once you
+  confirmed it, or a date and time in a recording's file name such as
   `gate_20270101_120000.mp4`. A proposal is marked as not confirmed until you confirm it.
 - **Given.** Type seconds (`12.5`) or a time (`1:05`). A minus sign starts that camera
   earlier. Typing an offset counts as your own statement of it.
 - **No start times.** Every camera starts together until you set offsets, and the page says so.
 
 Change an offset at any time. The rows, chapters, answers and the download all follow.
-A file name's time is in the recorder's local time and may be off by seconds, so check a
+Where a printed clock jumps, the offset fits the part before its first jump. A file name's time is in the recorder's local time and may be off by seconds, so check a
 moment you know on each camera, such as a light switching on.
 
 ## What you see

@@ -18,6 +18,7 @@ import { originalLength } from './playback-copy.mjs';
 import PatternSettings from './PatternSettings.jsx';
 import PictureHealth from './PictureHealth.jsx';
 import Sound from './Sound.jsx';
+import PrintedClock from './PrintedClock.jsx';
 import { defaultSettings, ruleAreas } from './patterns.mjs';
 import PersonMovement, { WholeMovement } from './PersonMovement.jsx';
 import { jointsAt } from './track-movement.mjs';
@@ -68,9 +69,12 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
   const health = pictureHealth?.run === run ? pictureHealth.value : null;
   // What was heard, kept only for the run whose recording was listened to. Nothing listens until someone asks.
   const [heardSound, setHeardSound] = useState(null);
-  // A long recording is listened to from the folder it was analyzed in, even when its file is not open here.
-  const [soundOrigin, setSoundOrigin] = useState(null);
+  // A long recording is listened to, and its clock read, from the folder it was analyzed in, even when its file is not open here.
+  const [fileOrigin, setFileOrigin] = useState(null);
   const sound = heardSound?.run === run ? heardSound.value : null;
+  // The clock printed on the picture, kept only for its run. The timeline uses it once a person confirmed it.
+  const [clockState, setClockState] = useState(null);
+  const printedClock = clockState?.run === run ? clockState.value : null;
   // The last step of a full analysis: picture health, started by that one action once the recording is matched.
   const fullHealth = useRef(null);
   useEffect(() => {
@@ -180,7 +184,7 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
       transfer.current.cancel(); // Also invalidate a Send begun while file.text() was pending.
       setRun(parsed); setDetectionInput('original'); setSource(null); setMedia({}); setIndex(0); setLocal(null); setMatches(null);
       if (saved) {
-        setPatternState({...saved.patterns, run:parsed}); setSavedOpened(n => n + 1); setPersonMovement(saved.people ? {run:parsed, value:saved.people} : null); setPictureHealth(saved.health ? {run:parsed, value:saved.health} : null); setHeardSound(saved.sound ? {run:parsed, value:saved.sound} : null);
+        setPatternState({...saved.patterns, run:parsed}); setSavedOpened(n => n + 1); setPersonMovement(saved.people ? {run:parsed, value:saved.people} : null); setPictureHealth(saved.health ? {run:parsed, value:saved.health} : null); setHeardSound(saved.sound ? {run:parsed, value:saved.sound} : null); setClockState(saved.printedClock ? {run:parsed, value:saved.printedClock} : null);
         setStatus(`Saved timeline opened. Choose its original recording${saved.name ? ` (${saved.name})` : ''} to verify it and view its moments. ${saved.notes.join(' ')}`.trim());
       } else setStatus('Results loaded. Choose the original recording to verify and view the detections.');
     } catch (err) { if (ticket === generation.current && reviewOpening.current.isCurrent(intent)) { setError(err.message); setStatus(''); } }
@@ -209,7 +213,7 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
   }
   function saveTimelineFile() {
     try {
-      const made = saveTimeline(run, {patterns, people, health:health?.record ? health : null, sound, name:source?.name ?? null});
+      const made = saveTimeline(run, {patterns, people, health:health?.record ? health : null, sound, printedClock, name:source?.name ?? null});
       downloadBlob(new Blob([made.text], {type:'application/json'}), made.file);
       setError(''); setStatus(`Timeline file saved as ${made.file}. It holds the results, areas and thresholds, not the video.${sound?.record.speech.found.length ? ' It also holds the words that were heard.' : ''} Keep the original recording to open it again.${made.movementLeftOut ? ' Movement of each person was too large to include.' : ''}`);
     } catch (err) { setError(err.message); }
@@ -221,7 +225,7 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
     // A long recording can be too large to hand over with its results. Its file is then chosen below.
     // Movement measured part by part comes with the run. Picture health is the step a full analysis still owes.
     setPersonMovement(moved ? {run:bundle, value:{record:moved, fixedCamera:false}} : null);
-    setSoundOrigin(listen ? {run:bundle, origin:listen} : null);
+    setFileOrigin(listen ? {run:bundle, origin:listen} : null);
     const kept = bundle.whole ? storedHealth(bundle) : null;
     setPictureHealth(kept ? {run:bundle, value:{record:kept, settings:defaultHealthSettings}} : null);
     fullHealth.current = full && !kept ? bundle : null;
@@ -517,7 +521,7 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
           <ContextTimeline key={run.receipt.source_sha256 + run.receipt.rules_sha256} run={run} reviews={reviews} matched={Boolean(source)}
             movement={measurements?.hash === run.receipt.source_sha256 ? measurements : null}
             duration={recordingLength?.source === source ? recordingLength?.seconds ?? null : null}
-            player={video} sourceKey={playUrl} onSave={saveTimelineFile} people={people} patterns={patterns} health={health} sound={sound} seconds={(target ?? frame).seconds} onOpen={openMoment}>
+            player={video} sourceKey={playUrl} onSave={saveTimelineFile} people={people} patterns={patterns} health={health} sound={sound} printedClock={printedClock} seconds={(target ?? frame).seconds} onOpen={openMoment}>
             {run.whole ? <WholeMovement run={run} value={people} onChange={value => { setPersonMovement({run, value}); setPatternState({...patterns, run, fixedCamera:value.fixedCamera}); }} />
               : <PersonMovement key={source?.url} origin={source?.playback} run={run} value={people} fixedCamera={patterns.fixedCamera} onChange={value => {
               setPersonMovement({run, value}); if (value) setPatternState({...patterns, run, fixedCamera:value.fixedCamera});
@@ -526,8 +530,10 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
             {run.tracking && <PatternSettings key={`${run.trace.run_id}-${savedOpened}`} value={patterns} areas={analysisAreas} onChange={setPatterns} onDraft={setDraftArea} />}
             <PictureHealth key={`health-${source?.url}`} run={run} value={health?.record ? health : null} failed={Boolean(health?.failed)} player={video} matched={Boolean(source)} fixedCamera={patterns.fixedCamera} onOpen={openMoment}
               extent={(recordingLength?.source === source ? recordingLength?.seconds : null) ?? run.whole?.extent_seconds ?? ((run.timeline ?? run.trace.frames).at(-1).seconds + 1)} onChange={value => { setPictureHealth({run, value}); const unkept = run.whole ? keepHealth(value.record) : null; if (unkept) setStatus(unkept); }} />
-            <Sound key={`sound-${run.whole?.key ?? source?.url}`} origin={run.whole ? soundOrigin?.run === run ? soundOrigin.origin : null : source?.playback} run={run} value={sound}
+            <Sound key={`sound-${run.whole?.key ?? source?.url}`} origin={run.whole ? fileOrigin?.run === run ? fileOrigin.origin : null : source?.playback} run={run} value={sound}
               extent={(recordingLength?.source === source ? recordingLength?.seconds : null) ?? run.whole?.extent_seconds ?? ((run.timeline ?? run.trace.frames).at(-1).seconds + 1)} onChange={value => setHeardSound({run, value})} />
+            <PrintedClock key={`clock-${run.whole?.key ?? source?.url}`} origin={run.whole ? fileOrigin?.run === run ? fileOrigin.origin : null : source?.playback} run={run} value={printedClock} onDraft={setDraftArea}
+              extent={(recordingLength?.source === source ? recordingLength?.seconds : null) ?? run.whole?.extent_seconds ?? ((run.timeline ?? run.trace.frames).at(-1).seconds + 1)} onChange={value => setClockState({run, value})} />
           </ContextTimeline>
           {onZoneStill && source && <button className="text-button recognition-zone-still" disabled={!boxesVisible} onClick={() => {
             const picture = video.current;

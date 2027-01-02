@@ -22,6 +22,10 @@
   this repository: Silero VAD (https://github.com/snakers4/silero-vad, MIT), OpenAI Whisper
   base.en (https://huggingface.co/openai/whisper-base.en, Apache-2.0) and the Zipformer small
   audio tagging model (k2-fsa, Apache-2.0). See [Speech and sound](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Speech-and-sound).
+- Optional printed-clock reader: PP-OCRv4 mobile detection and recognition models from PaddleOCR
+  (https://github.com/PaddlePaddle/PaddleOCR, Apache-2.0), taken from the RapidOCR 1.4.4 package
+  (https://github.com/RapidAI/RapidOCR, Apache-2.0) by `edge/prepare_clock.py`. They are not part
+  of this repository. See [Printed clock](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Printed-clock).
 - Optional PyAV recording validator: https://github.com/PyAV-Org/PyAV — see its
   BSD-3-Clause license and the FFmpeg/library notices supplied in each installed wheel.
   Its bundled libvpx (BSD-3-Clause) encodes the optional viewing copies.

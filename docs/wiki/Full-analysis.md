@@ -131,7 +131,7 @@ Windows or macOS.
   fingerprint of the part it was measured from.
 - In the page they are joined as `intelligent-dvr.whole-movement.v1`
   ([source](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/src/whole-movement.mjs)).
-- The timeline exports as `intelligent-dvr.context-timeline.v9`. Its `people` section has
+- The timeline exports as `intelligent-dvr.context-timeline.v10`. Its `people` section has
   a new `in_parts` entry with the budget, the stretches left out and the tracks without a
   row. Earlier timeline files stay readable.
 - A [saved timeline](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Find-and-ask) of a recording in parts now carries the movement

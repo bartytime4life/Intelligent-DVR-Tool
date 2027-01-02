@@ -32,6 +32,7 @@ export const groups = [
   {id:'together', label:'Objects with people', noun:['object entry', 'object entries'], test:e => e.channel === 'together' && found(e), channels:() => ['together']},
   {id:'vehicles', label:'Vehicles stopping', noun:['vehicle stop', 'vehicle stops'], test:e => e.kind === 'vehicle-stop', channels:() => ['vehicles']},
   {id:'picture', label:'Picture health', noun:['picture health entry', 'picture health entries'], test:e => e.channel === 'picture' && found(e), channels:() => ['picture']},
+  {id:'clock', label:'Printed clock', noun:['change of the printed clock', 'changes of the printed clock'], test:e => ['clock-jump', 'clock-stop'].includes(e.kind), channels:() => ['clock']},
   {id:'speech', label:'Speech', noun:['stretch of speech', 'stretches of speech'], test:e => e.kind === 'speech', channels:() => ['speech']},
   {id:'sounds', label:'Sounds', noun:['listed sound', 'listed sounds'], test:e => e.channel === 'sounds' && found(e), channels:() => ['sounds']},
   {id:'heard', label:'Anything heard', noun:['thing heard', 'things heard'], test:e => ['speech', 'sounds', 'loud'].includes(e.channel) && found(e), channels:() => ['speech', 'sounds', 'loud']},
@@ -128,6 +129,7 @@ const MOMENT = `(?:${CLOCK}|${LENGTH})`;
 const moment = (m, i) => m[i] !== undefined ? clockSeconds(m[i]) : Number(m[i + 1]) * unit[m[i + 2]];
 
 const kindWords = [
+  ['clock', /\b(the )?(printed )?clock( (jump\w*|stop\w*|stood|stands?|chang\w*))?( still)?\b/],
   ['travel', /\b(mov(ed|es|ing)|walk(s|ed|ing)?|going|went|head(ed|ing)?)\s+(to(ward)?s?\s+)?(the\s+)?(screen\s+)?(left|right|up|down)\b/],
   ['gap', /\b(not measured|unmeasured|gaps?|missing|not checked|blind)\b/],
   ['picture', /\b(picture health|camera (moved|shifted|move|shift)|picture (moved|shifted|dark|frozen|covered|blank)|dark|frozen|covered|zoom(ed)?)\b/],

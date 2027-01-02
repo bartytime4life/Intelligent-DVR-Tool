@@ -109,7 +109,7 @@ test('a camera move withholds direction of travel for that stretch, and says why
   assert.match(texts, /“This camera does not move” is ticked, but the picture shifted or changed\. Direction of travel, objects with people and vehicles stopping are not measured there, and areas may no longer fit\./);
   assert.equal(record.picture_health.shifted_while_declared_fixed, true);
   assert.ok(record.limits.some(l => l.startsWith('“This camera does not move” was ticked, but the picture shifted')));
-  assert.equal(record.schema, 'intelligent-dvr.context-timeline.v9');
+  assert.equal(record.schema, 'intelligent-dvr.context-timeline.v10');
   // The warning and the shift each link to the entry they rest on, and a question about it is answered from it.
   const ids = new Set(record.entries.map(e => e.id));
   for (const s of record.summary) for (const id of s.refs) assert.ok(ids.has(id), id);

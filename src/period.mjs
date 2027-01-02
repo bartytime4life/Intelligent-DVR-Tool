@@ -3,6 +3,7 @@
 // to a track on another, and no sentence says that anyone on one camera is the one on another.
 import { clock } from './context-timeline.mjs';
 import { buildChapters, describeRange, length } from './chapters.mjs';
+import { startOf } from './printed-clock.mjs';
 import { answerQuestion } from './timeline-search.mjs';
 
 export const PERIOD_SCHEMA = 'intelligent-dvr.period.v1';
@@ -19,12 +20,15 @@ export function timeInName(name) {
   return mo >= 1 && mo <= 12 && d >= 1 && d <= 31 && h <= 23 && t.getMonth() === mo - 1 ? t.getTime() : null;
 }
 
+const printedStart = record => { const at = startOf(record.printed_clock); return at === null ? null : {at, from:record.printed_clock.jumps.length ? 'the printed clock, as it runs before its first jump' : 'the printed clock'}; };
+
 /**
- * Offsets proposed from start times: a live timeline's own start, or a date and time in a recording's file name.
+ * Offsets proposed from start times: a live timeline's own start, the clock printed on a recording's pictures once a
+ * person confirmed it, or a date and time in a recording's file name.
  * They are only a proposal. Returns {offsets, basis} with basis null when any camera has no start time; the offsets are then all zero.
  */
 export function proposeOffsets(cameras) {
-  const starts = cameras.map(c => c.record.live ? {at:Date.parse(c.record.live.started_at), from:'the live start time'} : {at:timeInName(c.file), from:'the time in the file name'});
+  const starts = cameras.map(c => c.record.live ? {at:Date.parse(c.record.live.started_at), from:'the live start time'} : printedStart(c.record) ?? {at:timeInName(c.file), from:'the time in the file name'});
   if (starts.some(s => !finite(s.at))) return {offsets:cameras.map(() => 0), basis:null};
   const first = Math.min(...starts.map(s => s.at)), offsets = starts.map(s => round((s.at - first) / 1000));
   if (offsets.some(o => o > MAX_OFFSET_SECONDS)) return {offsets:cameras.map(() => 0), basis:null};
@@ -102,6 +106,7 @@ export function buildPeriod(cameras, {confirmed = false, basis = null} = {}) {
     limits:[
       'Each camera is read on its own. A track number belongs to one camera: the same number on two cameras is not the same person or thing, and nothing here says that anyone seen on one camera is the one seen on another.',
       'The cameras are lined up only by the offsets shown. An offset that is wrong by a second moves that camera by a second against the others.',
+      ...cameras.filter(c => c.record.printed_clock?.jumps.length).map(c => `The printed clock of ${c.name.trim()} jumps during its recording. One offset can fit only the part before or after a jump, so compare times around it with care.`),
       'Time outside a camera’s own timeline is not measured for that camera. It does not mean nothing happened there.',
       'Made from sampled detections by fixed rules. Every line needs human review, and accuracy on real footage is unmeasured.',
     ],

@@ -37,7 +37,7 @@ FIXED = (
     )),
     'docs/oem-backup.md', 'docs/oem-field-acceptance.md',
     'edge/requirements-live-cuda.txt', 'docs/live-gpu.md',
-    'edge/requirements-sound.txt', 'docs/sound.md',
+    'edge/requirements-sound.txt', 'docs/sound.md', 'docs/printed-clock.md',
     'edge/requirements-qualification.txt', *PUBLIC_EXAMPLES,
     'edge/candidates/opencv-zoo-yolox-s-2022nov.json', 'edge/labels/coco80.json',
     'scripts/run-linux.sh', 'scripts/Start-IntelligentDvr.ps1',

@@ -93,7 +93,7 @@ test('a 31-minute recording is analyzed in parts, resumed after a cancel and joi
   const download = page.waitForEvent('download');
   await timeline.getByRole('button', {name:'Download timeline JSON'}).click();
   const file = JSON.parse(await (await import('node:fs/promises')).readFile(await (await download).path(), 'utf8'));
-  expect(file.schema).toBe('intelligent-dvr.context-timeline.v9');
+  expect(file.schema).toBe('intelligent-dvr.context-timeline.v10');
   expect(file.source.kind).toBe('recording-in-parts');
   expect(file.whole.parts.map(p => p.state)).toEqual(['measured', 'measured', 'measured']);
   expect(file.whole.track_links).toBeGreaterThan(0);

@@ -94,6 +94,6 @@ None of these is reported as "nothing was heard".
 
 The service returns `intelligent-dvr.sound.v1`: the recording's fingerprint, the sound track's
 format, the stretches that were listened to and that carried no signal, and what was found. The
-timeline download (`intelligent-dvr.context-timeline.v9`) has a `sound` field with the method,
+timeline download (`intelligent-dvr.context-timeline.v10`) has a `sound` field with the method,
 definitions and models. A [saved timeline](find-and-ask.md) keeps the record under `sound`, and
 checks it again when it opens.

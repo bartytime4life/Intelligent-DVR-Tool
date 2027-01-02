@@ -174,3 +174,11 @@ button.chapter-open:focus-visible, button.moment-open:focus-visible { outline: 2
 .trial-set-guide { display: flex; gap: 12px 20px; flex-wrap: wrap; margin: 8px 0; font-size: 13px; color: #b4c1cb; } .trial-set-guide label { display: grid; gap: 5px; }
 .trial-set-guide input, .trial-set-guide select { background: #0b161e; color: #e6eef2; border: 1px solid #3a505c; border-radius: 6px; padding: 6px 8px; min-width: 160px; }
 .trial-set .trial-report, .trial-set .trial-notes { font-size: 13px; color: #dce7ec; line-height: 1.6; padding-left: 18px; } .trial-set .trial-notes { color: #b4c1cb; }
+
+/* The clock printed on the picture: small crops beside what was read from them. */
+.printed-clock-samples { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.printed-clock-samples li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.printed-clock-samples img { max-width: min(100%, 420px); max-height: 64px; border: 1px solid #304450; }
+.context-printed { color: #9fb1bb; font-weight: 400; font-variant-numeric: tabular-nums; }
+.context-entries .context-printed, .chapter-open .context-printed { display: block; font-size: 11px; }
+.context-clock { fill: #f2f6f8; }

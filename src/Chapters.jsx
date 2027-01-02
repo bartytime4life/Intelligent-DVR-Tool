@@ -3,10 +3,14 @@ import { createPortal } from 'react-dom';
 import { clock } from './context-timeline.mjs';
 import { buildChapters, chapterRange, length, noMomentsText, reportExport } from './chapters.mjs';
 import { captureStills, stillKey } from './moment-stills.mjs';
+import { textAt } from './printed-clock.mjs';
 import { downloadBlob } from './clip-capture.mjs';
 
 const PAGE = 12;
 const momentText = {object:'Object or vehicle', picture:'Picture health', rule:'Rule met', most:'Most in view', pattern:'Pattern', sound:'Sound', arrival:'Comes into view', gap:'Not measured'};
+
+// The recorder's own time beside the recording's, once a person confirmed it.
+const Printed = ({record, at}) => { const text = record.printed_clock ? textAt(record.printed_clock, at) : null; return text && <small className="context-printed"> · {text}</small>; };
 
 // Chapters and key moments for one timeline. Fixed rules only; see chapters.mjs.
 export default function Chapters({record, live, matched, player, sourceKey, onOpen, onList}) {
@@ -59,7 +63,7 @@ export default function Chapters({record, live, matched, player, sourceKey, onOp
     <p className="hint">A chapter lasts while something is in view and continues across up to {length(report.settings.quiet_seconds)} with nothing found. Fixed rules name them; nothing here is a judgement about what happened.</p>
     <ol className="chapter-list" aria-labelledby="chapters-title">{chapters.slice(0, limit).map(c => <li key={c.id} className={c.kind}>
       <Row {...act(c)} className="chapter-open" aria-label={live ? undefined : `Show video at ${clock(c.start)}: ${c.title}`}>
-        <span>{chapterRange(c)}</span><strong>{c.title}</strong><small>{c.detail}</small></Row>
+        <span>{chapterRange(c)}<Printed record={record} at={c.start} /></span><strong>{c.title}</strong><small>{c.detail}</small></Row>
       {c.refs.length > 0 && <button type="button" className="text-button" onClick={() => onList(c.refs)} aria-label={`List ${c.refs.length} ${c.refs.length === 1 ? 'entry' : 'entries'} for the chapter at ${clock(c.start)}`}>{c.refs.length === 1 ? '1 entry' : `${c.refs.length} entries`}</button>}
     </li>)}</ol>
     {chapters.length > limit && <button type="button" className="button" onClick={() => setLimit(n => n + PAGE * 4)}>Show more of {chapters.length - limit} chapters</button>}
@@ -75,7 +79,7 @@ export default function Chapters({record, live, matched, player, sourceKey, onOp
       <ol className="moment-list" aria-labelledby="moments-title">{moments.map(m => <li key={m.id}>
         <Row {...act(m)} className="moment-open" aria-label={live ? undefined : `Show video at ${clock(m.seconds)}: ${m.title}`}>
           {still(m) ? <img src={still(m)} alt={`Still from the recording at ${clock(m.seconds)}`} /> : <i aria-hidden="true">{still(m) === null ? 'No picture' : clock(m.seconds)}</i>}
-          <span>{clock(m.seconds)} · {momentText[m.kind]}</span><strong>{m.title}</strong></Row>
+          <span>{clock(m.seconds)} · {momentText[m.kind]}<Printed record={record} at={m.seconds} /></span><strong>{m.title}</strong></Row>
         <button type="button" className="text-button" onClick={() => onList(m.refs)} aria-label={`List ${m.refs.length} ${m.refs.length === 1 ? 'entry' : 'entries'} for the key moment at ${clock(m.seconds)}`}>{m.refs.length === 1 ? '1 entry' : `${m.refs.length} entries`}</button>
       </li>)}</ol>
       {report.key_moments_omitted > 0 && <p className="hint">The list is full. {report.key_moments_omitted} lower-ranked moments are left out here; the entries below still list them.</p>}
@@ -93,7 +97,7 @@ export default function Chapters({record, live, matched, player, sourceKey, onOp
       <h2>Key moments</h2>
       {moments.length ? <div className="print-moments">{moments.map(m => <figure key={m.id}>
         {still(m) ? <img src={still(m)} alt={`Still at ${clock(m.seconds)}`} /> : <div className="print-no-still">No still</div>}
-        <figcaption><b>{clock(m.seconds)}</b> · {momentText[m.kind]}<br />{m.title}</figcaption></figure>)}</div> : <p>No key moments.</p>}
+        <figcaption><b>{clock(m.seconds)}</b> · {momentText[m.kind]}<Printed record={record} at={m.seconds} /><br />{m.title}</figcaption></figure>)}</div> : <p>No key moments.</p>}
       {report.key_moments_omitted > 0 && <p>{report.key_moments_omitted} lower-ranked moments are not shown.</p>}
       <h2>What this can and cannot tell you</h2>
       <ul>{report.limits.map(l => <li key={l}>{l}</li>)}</ul>
