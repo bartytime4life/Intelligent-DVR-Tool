@@ -2,7 +2,7 @@
 // its own offset. Every camera is still read on its own: nothing here links a track on one camera
 // to a track on another, and no sentence says that anyone on one camera is the one on another.
 import { clock } from './context-timeline.mjs';
-import { buildChapters, length } from './chapters.mjs';
+import { buildChapters, describeRange, length } from './chapters.mjs';
 import { answerQuestion } from './timeline-search.mjs';
 
 export const PERIOD_SCHEMA = 'intelligent-dvr.period.v1';
@@ -38,6 +38,9 @@ export function readOffset(text) {
   const value = (Number(m[2] || 0) * 3600 + Number(m[3] || 0) * 60 + Number(m[4])) * (m[1] === '-' ? -1 : 1);
   return Math.abs(value) <= MAX_OFFSET_SECONDS ? round(value) : null;
 }
+
+/** What typing in a camera's offset box changes. Text that is not an offset leaves that camera without one, so no period is built from a number no longer shown. */
+export const typedOffset = typed => ({typed, offset:readOffset(typed)});
 
 // One camera's record moved onto the shared clock. Time before and after it is marked not measured for that camera.
 function place(record, shift, extent) {
@@ -106,8 +109,8 @@ export function periodChapters(period, {maxChapters = MAX_PERIOD_CHAPTERS} = {})
       const a = cuts[i], b = cuts[i + 1], mid = (a + b) / 2;
       const here = own.map(list => list.find(c => mid >= c.start && mid < c.end) ?? null), state = here.map(c => c?.kind ?? 'not-measured').join(' ');
       const last = out.at(-1);
-      if (last && last.state === state) { last.end = b; here.forEach((c, n) => { if (c && !last.parts[n].includes(c)) last.parts[n].push(c); }); }
-      else out.push({start:a, end:b, state, parts:here.map(c => c ? [c] : [])});
+      if (last && last.state === state) last.end = b;
+      else out.push({start:a, end:b, state});
     }
     if (out.length <= maxChapters || quiet > period.extent_seconds) break;
     quiet *= 2;
@@ -118,9 +121,14 @@ export function periodChapters(period, {maxChapters = MAX_PERIOD_CHAPTERS} = {})
     const seen = on('activity'), empty = on('quiet'), blind = on('not-measured');
     const title = [seen.length ? `Something in view on ${list(seen)}` : null, empty.length ? `${seen.length ? 'nothing' : 'Nothing'} found on ${list(empty)}` : null,
       blind.length ? `${seen.length || empty.length ? 'not' : 'Not'} measured on ${list(blind)}` : null].filter(Boolean).join('; ');
-    // One line for each camera with something in view. It quotes that camera's own chapters and names no other camera.
-    const lines = period.cameras.flatMap((cam, i) => kinds[i] !== 'activity' ? [] : [{camera:cam.name, text:`${cam.name}: ${c.parts[i].map(p => `${p.title}. ${p.detail}`).join(' ')}`,
-      refs:[...new Set(c.parts[i].flatMap(p => p.refs))].map(id => `camera-${i + 1}:${id}`)}]);
+    // One line for each camera with something in view. It tells only what that camera's own timeline holds inside this
+    // chapter's time: a camera's longer stretch of activity can be cut here by another camera, and what it shows later
+    // or showed earlier does not belong in this chapter. It names no other camera.
+    const lines = period.cameras.flatMap((cam, i) => {
+      if (kinds[i] !== 'activity') return [];
+      const told = describeRange(cam.record, c.start, c.end, {reach:cam.sample_interval_seconds || 0});
+      return [{camera:cam.name, text:`${cam.name}: ${told.title}. ${told.detail}`, refs:told.refs.map(id => `camera-${i + 1}:${id}`)}];
+    });
     return {id:`period-chapter-${n + 1}`, start:round(c.start), end:round(c.end), title, in_view:seen, nothing_found:empty, not_measured:blind, lines};
   });
   return {chapters, chapters_omitted:omitted, quiet_seconds:quiet,

@@ -32,7 +32,7 @@ test('two recordings open on one shared clock, a wrong offset can be corrected, 
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.goto('/#recognition');
   const gate = await analyzeAndSave(page, 'gate_20270101_120000.mp4'), yard = await analyzeAndSave(page, 'yard_20270101_120012.mp4', gate.name);
-  await page.reload();
+  // The second recording's results are still open. The period tool is there all the same, with no reload.
   await page.getByRole('button', {name:/Open saved results/}).first().click();
   const period = page.getByRole('region', {name:'Several cameras, one period'});
   const open = period.getByLabel('Open saved timelines for one period');
@@ -64,6 +64,10 @@ test('two recordings open on one shared clock, a wrong offset can be corrected, 
   expect(Math.abs(carOn(wrong, 'Gate').start - carOn(wrong, 'Yard').start - 12)).toBeLessThanOrEqual(step + 1e-9);
   await second.fill('soon');
   await expect(period.getByRole('alert')).toContainText('An offset is a number of seconds');
+  // Nothing is built, answered or downloaded from the offset that was there before.
+  await expect(period.getByRole('alert')).toHaveCount(1);
+  await expect(period.getByRole('button', {name:'Download period JSON'})).toHaveCount(0);
+  await expect(period.locator('.period-summary')).toHaveCount(0);
   await second.fill('0:12');
   await expect(period.locator('.period-summary')).toContainText('Yard covers 0:12.0 to 1:22.0 of the period.');
   expect(carOn(await save(), 'Yard').start).toBe(carOn(right, 'Yard').start);

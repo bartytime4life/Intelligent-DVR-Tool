@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildContext } from '../src/context-timeline.mjs';
 import { joinParts } from '../src/recording-parts.mjs';
-import { askPeriod, buildPeriod, periodChapters, periodExport, proposeOffsets, readOffset, timeInName, PERIOD_SCHEMA } from '../src/period.mjs';
+import { askPeriod, buildPeriod, periodChapters, periodExport, proposeOffsets, readOffset, timeInName, typedOffset, PERIOD_SCHEMA } from '../src/period.mjs';
 import { wholeFixture } from './fixtures/recording-parts.mjs';
 
 // Generated metadata only. Two cameras watch the same made-up scene; the second starts 12.5 s after the first.
@@ -129,4 +129,34 @@ test('a period needs two to four cameras with their own names', () => {
   assert.throws(() => buildPeriod([cam('Gate'), cam('Gate')]), /both named “Gate”/);
   assert.throws(() => buildPeriod([cam('Gate'), {...cam('Yard'), offset:NaN}]), /offset for Yard/);
   assert.equal(buildPeriod(['a', 'b', 'c', 'd'].map(cam)).cameras.length, 4);
+});
+
+test('a period chapter tells only what each camera held during that chapter', () => {
+  // On one camera a person is in view for 100 seconds and a car only from 0:80 to 0:90. On the other a person leaves at 0:10,
+  // which cuts the first camera's one long chapter at about 0:10.
+  const made = scene => { const {manifest, reviews} = wholeFixture({scene, parts:[{first:0, end:1000}]}); return buildContext(joinParts(manifest, reviews), {patterns:{areas:[], fixedCamera:true}}); };
+  const long = made(f => [{key:'a', box:[.1, .3, .1, .4]}, ...(between(f / 10, 80, 90) ? [{key:'v', label:'car', box:[.05, .7, .3, .2]}] : [])]);
+  const short = made(f => f / 10 < 10 ? [{key:'b', box:[.6, .3, .1, .4]}] : []);
+  const period = buildPeriod([{name:'Gate', record:long, offset:0}, {name:'Yard', record:short, offset:0}], {confirmed:true});
+  const {chapters} = periodChapters(period), first = chapters[0], later = chapters.find(c => c.start <= 80 && c.end >= 90);
+  assert.ok(first.end < 20, 'the other camera going quiet cuts the chapter');
+  const car = period.entries.find(e => e.camera === 'Gate' && e.class === 'car');
+  const gate = first.lines.find(l => l.camera === 'Gate');
+  assert.match(gate.text, /^Gate: “person” in view\. “person”: 1 track, at most 1 at once\.$/);
+  assert.ok(!gate.refs.includes(car.id), 'the later car is not behind the first chapter');
+  // The chapter the car is in still tells it, with the person who is there throughout.
+  const then = later.lines.find(l => l.camera === 'Gate');
+  assert.match(then.text, /“car”: 1 track/); assert.match(then.text, /“person”: 1 track/); assert.ok(then.refs.includes(car.id));
+  const file = JSON.parse(periodExport(period));
+  assert.doesNotMatch(file.chapters[0].lines.find(l => l.camera === 'Gate').text, /car/);
+});
+
+test('text that is not an offset leaves that camera without one, so no period is built from the number shown before', () => {
+  const cameras = [{name:'Gate', record:gate, offset:0}, {name:'Yard', record:yard, offset:LATE}];
+  for (const typed of ['', 'soon', '1:2:3:4']) {
+    const patch = typedOffset(typed);
+    assert.deepEqual(patch, {typed, offset:null});
+    assert.throws(() => buildPeriod([cameras[0], {...cameras[1], ...patch}], {confirmed:true}), /The offset for Yard must be a number of seconds/);
+  }
+  assert.deepEqual(typedOffset('0:12'), {typed:'0:12', offset:12});
 });

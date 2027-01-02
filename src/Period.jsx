@@ -2,7 +2,7 @@ import React, { useId, useMemo, useState } from 'react';
 import { buildContext, clock } from './context-timeline.mjs';
 import { MAX_SAVED_BYTES, SAVED_SCHEMA, openSavedTimeline } from './saved-timeline.mjs';
 import { SAVED_LIVE_SCHEMA, openSavedLive } from './saved-live.mjs';
-import { askPeriod, buildPeriod, periodChapters, periodExport, proposeOffsets, readOffset, MAX_CAMERAS, MIN_CAMERAS, MAX_NAME } from './period.mjs';
+import { askPeriod, buildPeriod, periodChapters, periodExport, proposeOffsets, typedOffset, MAX_CAMERAS, MIN_CAMERAS, MAX_NAME } from './period.mjs';
 import { MAX_QUESTION } from './timeline-search.mjs';
 import { downloadBlob } from './clip-capture.mjs';
 
@@ -49,8 +49,8 @@ export default function Period() {
   const period = made?.period;
   const edit = (i, patch) => { setCameras(list => list.map((c, n) => n === i ? {...c, ...patch} : c)); setReply(null); };
   function offset(i, typed) {
-    const value = readOffset(typed);
-    edit(i, value === null ? {typed} : {typed, offset:value});
+    const patch = typedOffset(typed), value = patch.offset;
+    edit(i, patch);
     setFault(value === null ? 'An offset is a number of seconds such as 12.5, or a time such as 1:05. Put a minus sign in front to start that camera earlier.' : '');
     if (value !== null) setConfirmed(true); // Setting an offset by hand is the person's own statement of it.
   }
@@ -64,7 +64,7 @@ export default function Period() {
     <p className="hint">Open {MIN_CAMERAS} to {MAX_CAMERAS} saved timeline files together to read them on one shared clock. Each camera is read on its own: a track number belongs to one camera, and nothing here says that anyone on one camera is the one on another. No video is opened.</p>
     <label className="button period-open">Open saved timelines for one period<input type="file" multiple accept=".json,application/json" onChange={choose} aria-label="Open saved timelines for one period" /></label>
     {fault && <p className="recognition-error" role="alert">{fault}</p>}
-    {made?.error && <p className="recognition-error" role="alert">{made.error}</p>}
+    {made?.error && !fault && <p className="recognition-error" role="alert">{made.error}</p>}
     {cameras.length > 0 && <>
       <table className="period-cameras"><caption>Cameras and their offsets on the shared clock</caption>
         <thead><tr><th scope="col">Camera name</th><th scope="col">File</th><th scope="col">Starts this long after the period’s zero</th><th scope="col">Covers</th></tr></thead>

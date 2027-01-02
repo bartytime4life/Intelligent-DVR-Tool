@@ -422,7 +422,7 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
     </ol>}
     <p id="recognition-review-status" className="recognition-status" role="status">{status || 'Video stays on this computer. Start a local analysis above or open an exported result.'}</p>
     {error && <p className="recognition-error" role="alert">{error}</p>}
-    {!run && task === 'import' && <Period />}
+    {task === 'import' && <Period />}
     {!run && <div className="recognition-empty">
       <h2>Start with one approved recording</h2>
       <p>{task === 'backup' ? 'Connect to this computer, choose your source and backup folders, then save settings. Start backup when ready; automatic analysis is optional.' : task === 'recorder' ? 'Connect the configured LAN recorder to check its settings. Recording and analysis start only when you explicitly choose Start recording & analysis.' : task === 'import' ? 'Open the analyzer’s results file, then select the original video. Its fingerprint must match before sampled detections can be shown on it.' : 'Connect to local analysis above, choose your recording, model and rules, then press Analyze recording. Completed results open here with their matching source.'}</p>
