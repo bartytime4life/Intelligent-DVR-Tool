@@ -97,7 +97,7 @@ export default function WholeRecording({ token, whole, model, rules, compatible,
       if (signal.aborted) return; // Recognition was left while this was opening. A full analysis keeps what it still has to open.
       if (!reviewOpening.isCurrent(intent)) { if (asFull) setPendingFull(null); return; } // Something else was opened on purpose.
       if (asFull) setPendingFull(null);
-      if (onResult({...value, full:asFull}, intent) === false) return;
+      if (onResult({...value, full:asFull, listen:{path:`analysis/whole/runs/${row.id}`, token:token.current}}, intent) === false) return;
       setMessage(value.file ? 'Timeline opened with its recording.' : 'Timeline opened. Choose the original recording below to watch its moments.');
     } catch (err) { if (!signal.aborted) { if (asFull) setPendingFull(null); setMessage(''); setError(err.message); } }
     finally { if (controller.current?.signal === signal) setOpening(null); }

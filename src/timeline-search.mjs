@@ -1,4 +1,5 @@
 import { clock, contextAt } from './context-timeline.mjs';
+import { soundKinds } from './sound.mjs';
 
 // Find and ask over one context timeline. Fixed rules only: a question is read by a
 // small fixed grammar, turned into a filter, and answered by counting the entries the
@@ -31,19 +32,27 @@ export const groups = [
   {id:'together', label:'Objects with people', noun:['object entry', 'object entries'], test:e => e.channel === 'together' && found(e), channels:() => ['together']},
   {id:'vehicles', label:'Vehicles stopping', noun:['vehicle stop', 'vehicle stops'], test:e => e.kind === 'vehicle-stop', channels:() => ['vehicles']},
   {id:'picture', label:'Picture health', noun:['picture health entry', 'picture health entries'], test:e => e.channel === 'picture' && found(e), channels:() => ['picture']},
+  {id:'speech', label:'Speech', noun:['stretch of speech', 'stretches of speech'], test:e => e.kind === 'speech', channels:() => ['speech']},
+  {id:'sounds', label:'Sounds', noun:['listed sound', 'listed sounds'], test:e => e.channel === 'sounds' && found(e), channels:() => ['sounds']},
+  {id:'heard', label:'Anything heard', noun:['thing heard', 'things heard'], test:e => ['speech', 'sounds', 'loud'].includes(e.channel) && found(e), channels:() => ['speech', 'sounds', 'loud']},
+  {id:'loud', label:'Sudden loud moments', noun:['sudden loud moment', 'sudden loud moments'], test:e => e.kind === 'loud', channels:() => ['loud']},
   {id:'movement', label:'Body movement', noun:['movement entry', 'movement entries'], test:e => found(e) && (['mouth', 'arms', 'posture'].includes(e.channel) || e.channel.startsWith('person-')),
     channels:r => r.channels.map(c => c.id).filter(id => ['mouth', 'arms', 'posture'].includes(id) || id.startsWith('person-'))},
   {id:'gap', label:'Not measured', noun:['stretch that was not measured', 'stretches that were not measured'], test:e => e.kind === 'not-measured', channels:() => []},
 ];
 const groupOf = id => groups.find(g => g.id === id);
-export const emptyQuery = {group:null, label:null, area:null, track:null, way:null, picture:null, from:null, to:null, longer:null, shorter:null};
+export const emptyQuery = {group:null, label:null, area:null, track:null, way:null, picture:null, sound:null, words:null, from:null, to:null, longer:null, shorter:null};
+
+// Spoken words match whole words in order, whatever the capitals and punctuation.
+const spoken = text => ` ${String(text ?? '').toLowerCase().replace(/['’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
 
 /** Entries that match a filter, and what is known about the time the filter covers. */
 export function searchTimeline(record, query = {}) {
-  const q = {...emptyQuery, ...query}, group = q.group ? groupOf(q.group) : null, extent = record.time.extent_seconds;
+  const q = {...emptyQuery, ...query}, group = groupOf(q.group ?? (q.words ? 'speech' : null)) ?? null, extent = record.time.extent_seconds;
   if (q.group && !group) throw Error('Unknown kind of entry.');
   const entries = record.entries.filter(e => (group ? group.test(e) : found(e)) &&
     (!q.label || e.class === q.label) && (!q.area || e.area === q.area) && (!q.way || e.kind === `travel-${q.way}` || e.kind === q.way) && (!q.picture || e.kind === `picture-${q.picture}` || (q.picture === 'moved' && e.kind === 'picture-changed')) &&
+    (!q.sound || e.kind === `sound-${q.sound}`) && (!q.words || (e.kind === 'speech' && spoken(e.words).includes(spoken(q.words)))) &&
     (q.track === null || e.track === q.track || e.tracks?.includes(q.track) || e.channel === `person-${q.track}`) &&
     (q.from === null || e.start >= q.from - 1e-6) && (q.to === null || e.start <= q.to + 1e-6) &&
     (q.longer === null || span(e) > q.longer) && (q.shorter === null || span(e) < q.shorter))
@@ -68,6 +77,8 @@ export function describeQuery(record, query) {
   if (q.label) parts.push(`of “${q.label}”`);
   if (q.way) parts.push(`toward screen ${q.way}`);
   if (q.picture) parts.push({dark:'dark', covered:'covered or blank', frozen:'not changing', moved:'shifted or changed everywhere'}[q.picture]);
+  if (q.sound) parts.push(`of “${soundKinds[q.sound].toLowerCase()}”`);
+  if (q.words) parts.push(`with the words “${q.words}”`);
   if (q.area) parts.push(`at ${q.area}`);
   if (q.track !== null) parts.push(`for track #${q.track}`);
   if (q.from !== null && q.to !== null) parts.push(`starting from ${clock(q.from)} to ${clock(q.to)}`);
@@ -85,10 +96,19 @@ const outside = [
   [/\b(why|reason|because|intend\w*|intent\w*|purpose|motive|trying|plan(ning|ned)?|want(s|ed)?|mean(s|t)? to)\b/, 'why anyone did something. It lists what was in view, not reasons or intent'],
   [/\b(emotion\w*|feel\w*|mood|angry|anger|upset|happy|sad|afraid|scared|nervous|anxious|calm|aggressive|hostile|threat\w*)\b/, 'how anyone felt. Movements do not show emotion'],
   [/\b(who (is|was|are|were) (this|that|he|she|they|it|the|person|track|#)|name[ds]?|identit\w*|identif\w*|recogni[sz]e\w*|face|faces|same person|age|gender|race|ethnic\w*|man|woman|men|women|boy|girl|child\w*|employee|staff|customer|stranger|intruder|visitor)\b/, 'who anyone is or what kind of person they are. A track number is not an identity'],
-  [/\b(say|says|said|saying|speak\w*|spoke\w*|talk\w*|word|words|hear\w*|heard|sound\w*|audio|voice\w*|shout\w*|lip\w*|conversation)\b/, 'what anyone said. Nothing here listens, and mouth movement does not show speech'],
+  [/\b(say|says|said|saying|speak\w*|spoke\w*|talk\w*|word|words|hear\w*|heard|sound\w*|audio|voice\w*|shout\w*|lip\w*|conversation)\b/, 'what anyone said or what was heard. Nobody has listened to this recording here, and mouth movement does not show speech. Use Listen to this recording under Sound first'],
   [/\b(ill|sick|drunk|injur\w*|hurt|health\w*|medical|tired|limp\w*|disab\w*)\b/, 'anyone’s health or condition'],
   [/\b(suspicious\w*|steal\w*|stole\w*|theft|thie\w+|abandon\w*|misplac\w*|loiter\w*|lying|lie[ds]?|decei\w*|decepti\w*|dangerous|crim\w*|trespass\w*|break.?in|burglar\w*|guilty|innocent|normal|unusual|strange|wrong)\b/, 'whether anything was wrong, suspicious or against a rule of yours. It describes what was seen and leaves that judgement to you'],
 ];
+
+// Questions about sound, read only when the timeline has sound rows.
+const voices = /\b(who|whose|which (person|track)|what (person|track))\b[^“”"]*\b(sa(y|ys|id|ying)|sp(eak|eaks|eaking|oke|oken)|talk(s|ed|ing)?|shout(s|ed|ing)?|heard|voices?)\b/;
+const soundWords = [
+  ['alarm', /\b(smoke |fire |car )?(alarms?|buzzers?|beep\w*)\b/], ['siren', /\bsirens?\b/], ['dog', /\b(dogs? bark\w*|bark(s|ed|ing)?|dogs?)\b/],
+  ['glass', /\b(glass( break\w*| shatter\w*)?|break\w* glass|shatter\w*)\b/], ['shouting', /\b(shout\w*|yell\w*|scream\w*)\b/], ['horn', /\b((car |vehicle )?horns?|honk\w*)\b/],
+  ['bang', /\b(bangs?|banging|thuds?|slams?|slammed|explosions?|gun ?shots?|shots?|fireworks?)\b/], ['knock', /\b(knock\w*|door ?bells?)\b/], ['baby', /\b(bab(y|ies)( cry\w*| cries)?|crying)\b/],
+];
+const aboutSound = /\b(hear\w*|heard|sounds?|audio|noises?|listen\w*)\b/;
 
 const unit = {s:1, sec:1, secs:1, second:1, seconds:1, m:60, min:60, mins:60, minute:60, minutes:60, h:3600, hr:3600, hrs:3600, hour:3600, hours:3600};
 const CLOCK = String.raw`(\d{1,3}:\d{2}(?::\d{2})?(?:\.\d+)?)`, LENGTH = String.raw`(\d+(?:\.\d+)?)\s*(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h)\b`;
@@ -146,7 +166,36 @@ export function readQuestion(record, text) {
     const escaped = name.toLowerCase().replace(/[“”"’']/g, '').replace(/[?!,;]/g, ' ').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, ' ');
     if (escaped && take(new RegExp(String.raw`(?:\b(?:in|into|to|from|at|inside|of|through)\s+(?:the\s+)?)?(?<![\w])${escaped}(?![\w])`))) { query.area = name; break; }
   }
-  for (const [pattern, what] of outside) if (pattern.test(rest)) return {outside:`The timeline cannot tell you ${what}.`};
+  const listened = record.channels.some(c => c.id === 'speech');
+  if (listened) {
+    if (voices.test(rest)) return {outside:'The timeline cannot tell you who was speaking or making a sound. A voice is not tied to anyone.'};
+    // Words in quotation marks are looked for as written. Without them, a phrase next to “said”, “mentioned” or “the word” is.
+    const quoted = text.match(/[“"”]([^“”"]{1,80})[“"”]/)?.[1], phrase = spoken(quoted).trim();
+    if (phrase) {
+      const at = rest.indexOf(text.match(/[“"”]([^“”"]{1,80})[“"”]/)[1].toLowerCase().replace(/[’']/g, '').replace(/[?!,;]/g, ' ').replace(/\s+/g, ' ').trim());
+      if (at >= 0) rest = `${rest.slice(0, at)} ${rest.slice(at).replace(quoted.toLowerCase().replace(/[’']/g, '').replace(/[?!,;]/g, ' ').replace(/\s+/g, ' ').trim(), ' ')}`.replace(/\s+/g, ' ');
+      query.words = phrase; query.group = 'speech';
+    } else {
+      const time = String.raw`(?=\s+(?:after|before|between|since|until|from|in the first|longer|shorter)\b|\s*$)`;
+      const name = m => { const words = spoken(m[1]).trim(); if (words) { query.words = words; query.group = 'speech'; } };
+      take(new RegExp(String.raw`\b(?:the )?(?:words?|phrase) (?!(?:is|was|were|are|did|do|said|spoken|heard)\b)(.+?)(?: (?:was|were|is|are|been|get|got))?(?: (?:said|spoken|used|heard|mentioned))?${time}`), name) ||
+        take(new RegExp(String.raw`\b(?:when|how (?:many times|often)|where)? ?(?:was|were|is|did anyone say|did someone say|did anybody say|did somebody say|did they say|has anyone said|anyone say|someone say) (?!anything|something|what)(.+?)(?: (?:said|spoken|mentioned))${time}`), name) ||
+        take(new RegExp(String.raw`\b(?:did (?:anyone|someone|anybody|somebody|they) (?:say|mention)|has (?:anyone|someone) (?:said|mentioned)|mentions? of|mentioned|said) (?!(?:anything|something|after|before|between|since|until|from|in the first|at)\b)(.+?)${time}`), name);
+    }
+    if (!query.words) {
+      for (const [id, pattern] of soundWords) {
+        const clear = !['dog'].includes(id) || aboutSound.test(rest) || /\bbark/.test(rest);
+        if (clear && take(pattern)) { query.sound = id; query.group = 'sounds'; break; }
+      }
+      if (!query.sound) {
+        if (take(/\b(sudden )?(loud\w*)( (moments?|sounds?|noises?))?\b/)) query.group = 'loud';
+        else if (take(/\b(speech|speak\w*|spoke\w*|talk\w*|conversations?|voices?|say|says|said|saying|transcript)\b/)) query.group = 'speech';
+        else if (take(/\b(sounds?|noises?)\b/) || (/\b(hear|heard|listen\w*|audio)\b/.test(rest) && !/\b(at|around) \d/.test(rest))) query.group = /\b(sounds?|noises?)\b/.test(text.toLowerCase()) ? 'sounds' : 'heard';
+      }
+    }
+    if (query.group) { const heard = /\b(hear\w*|heard|audio|listen\w*|sounds?|noises?|said|say|says|spoken|speak\w*|talk\w*|speech|words?|anyone|anybody|someone|somebody|people|they|mention\w*|going off|went off|go off|using|used|like|moments?)\b/; while (take(heard)); }
+  }
+  for (const [pattern, what] of outside) if (!(listened && what.startsWith('what anyone said')) && pattern.test(rest)) return {outside:`The timeline cannot tell you ${what}.`};
 
   take(/\bin the first\s+(\d+(?:\.\d+)?)\s*(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h)\b/, m => { query.to = Number(m[1]) * unit[m[2]]; });
   // What kind of answer is wanted.
@@ -162,7 +211,7 @@ export function readQuestion(record, text) {
     if (t === null) return {unread:[at[1]]};
     // A moment question takes no other condition. Anything else in it is reported back, not dropped.
     take(new RegExp(String.raw`\b(?:at|around)\s+${MOMENT}`));
-    const extra = rest.split(' ').filter(w => w && !filler.has(w) && !momentWords.has(w) && !/^[-–.:]+$/.test(w));
+    const extra = rest.split(' ').filter(w => w && !filler.has(w) && !momentWords.has(w) && !(listened && /^hear(d)?$/.test(w)) && !/^[-–.:]+$/.test(w));
     return extra.length ? {unread:extra} : {ask:'at', at:t, query};
   }
 
@@ -182,7 +231,7 @@ export function readQuestion(record, text) {
   take(/\b(?:to(?:ward)?s?\s+)?(?:the\s+)?(?:screen\s+)?(left|right)\b(?=.*$)/, m => { if (/\b(mov\w+|walk\w*|going|went|head\w*|direction|travel\w*|toward\w*)\b/.test(rest + m[0])) { query.way = m[1]; query.group = 'travel'; } else rest += ` ${m[1]} `; });
   for (const [kind, pattern] of [['moved', /\b(camera|picture) (moved|shifted|move|shift|turned|zoom(ed)?)\b|\bzoom(ed)?\b/], ['dark', /\b(picture )?(went )?dark\b/], ['frozen', /\b(picture )?(frozen|froze|stuck)\b/], ['covered', /\b(picture |camera |lens )?(covered|blank|blocked)\b/]])
     if (take(pattern)) { query.picture = kind; query.group = 'picture'; break; }
-  for (const [id, pattern] of kindWords) while (take(pattern)) query.group ??= id;
+  if (!['speech', 'sounds', 'heard', 'loud'].includes(query.group)) for (const [id, pattern] of kindWords) while (take(pattern)) query.group ??= id;
   // A detector class by its own name, such as "car".
   const labels = [...new Set(record.entries.filter(e => e.class && e.channel === 'objects').map(e => e.class))].sort((a, b) => b.length - a.length);
   for (const label of labels) {
@@ -190,7 +239,7 @@ export function readQuestion(record, text) {
   }
   // A question about people is about the class "person", whether or not any person was detected and whatever kind of entry
   // is asked for. Body movement and unmeasured time have no class of their own, so they are left as they are.
-  if (query.label === null && /\b(people|persons?|anyone|anybody|someone|somebody)\b/.test(text.toLowerCase()) && !['movement', 'gap', 'together'].includes(query.group)) query.label = 'person';
+  if (query.label === null && /\b(people|persons?|anyone|anybody|someone|somebody)\b/.test(text.toLowerCase()) && !['movement', 'gap', 'together', 'speech', 'sounds', 'heard', 'loud'].includes(query.group)) query.label = 'person';
   // An area was asked for but nothing more specific: time in that area.
   if (query.area && (!query.group || query.group === 'objects')) query.group = 'visit';
   if (query.area && query.group === 'stay') query.group = 'visit';
@@ -236,7 +285,9 @@ export function answerQuestion(record, text) {
 
 /** Answers a filter directly, as the filter form does. ask: list, count, duration, first, last, longest, yes-no or who. */
 export function answerQuery(record, filter, ask = 'list') {
-  const query = {...emptyQuery, ...filter}, extent = record.time.extent_seconds, group = query.group ? groupOf(query.group) : null, readAs = describeQuery(record, query);
+  const query = {...emptyQuery, ...filter};
+  if (query.words && !query.group) query.group = 'speech';
+  const extent = record.time.extent_seconds, group = query.group ? groupOf(query.group) : null, readAs = describeQuery(record, query);
   const reply = (kind, text, refs, more = {}) => ({kind, text, refs, query, read:readAs, ...more});
   const asksArea = query.area !== null || ['enter', 'exit', 'visit', 'return'].includes(query.group);
   if (asksArea && !record.patterns) return reply('not-measured', 'Areas are not part of this timeline, so entries, exits and time in an area were not measured.', record.entries.filter(e => e.kind === 'measured' && e.channel === 'objects').map(e => e.id));
@@ -251,10 +302,11 @@ export function answerQuery(record, filter, ask = 'list') {
       `${name} was not measured${query.from !== null || query.to !== null ? ' in that time' : ''}${coverage.reason ? ` (${coverage.reason})` : ''}. That says nothing about whether there were any ${what}.`,
       refs.length ? refs : record.entries.filter(e => e.kind === 'measured' && e.channel === 'objects').map(e => e.id));
   }
+  const transcript = query.group === 'speech' ? query.words ? ' The words come from a machine transcript, which can miss or mishear them.' : ' Who was speaking is not known.' : '';
   const ids = entries.map(e => e.id), noun = group ? group.noun : ['entry', 'entries'], partly = coverage.unmeasured_seconds > 0 && query.group !== 'gap'
     ? ` ${seconds(coverage.unmeasured_seconds)} of that time ${coverage.unmeasured_seconds === 1 ? 'was' : 'were'} not measured.` : '';
   const basis = [...coverage.measured, ...coverage.gaps];
-  if (!entries.length) return reply('answer', `None found: no ${group ? group.label.toLowerCase() : 'entries'} match (${readAs}).${partly} ${caveat}`, basis.length ? basis : record.entries.filter(e => e.kind === 'measured').slice(0, 1).map(e => e.id), {gaps:coverage.gaps});
+  if (!entries.length) return reply('answer', `None found: no ${group ? group.label.toLowerCase() : 'entries'} match (${readAs}).${partly} ${caveat}${transcript}`, basis.length ? basis : record.entries.filter(e => e.kind === 'measured').slice(0, 1).map(e => e.id), {gaps:coverage.gaps});
   const first = entries[0], longest = entries.reduce((a, b) => span(b) > span(a) ? b : a), total = entries.reduce((n, e) => n + span(e), 0);
   const when = e => e.end > e.start ? `from ${clock(e.start)} to ${clock(e.end)}` : `at ${clock(e.start)}`;
   let said;
@@ -266,5 +318,5 @@ export function answerQuery(record, filter, ask = 'list') {
   else if (ask === 'who') said = `${list([...new Set(entries.map(e => e.track !== null && e.track !== undefined ? `${e.class ?? 'track'} #${e.track}` : e.label))].slice(0, 8))}${entries.length > 8 ? ' and more' : ''}. These are track numbers, not people: one person can have several, and a number says nothing about who it is.`;
   else said = `${ask === 'yes-no' ? 'Yes: ' : ''}${plural(entries.length, noun)} ${entries.length === 1 ? 'matches' : 'match'} (${readAs}). The first is ${first.label}, ${when(first)}.`;
   if (query.group === 'objects' || query.group === 'stay') said += ' A track is one box followed over time, not a count of different people.';
-  return reply('answer', (said.trim() + partly).replace(/\s+/g, ' '), ids, {gaps:coverage.gaps});
+  return reply('answer', (said.trim() + partly + transcript).replace(/\s+/g, ' '), ids, {gaps:coverage.gaps});
 }

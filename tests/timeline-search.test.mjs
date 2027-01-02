@@ -56,9 +56,9 @@ test('search by kind, area, track, time range and duration', () => {
 
 test('typed searches are read by the fixed grammar, including both examples from the brief', () => {
   const q = text => readQuestion(record, text).query;
-  assert.deepEqual(q('entries into Door after 2:00'), {group:'enter', label:null, area:'Door', track:null, way:null, picture:null, from:120, to:null, longer:null, shorter:null});
-  assert.deepEqual(q('stays longer than 30 seconds'), {group:'stay', label:null, area:null, track:null, way:null, picture:null, from:null, to:null, longer:30, shorter:null});
-  assert.deepEqual(q('Exits from the Staff door between 0:10 and 90 seconds'), {group:'exit', label:null, area:'Staff door', track:null, way:null, picture:null, from:10, to:90, longer:null, shorter:null});
+  assert.deepEqual(q('entries into Door after 2:00'), {group:'enter', label:null, area:'Door', track:null, way:null, picture:null, sound:null, words:null, from:120, to:null, longer:null, shorter:null});
+  assert.deepEqual(q('stays longer than 30 seconds'), {group:'stay', label:null, area:null, track:null, way:null, picture:null, sound:null, words:null, from:null, to:null, longer:30, shorter:null});
+  assert.deepEqual(q('Exits from the Staff door between 0:10 and 90 seconds'), {group:'exit', label:null, area:'Staff door', track:null, way:null, picture:null, sound:null, words:null, from:10, to:90, longer:null, shorter:null});
   assert.equal(q('cars in the first 2 minutes').to, 120);
   assert.equal(q('cars in the first 2 minutes').label, 'car');
   assert.equal(q('track #3').track, 3);

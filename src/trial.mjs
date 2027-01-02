@@ -27,6 +27,9 @@ export const trialGroups = [
   {id:'vehicle-stop', label:'Vehicle stops and later moves', test:e => e.kind === 'vehicle-stop', ask:() => 'Does the vehicle stand still for about this long and then move?'},
   {id:'movement', label:'Body movement', test:e => !['measured', 'not-measured'].includes(e.kind) && (['mouth', 'arms', 'posture'].includes(e.channel) || e.channel.startsWith('person-')), ask:e => `Does this happen here: ${e.label.toLowerCase()}?`},
   {id:'picture', label:'Picture health', test:e => e.channel === 'picture' && e.kind.startsWith('picture-'), ask:e => `Is this true of the picture here: ${e.label.toLowerCase()}?`},
+  {id:'speech', label:'Speech', test:e => e.kind === 'speech', ask:e => e.words ? 'Is someone speaking here, and do the words match what you hear?' : 'Is someone speaking here?'},
+  {id:'sounds', label:'Sounds', test:e => e.channel === 'sounds' && e.kind.startsWith('sound-'), ask:e => `Do you hear this within about two seconds of here: ${e.label.toLowerCase()}?`},
+  {id:'loud', label:'Sudden loud moments', test:e => e.kind === 'loud', ask:() => 'Does the sound suddenly become much louder here?'},
 ];
 const special = {
   quiet:{label:'Quiet stretches (nothing found)', ask:'Nothing was found in these seconds. Is the picture really free of people and objects?'},

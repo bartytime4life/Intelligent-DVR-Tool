@@ -4,7 +4,7 @@ import { answerQuery, answerQuestion, emptyQuery, groups, readTime, MAX_QUESTION
 
 const PAGE = 20;
 const range = e => e.end > e.start ? `${clock(e.start)} – ${clock(e.end)}` : clock(e.start);
-const blank = {group:'', area:'', track:'', from:'', to:'', longer:'', shorter:''};
+const blank = {group:'', area:'', track:'', words:'', from:'', to:'', longer:'', shorter:''};
 const heading = {answer:'Answer', 'not-measured':'Not measured', outside:'Outside what was measured', unread:'Not understood'};
 
 // Search and fixed-rule questions over one timeline. Nothing here is written by a language model.
@@ -24,7 +24,7 @@ export default function FindAsk({record, live, onOpen}) {
     const number = (value, name) => { if (value.trim() === '') return null; const n = Number(value); if (!Number.isFinite(n) || n < 0) throw Error(`${name} must be a number of seconds, zero or more.`); return n; };
     try {
       const query = {...emptyQuery, group:form.group || null, area:form.area || null, from:time(form.from, 'From'), to:time(form.to, 'To'),
-        longer:number(form.longer, 'Longer than'), shorter:number(form.shorter, 'Shorter than'), track:form.track.trim() === '' ? null : Number(form.track)};
+        longer:number(form.longer, 'Longer than'), shorter:number(form.shorter, 'Shorter than'), track:form.track.trim() === '' ? null : Number(form.track), words:form.words.trim().toLowerCase() || null};
       if (query.track !== null && (!Number.isInteger(query.track) || query.track < 1)) throw Error('Track must be a whole number, such as 3.');
       if (query.from !== null && query.to !== null && query.to < query.from) throw Error('To must not be earlier than From.');
       show(answerQuery(record, query));
@@ -41,12 +41,13 @@ export default function FindAsk({record, live, onOpen}) {
       <input id={`${id}-q`} type="text" value={text} maxLength={MAX_QUESTION} onChange={e => setText(e.target.value)} placeholder={areas.length ? `entries into ${areas[0].name} after 0:30` : 'stays longer than 30 seconds'} autoComplete="off" />
       <button type="submit" className="button">Find</button>
     </form>
-    <p className="hint">Answers come from fixed rules over the entries below. No AI model reads your question or writes the answer. Try “stays longer than 30 seconds”, “how many people”, “when was track #1 first seen” or “what happened at 0:10”.</p>
+    <p className="hint">Answers come from fixed rules over the entries below. No AI model reads your question or writes the answer. Try “stays longer than 30 seconds”, “how many people”, “when was track #1 first seen” or “what happened at 0:10”.{record.sound ? ' For sound, try “when was delivery said” or “was an alarm heard”.' : ''}</p>
     <details className="find-ask-filters"><summary>Search with filters instead</summary>
       <form onSubmit={filter}>
         <label>Kind<select aria-label="Kind of entry" value={form.group} onChange={set('group')}><option value="">Every kind</option>{groups.map(g => <option key={g.id} value={g.id}>{g.label}</option>)}</select></label>
         {areas.length > 0 && <label>Area<select aria-label="Area" value={form.area} onChange={set('area')}><option value="">Any area</option>{areas.map(a => <option key={a.name}>{a.name}</option>)}</select></label>}
         <label>Track number<input type="text" inputMode="numeric" value={form.track} onChange={set('track')} /></label>
+        {record.sound && <label>Spoken words<input type="text" value={form.words} maxLength={80} onChange={set('words')} /></label>}
         <label>From<input type="text" value={form.from} onChange={set('from')} placeholder="0:00" /></label>
         <label>To<input type="text" value={form.to} onChange={set('to')} placeholder={clock(record.time.extent_seconds).replace(/\.\d$/, '')} /></label>
         <label>Longer than (seconds)<input type="text" inputMode="decimal" value={form.longer} onChange={set('longer')} /></label>

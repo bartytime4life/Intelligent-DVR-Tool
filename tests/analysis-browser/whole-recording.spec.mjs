@@ -83,11 +83,17 @@ test('a 31-minute recording is analyzed in parts, resumed after a cancel and joi
   await expect(zoom).toContainText('Showing all 31:00.0');
   expect(await timeline.locator('.context-entries li').count()).toBeGreaterThanOrEqual(near);
 
+  // A long recording is listened to in one go. This one has no sound track, which is not silence.
+  const sound = page.getByRole('region', {name:'Sound', exact:true});
+  await sound.getByRole('button', {name:'Listen to this recording'}).click();
+  await expect(sound.getByRole('status')).toContainText('This recording has no sound track.', {timeout:30000});
+  await expect(timeline.locator('.context-summary')).toContainText('so nothing could be listened to');
+
   // The joined timeline exports under its own schema version and names its parts.
   const download = page.waitForEvent('download');
   await timeline.getByRole('button', {name:'Download timeline JSON'}).click();
   const file = JSON.parse(await (await import('node:fs/promises')).readFile(await (await download).path(), 'utf8'));
-  expect(file.schema).toBe('intelligent-dvr.context-timeline.v8');
+  expect(file.schema).toBe('intelligent-dvr.context-timeline.v9');
   expect(file.source.kind).toBe('recording-in-parts');
   expect(file.whole.parts.map(p => p.state)).toEqual(['measured', 'measured', 'measured']);
   expect(file.whole.track_links).toBeGreaterThan(0);

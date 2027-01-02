@@ -39,6 +39,7 @@ from .enhancement import PROFILE as ENHANCEMENT_PROFILE, validate_trace as valid
 from .faces import DETECTOR as FACE_DETECTOR, RECOGNIZER as FACE_RECOGNIZER, EMBEDDING, verify_model
 from .people import PeopleStore, CONSENT_STATEMENT, PEOPLE_LIMIT, append_view, valid_name, now as utc_now
 from .media_coverage import HEADER_BYTES, transport_stream, validate as validate_coverage
+from .sound import SoundRuns
 from .whole_recording import WholeRuns
 from .playback_copy import CopyError, PlaybackCopies
 from .movement import MovementRuns
@@ -226,7 +227,7 @@ def load_trained(directory):
 
 class Jobs:
     def __init__(self, recordings, catalog, *, wall_seconds=300, process_factory=subprocess.Popen, state_dir=None, allow_import=False,
-                 training_dir=None, people_dir=None, face_runner=None, backend=DEFAULT_BACKEND, gpu_slot=None, whole_dir=None, movement_seconds=None):
+                 training_dir=None, people_dir=None, face_runner=None, backend=DEFAULT_BACKEND, gpu_slot=None, whole_dir=None, movement_seconds=None, sound_models=None):
         # Resolved once (OS links above it are fine); the folder and its entries are not links.
         recordings = anchor(recordings)
         if not recordings.is_dir() or recordings.is_symlink():
@@ -261,7 +262,7 @@ class Jobs:
         self.diagnostics = Diagnostics(self.store.directory / 'diagnostics' if self.store else None)
         self.store_failed = False
         self.retained_directory = None
-        self.playback, self.movement = PlaybackCopies(), MovementRuns()
+        self.playback, self.movement, self.sound = PlaybackCopies(), MovementRuns(), SoundRuns(sound_models)
         self.model_cache = None  # (path, sha256, file signature) verified for the current owner's session
         if self.store:
             self.job, self.retained_directory = self.store.job, self.store.job_directory
@@ -580,13 +581,14 @@ class Jobs:
             return dict(self.job) if self.job else None
 
     def _no_copy_running(self, allowed=None):
-        for task, name in ((self.playback, 'A playable copy is being made'), (self.movement, 'Movement is being measured')):
+        for task, name in ((self.playback, 'A playable copy is being made'), (self.movement, 'Movement is being measured'),
+                           (self.sound, 'A recording is being listened to')):
             if task is not allowed and task.running:
                 raise JobError('BUSY', f'{name}. Wait for it or cancel it first.', 409)
 
     def start_copy(self, kind, key, source, expected_sha=None, **arguments):
-        """Explicit viewing copy or movement measurement of an analyzed recording; never overlaps
-        analysis, recording, imports or the other one."""
+        """Explicit viewing copy, movement measurement or listening step for an analyzed recording; never
+        overlaps analysis, recording, imports or one of the others."""
         task = getattr(self, kind)
         with self.lock:
             if self.closed:
@@ -971,6 +973,7 @@ class Jobs:
             self.cancel_event.set()
         self.playback.close()
         self.movement.close()
+        self.sound.close()
         if self.thread:
             self.thread.join(timeout=10)
         if self.directory and (not self.thread or not self.thread.is_alive()):
@@ -979,7 +982,14 @@ class Jobs:
             self.store.close()
 
 
-COPY_PATH = re.compile('/api/(analysis/jobs|library/items)/([a-f0-9]{32})/(?:(movement|playback)(/cancel)?|playback(/video))')
+COPY_PATH = re.compile('/api/(?:(analysis/jobs|library/items)/([a-f0-9]{32})/(?:(movement|playback|sound)(/cancel)?|playback(/video))'
+                       '|(analysis/whole/runs)/([a-f0-9]{32})/(sound)(/cancel)?)')  # A long recording is listened to in one go.
+
+
+def copy_path(path):
+    """(collection, item, task, cancel, video) or None."""
+    match = COPY_PATH.fullmatch(path)
+    return match and (match.groups()[:5] if match[1] else (*match.groups()[5:], None))
 
 
 class LocalServer(ThreadingHTTPServer):
@@ -1153,20 +1163,21 @@ class Handler(BaseHTTPRequestHandler):
                 body = json.loads(self.rfile.read(length))
             except (ValueError, UnicodeError):
                 raise JobError('BODY', 'Invalid JSON request.') from None
-            match = COPY_PATH.fullmatch(path)
-            if match and not match[5]:
+            match = copy_path(path)
+            if match and not match[4]:
+                place, item, task, cancel, _ = match
                 if body != {}:
                     raise JobError('BODY', 'This action takes an empty object.')
                 if jobs is None:
                     raise JobError('ANALYSIS_DISABLED', 'Recording analysis is not configured.', 503)
-                key = match[1] + '/' + match[2]
-                if match[4]:
-                    return self._json(jobs.copy_call(match[3], 'cancel', key))
-                saved = match[1] == 'library/items'
-                source, sha = library.copy_source(match[2]) if saved else (jobs.artifact(match[2], 'source')[0], None)
-                review = {} if match[3] == 'playback' else {
-                    'review': str(source.parent / 'review.json' if saved else jobs.artifact(match[2], 'result')[0])}
-                return self._json(jobs.start_copy(match[3], key, source, sha, **review), 202)
+                key = place + '/' + item
+                if cancel:
+                    return self._json(jobs.copy_call(task, 'cancel', key))
+                saved = place == 'library/items'
+                source, sha = (library.copy_source(item) if saved else jobs.whole.source_path(item) if place == 'analysis/whole/runs'
+                               else (jobs.artifact(item, 'source')[0], None))
+                review = {'review': str(source.parent / 'review.json' if saved else jobs.artifact(item, 'result')[0])} if task == 'movement' else {}
+                return self._json(jobs.start_copy(task, key, source, sha, **review), 202)
             if path == '/api/library/configure':
                 return self._json(library.configure(body))
             if path == '/api/library/start':
@@ -1242,12 +1253,13 @@ class Handler(BaseHTTPRequestHandler):
             if match:
                 return self._json(jobs.whole.forget(match[1]))
         if self.command == 'GET':
-            match = COPY_PATH.fullmatch(path)
-            if match and not match[4] and jobs is not None:
-                key = match[1] + '/' + match[2]
-                if match[5]:
+            match = copy_path(path)
+            if match and not match[3] and jobs is not None:
+                place, item, task, _, video = match
+                key = place + '/' + item
+                if video:
                     return self._file(jobs.copy_call('playback', 'open', key), 'video/mp4')
-                return self._json(jobs.copy_call(match[3], 'status', key))
+                return self._json(jobs.copy_call(task, 'status', key))
             if path == '/api/library/status':
                 return self._json(library.status())
             if path == '/api/setup/cameras':
@@ -1372,7 +1384,8 @@ def main(argv=None):
                         training_dir=args.config.absolute().parent / 'trained' if args.allow_training else None,
                         people_dir=args.config.absolute().parent / 'people' if args.allow_face_enrollment else None,
                         backend=args.analysis_backend or DEFAULT_BACKEND, gpu_slot=gpu_slot,
-                        whole_dir=args.whole_state_dir or args.config.absolute().parent / '.whole-recordings', movement_seconds=args.movement_budget_minutes * 60)
+                        whole_dir=args.whole_state_dir or args.config.absolute().parent / '.whole-recordings', movement_seconds=args.movement_budget_minutes * 60,
+                        sound_models=args.config.absolute().parent / 'sound')
             diagnostics = jobs.diagnostics
             library = BackupLibrary(jobs, args.backup_state_dir or args.config.absolute().parent / '.backup-library')
             # Live AI reuses the reviewed catalog; it runs only after Start AI on a Monitor tile.

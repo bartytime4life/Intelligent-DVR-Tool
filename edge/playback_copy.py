@@ -123,7 +123,7 @@ def make(source, output, progress=lambda frames: None, *, max_frames=MAX_FRAMES,
             'use': 'Viewing only. Detections, rules and fingerprints belong to the parent recording.'}
 
 
-def worker(codes, *, file_bytes):
+def worker(codes, *, file_bytes, cpu_seconds=None):
     """Wrap one child task: args.json in, progress.json while it runs, record.json or a failure code out."""
     def wrap(task):
         def work(directory):
@@ -131,7 +131,7 @@ def worker(codes, *, file_bytes):
             directory = Path(directory)
             if sys.platform != 'linux':
                 watch_parent_pipe()
-            handle = constrain(cpu_seconds=2 * CPU_SECONDS, file_bytes=file_bytes)
+            handle = constrain(cpu_seconds=cpu_seconds or 2 * CPU_SECONDS, file_bytes=file_bytes)
             last = 0
             def write(name, value):
                 temporary = directory / (name + '.tmp')

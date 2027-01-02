@@ -138,7 +138,7 @@ The run's manifest is `intelligent-dvr.whole-recording.v1`
 ([source](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/edge/whole_recording.py)). It names the recording's fingerprint, the model
 and rules, the limits, and for each part its frames, times, state and the fingerprint of
 the part that was analyzed. The joined timeline exports as
-`intelligent-dvr.context-timeline.v8`, which since v5 has a `whole` section with the parts, gaps,
+`intelligent-dvr.context-timeline.v9`, which since v5 has a `whole` section with the parts, gaps,
 breaks and the number of track links, and the source kind `recording-in-parts`
 ([joining source](https://github.com/bartytime4life/Intelligent-DVR-Tool/blob/main/src/recording-parts.mjs)). Earlier timeline files stay readable.
 
