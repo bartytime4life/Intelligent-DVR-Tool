@@ -111,7 +111,7 @@ Accuracy on real footage is unmeasured, and field acceptance stays on **HOLD**.
 
 ## Saved record
 
-The timeline download (`intelligent-dvr.context-timeline.v9`) has a `patterns` field with
+The timeline download (`intelligent-dvr.context-timeline.v10`) has a `patterns` field with
 the method, every threshold, the definitions and the areas used. Each pattern entry
 names the entries it came from in `refs`.
 

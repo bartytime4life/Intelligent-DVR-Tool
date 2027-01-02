@@ -66,6 +66,18 @@ SOUND = {
     'WORKER_KILLED': 'The operating system stopped the listening step, possibly for low memory. Check free memory and retry.',
     'WORKER_CRASHED': 'The listening step stopped in native code. Export the recording again from the DVR as MP4, then retry.',
 }
+# Printed-clock child (edge.printed_clock). It reads the date and time printed on the pictures and changes nothing.
+CLOCK = {
+    'CLOCK_SOURCE': 'The pictures of this recording could not be read. Export it again from the DVR as MP4, then retry.',
+    'CLOCK_MODELS': 'The text reader is not installed on this computer. The guide below shows the one step that installs it.',
+    'CLOCK_MODELS_UNUSABLE': 'The text reader on this computer could not be used. Delete its folder and install it again, as the guide below shows.',
+    'DEPENDENCY_MISSING': 'Required video dependencies are missing or incompatible. Rerun the installer.',
+    'MEMORY_LIMIT': 'Reading the clock reached its memory limit. Use a shorter or lower-resolution recording.',
+    'CPU_LIMIT': 'Reading the clock reached its CPU-time limit. Use a shorter part of the recording.',
+    'FILE_SIZE_LIMIT': 'The clock record would be too large. Use a shorter part of the recording.',
+    'WORKER_KILLED': 'The operating system stopped the clock reader, possibly for low memory. Check free memory and retry.',
+    'WORKER_CRASHED': 'The clock reader stopped in native code. Export the recording again from the DVR as MP4, then retry.',
+}
 # Whole-recording children (edge.whole_recording): plan the parts, then copy one part. The original is never changed.
 WHOLE = {
     'WHOLE_SOURCE': 'The recording could not be read in full, so it could not be divided into parts. Export it again from the DVR as MP4, then retry.',

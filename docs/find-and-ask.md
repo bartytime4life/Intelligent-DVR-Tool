@@ -29,6 +29,7 @@ area, track number, time range and length yourself.
 | A count or a total | `how many people`, `how long was track 1 in Door` |
 | First, last, longest | `when was track #3 first seen`, `last exit`, `longest stay in Door` |
 | One moment | `what happened at 1:30` |
+| The [printed clock](printed-clock.md), once confirmed | `when did the clock jump` |
 | Something heard, after [listening](sound.md) | `when was delivery said`, `did anyone say "back door"`, `was an alarm heard`, `sudden loud moments` |
 
 You can combine them: `entries into Door after 2:00`. Times compare the moment an entry
@@ -50,7 +51,8 @@ and a track number is never an identity.
 
 **Save timeline file** (beside **Download timeline JSON**) writes one file with the
 analysis results, your areas and thresholds, any movement measured for each person, and
-anything heard, including the words.
+anything heard, including the words, and the [printed clock](printed-clock.md) with your
+confirmation.
 It holds no video and no stills.
 
 To open it again:
