@@ -1,7 +1,7 @@
 import { mergeRecognitionEvents } from './recognition.mjs';
 import { nearest } from './kinescope.mjs';
 import { findPatterns, patternDefinitions, PATTERN_METHOD, defaultSettings, ruleAreas, VEHICLES } from './patterns.mjs';
-import { liveGaps, liveTrackName } from './live-timeline.mjs';
+import { checkLiveHealth, liveGaps, liveTrackName } from './live-timeline.mjs';
 import { wholeGaps } from './recording-parts.mjs';
 import { checkMovement, gapReasons, movementKinds, movementLanes } from './track-movement.mjs';
 import { checkWholeMovement, movementSummary, partReasons, wholeLanes, WHOLE_MOVEMENT_METHOD, WHOLE_MOVEMENT_SCHEMA } from './whole-movement.mjs';
@@ -9,7 +9,7 @@ import { checkHealth, checkHealthSettings, defaultHealthSettings, healthDefiniti
 
 // One account of one recording. Joins results the app already has; it runs no
 // model and infers nothing between the pieces. Speech guesses never enter it.
-export const CONTEXT_SCHEMA = 'intelligent-dvr.context-timeline.v7';
+export const CONTEXT_SCHEMA = 'intelligent-dvr.context-timeline.v8';
 export const CONTEXT_METHOD = 'joined-results-v1';
 export const SIGHTING_SCORE = .5;
 export const MAX_ENTRIES = 5000;
@@ -90,9 +90,11 @@ export function buildContext(run, {movement = null, people = null, patterns = nu
   const inParts = people?.record?.schema === WHOLE_MOVEMENT_SCHEMA ? wholeLanes(checkWholeMovement(people.record, run), run, people) : null;
   if (people && !inParts) checkMovement(people.record, run);
   if (health?.failed && !health.record) health = null, healthFailed = true;
-  if (health) checkHealth(health.record, run);
+  if (health) (live ? checkLiveHealth : checkHealth)(health.record, run);
   const healthUsed = health && checkHealthSettings({...defaultHealthSettings, ...health.settings});
-  const sick = health ? healthIntervals(health.record, healthUsed) : [];
+  // A live stretch never runs through a pause: nothing is known about the picture while no sample arrived.
+  const apart = e => live && !['moved', 'changed'].includes(e.kind) ? without([[e.start, e.end]], holes.map(g => [g.start, g.end])).map(([a, b]) => ({...e, start:a, end:b})) : [e];
+  const sick = health ? healthIntervals(health.record, healthUsed).flatMap(apart) : [];
   // Where the picture itself moved or changed everywhere. Positions before and after cannot be compared.
   const shifts = sick.filter(e => e.kind === 'moved' || e.kind === 'changed').map(e => [e.start, e.end]);
   const seconds = trace.frames.map((f, i) => timeline ? timeline[i].seconds : f.seconds);
@@ -221,12 +223,14 @@ export function buildContext(run, {movement = null, people = null, patterns = nu
     // than that (one analyzed only up to the limit on parts, say) keeps its tail not measured. A difference smaller than the
     // time between two pictures is only the two clocks rounding differently.
     const asked = health.record.extent_seconds, whole = extent - asked <= health.record.interval_seconds;
-    measured.picture = [[rows[0].t, Math.min(extent, health.record.stopped ? last : whole ? Math.max(last, extent) : Math.max(last, asked))]].filter(([a, b]) => b > a);
+    measured.picture = live ? without([[rows[0].t, extent]], holes.map(g => [g.start, g.end]))
+      : [[rows[0].t, Math.min(extent, health.record.stopped ? last : whole ? Math.max(last, extent) : Math.max(last, asked))]].filter(([a, b]) => b > a);
     sick.forEach((e, n) => add({id:`picture-${e.kind}-${n + 1}`, channel:'picture', kind:`picture-${e.kind}`, label:healthLabels[e.kind], start:Math.min(e.start, extent), end:Math.min(e.end, extent),
       sample:nearest(display, e.start)?.index ?? null, ...(e.detail ? {detail:e.detail} : {})}));
   }
+  const thinned = live?.thinned ?? [];
   const liveGap = (a, b) => [...new Set(holes.filter(g => g.start < b - 1e-6 && g.end > a + 1e-6).map(g => holeText[g.reason]))].join(', ') || null;
-  const patternGap = (channel, a, b) => withheld[channel] || liveGap(a, b) || (PLACED.includes(channel) && shifts.some(([x, y]) => a >= x - 1e-3 && a < y + 1e-3) ? 'the picture shifted or changed' : null) || (found.breaks.some(([x, y]) => a >= x - 1e-3 && a < y) ? 'no picture was checked often enough' :
+  const patternGap = (channel, a, b) => withheld[channel] || liveGap(a, b) || (PLACED.includes(channel) && shifts.some(([x, y]) => a >= x - 1e-3 && a < y + 1e-3) ? 'the picture shifted or changed' : null) || (found.breaks.some(([x, y]) => a >= x - 1e-3 && a < y) ? (thinned.some(t => a >= t.start - 1e-3 && a < t.end) ? 'older samples were thinned' : 'no picture was checked often enough') :
     found.full !== null && a >= found.full - 1e-3 ? 'the list is full' : found.crowded.some(([x, y]) => a >= x - 1e-3 && a < y) ? 'too many people to compare' : null);
 
   // One short entry per reason a stretch was not measured, taken from the measurement itself.
@@ -284,7 +288,9 @@ export function buildContext(run, {movement = null, people = null, patterns = nu
     picture_health:health ? {method:HEALTH_METHOD, settings:healthUsed, definitions:healthDefinitions, moments:health.record.samples.length, interval_seconds:health.record.interval_seconds,
       stopped:health.record.stopped, shifted_while_declared_fixed:fixedCamera && shifts.length > 0} : null,
     live:live && {started_at:live.started_at, running:live.running, window_seconds:live.window_seconds, sessions:live.sessions, dropped_frames:live.dropped_frames,
-      gaps:live.gaps.map(g => ({start:round(g.start), end:round(g.end), reason:g.reason}))},
+      gaps:live.gaps.map(g => ({start:round(g.start), end:round(g.end), reason:g.reason})),
+      keep_seconds:live.keep_seconds ?? live.window_seconds, limits:live.limits ?? null, recording:null, saved_at:live.saved_at ?? null,
+      thinned:thinned.map(t => ({start:round(t.start), end:round(t.end), interval_seconds:t.interval_seconds}))},
     whole:whole && {method:whole.method, run:whole.key, recording:whole.recording, length_known:whole.length_known, link_iou:whole.link_iou, track_links:whole.links,
       parts:whole.parts, gaps:whole.gaps, breaks:whole.breaks},
     // With a lane for each person, the rows for one unlinked person appear only when that was measured too.
@@ -299,6 +305,9 @@ export function buildContext(run, {movement = null, people = null, patterns = nu
     'A track follows one box. It is not a person, and one person can have several tracks.',
     ...(live ? ['Made live, with no recording behind it. Nothing here can be played back.', 'Track numbers start again with each AI session, so nobody is followed across a stop or a disconnect.',
       'Times come from this browser’s clock when it captured each picture. The camera’s own delay is unknown.', 'Raised wrists, posture and mouth movement are not measured live.'] : []),
+    ...thinned.map(t => `From ${clock(t.start)} to ${clock(t.end)} only one sample in about ${t.interval_seconds} seconds was kept, to stay inside the memory limit. Anything in view for less than that may be missing there, and time in areas, direction and nearness are not measured there unless the longest break allows it.`),
+    ...(live?.saved_at ? ['Opened from a saved file. It cannot be added to, and there is no recording to check it against.'] : []),
+    ...(live && health ? ['Live picture health compares small grey copies of pictures already taken for AI, about every 2 seconds. The copies are not kept.'] : []),
     ...(whole ? [`Analyzed in ${whole.parts.length} parts and joined. A track number carries from one part to the next only when its box overlaps by at least ${Math.round(whole.link_iou * 100)}% on pictures both parts looked at.`,
       'After a part that was not measured, track numbers start again and nothing is followed across it.',
       'A rule that was already met before a part began is not repeated, so a rule whose waiting time is longer than the replay before each part can be reported late or twice.'] : []),
@@ -348,6 +357,7 @@ export function summarize(record) {
     for (const gap of [...skipped].sort((a, b) => (b.end - b.start) - (a.end - a.start) || a.start - b.start).slice(0, 4))
       say(`Not measured ${when(gap)}${gap.label.slice(gap.label.indexOf(' ('))}.`, [gap]);
     if (skipped.length > 4) say(`${plural(skipped.length - 4, 'shorter gap')} also not measured.`, skipped);
+    for (const t of live.thinned ?? []) say(`Older samples were thinned: from ${clock(t.start)} to ${clock(t.end)} one in about ${t.interval_seconds} seconds was kept.`, checked.length ? [checked[0]] : skipped.slice(0, 1));
   } else say(`People and objects were checked about every ${time.sample_interval_seconds.toFixed(2)} seconds ${when(looked)}` +
     (time.length_known ? ` of a ${total} recording.` : '. The full length of the recording is not known.'), [looked]);
   if (!live && skipped.length) say(skipped.length > 4 ? `People and objects were not measured in ${skipped.length} stretches, ${row('objects').unmeasured_seconds.toFixed(1)} seconds in all. The first is ${when(skipped[0])}${skipped[0].label.includes(' (') ? skipped[0].label.slice(skipped[0].label.indexOf(' (')) : ''}.`

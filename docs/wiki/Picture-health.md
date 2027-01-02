@@ -73,7 +73,7 @@ going dark and coming back is one finding, not three.
 
 ## Saved record
 
-The timeline download (`intelligent-dvr.context-timeline.v7`) has a `picture_health`
+The timeline download (`intelligent-dvr.context-timeline.v8`) has a `picture_health`
 field with the method `sampled-picture-v1`, the thresholds, the definitions, how many
 moments were checked, and whether a shift was found while the camera was declared
 fixed. The findings are entries on the `picture` row. A [saved timeline](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Find-and-ask)
@@ -84,7 +84,10 @@ keeps the measured numbers (`intelligent-dvr.picture-health.v1`), never the pict
 - Checked on hand-made grey pictures and one drawn recording with a camera turn and a
   dark stretch. That shows the arithmetic and the wording. It says nothing about real
   cameras, real night scenes or real weather.
-- Checked in Chromium on Linux with H.264 video only.
+- Checked in Chromium on Linux only.
+
+Live cameras get the same row from pictures already taken for live AI; see
+[Picture health, live](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Live-timeline#picture-health-live).
 
 ---
 

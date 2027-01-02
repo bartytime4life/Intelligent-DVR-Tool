@@ -111,6 +111,19 @@ export function checkHealth(record, run) {
   return record;
 }
 
+/** A small grey copy of what a video or image element shows now, or null when it has no picture. Measured and replaced; never stored. */
+export function greyCopy(element, doc = globalThis.document) {
+  if (!(element?.videoWidth || element?.naturalWidth)) return null;
+  try {
+    const canvas = doc.createElement('canvas'); canvas.width = WIDTH; canvas.height = HEIGHT;
+    const pen = canvas.getContext('2d', {willReadFrequently:true});
+    pen.drawImage(element, 0, 0, WIDTH, HEIGHT);
+    const rgba = pen.getImageData(0, 0, WIDTH, HEIGHT).data, grey = new Uint8Array(WIDTH * HEIGHT);
+    for (let i = 0; i < grey.length; i++) grey[i] = Math.round(.299 * rgba[i * 4] + .587 * rgba[i * 4 + 1] + .114 * rgba[i * 4 + 2]);
+    return grey;
+  } catch { return null; } // A picture from another site cannot be read. Health is then simply not measured.
+}
+
 /** Moments to look at: evenly spaced, at least a second apart, at most MAX_MOMENTS. */
 export function healthMoments(extent) {
   const interval = Math.max(MIN_INTERVAL, Math.ceil(extent / MAX_MOMENTS * 10) / 10), times = [];
