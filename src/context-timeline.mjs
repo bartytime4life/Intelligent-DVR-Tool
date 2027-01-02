@@ -217,7 +217,11 @@ export function buildContext(run, {movement = null, people = null, patterns = nu
   if (healthFailed) { measured.picture = []; why.picture = [{reason:'health-failed', start:0, end:extent}]; }
   if (health) {
     const rows = health.record.samples, last = rows.at(-1).t + health.record.interval_seconds;
-    measured.picture = [[rows[0].t, Math.min(extent, health.record.stopped ? last : Math.max(last, extent))]].filter(([a, b]) => b > a);
+    // A finished check covers the length it was asked to check, not whatever the recording turns out to be: a recording longer
+    // than that (one analyzed only up to the limit on parts, say) keeps its tail not measured. A difference smaller than the
+    // time between two pictures is only the two clocks rounding differently.
+    const asked = health.record.extent_seconds, whole = extent - asked <= health.record.interval_seconds;
+    measured.picture = [[rows[0].t, Math.min(extent, health.record.stopped ? last : whole ? Math.max(last, extent) : Math.max(last, asked))]].filter(([a, b]) => b > a);
     sick.forEach((e, n) => add({id:`picture-${e.kind}-${n + 1}`, channel:'picture', kind:`picture-${e.kind}`, label:healthLabels[e.kind], start:Math.min(e.start, extent), end:Math.min(e.end, extent),
       sample:nearest(display, e.start)?.index ?? null, ...(e.detail ? {detail:e.detail} : {})}));
   }

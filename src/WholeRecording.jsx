@@ -19,6 +19,10 @@ export default function WholeRecording({ token, whole, model, rules, compatible,
   const running = run?.state === 'running';
   // A full analysis: the run with movement, then the timeline opened, then picture health in the review below.
   const full = useSyncExternalStore(watchFull, fullState), wantFull = useRef(false);
+  // The saved run a full analysis still has to open. It is kept while Recognition is not in front, where nothing can be opened,
+  // and taken up again when the person comes back.
+  const [pendingFull, setPendingFull] = useState(null);
+  useEffect(() => { if (pendingFull && active && !opening) open({id:pendingFull}, true); }, [pendingFull, active, opening]);
   useEffect(() => { setRun(whole.run); setSaved(whole.saved); }, [whole]);
   useEffect(() => { onRunning(running || working || Boolean(opening)); }, [running, working, opening, onRunning]);
   useEffect(() => () => controller.current?.abort(), []);
@@ -50,16 +54,16 @@ export default function WholeRecording({ token, whole, model, rules, compatible,
       : run.state === 'cancelled' ? 'Cancelled. Finished parts are kept. Choose Continue to analyze the rest.'
       : 'The run stopped. Finished parts are kept.');
     // The full analysis goes on by itself: open what there is, then check the picture.
-    if (wantFull.current && run.state === 'completed' && run.saved && run.parts_completed) { wantFull.current = false; open({id:run.saved}, true); }
+    if (wantFull.current && run.state === 'completed' && run.saved && run.parts_completed) { wantFull.current = false; setPendingFull(run.saved); }
     else if (wantFull.current) { wantFull.current = false; setFull(old => old && {...old, health:{state:'waiting', message:run.state === 'cancelled' ? 'not started, because the run was cancelled' : 'not started, because the run has no result to open'}}); }
   }, [run, running]);
   function startFull(body) {
-    wantFull.current = true;
+    wantFull.current = true; setPendingFull(null);
     setFull({key:null, health:null, cancel:null});
     return start({...body, movement:true});
   }
   function cancelFull() {
-    wantFull.current = false;
+    wantFull.current = false; setPendingFull(null);
     if (running) { setFull(old => old && {...old, health:{state:'waiting', message:'not started, because the run was cancelled'}}); return cancel(); }
     full?.cancel?.();
   }
@@ -90,10 +94,12 @@ export default function WholeRecording({ token, whole, model, rules, compatible,
     setOpening(row.id); setError(''); setMessage('Opening…');
     try {
       const value = await openWholeRun(row.id, token.current, signal, { onProgress:setMessage });
-      if (signal.aborted || !reviewOpening.isCurrent(intent)) return;
+      if (signal.aborted) return; // Recognition was left while this was opening. A full analysis keeps what it still has to open.
+      if (!reviewOpening.isCurrent(intent)) { if (asFull) setPendingFull(null); return; } // Something else was opened on purpose.
+      if (asFull) setPendingFull(null);
       if (onResult({...value, full:asFull}, intent) === false) return;
       setMessage(value.file ? 'Timeline opened with its recording.' : 'Timeline opened. Choose the original recording below to watch its moments.');
-    } catch (err) { if (!signal.aborted) { setMessage(''); setError(err.message); } }
+    } catch (err) { if (!signal.aborted) { if (asFull) setPendingFull(null); setMessage(''); setError(err.message); } }
     finally { if (controller.current?.signal === signal) setOpening(null); }
   }
   // Continue needs the same file still in the folder; the service checks its fingerprint again.
@@ -139,7 +145,7 @@ export default function WholeRecording({ token, whole, model, rules, compatible,
           <button className="text-button" disabled={busy || current} onClick={() => forget(row)} aria-label={`Remove saved parts for ${row.recording}`}>Remove</button>
         </div></li>;
     })}</ul>}
-    {opening && <button className="button" onClick={() => controller.current?.abort()}>Cancel opening</button>}
+    {opening && <button className="button" onClick={() => { setPendingFull(null); controller.current?.abort(); }}>Cancel opening</button>}
     {message && <p className="local-analysis-message" role="status">{message}</p>}
     {error && <p className="recognition-error" role="alert">{error}</p>}
   </div>;

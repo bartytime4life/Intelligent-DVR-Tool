@@ -59,6 +59,13 @@ their movement is left out. The page then says so in three places:
 **Measure the movement left out** on the saved run starts a new run with a fresh budget,
 for the missing parts only.
 
+A run cancelled or interrupted while it was measuring a part counts that part as left out too,
+so the same button finishes it. A person seen in only one picture of a part cannot be followed;
+that track is named as not measured, not dropped. If you leave Recognition while the run is
+going, the timeline opens and the picture is checked when you come back. Picture health covers
+the length that was analyzed: on a recording longer than the limit on parts, the rest reads as
+not measured. If the browser cannot keep the picture health result, the step says so.
+
 Other limits, all stated on the page when they apply:
 
 - In each part, the 12 person tracks seen most often are measured. The others are named,

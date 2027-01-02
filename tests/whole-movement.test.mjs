@@ -4,7 +4,7 @@ import { joinParts, parseManifest, WHOLE_SCHEMA_MOVEMENT } from '../src/recordin
 import { buildContext, contextAt } from '../src/context-timeline.mjs';
 import { joinMovement, checkWholeMovement, wholeLanes, wholeJointsAt, movementSummary, WHOLE_MOVEMENT_SCHEMA, MAX_ROWS } from '../src/whole-movement.mjs';
 import { saveTimeline, openSavedTimeline, keepParts } from '../src/saved-timeline.mjs';
-import { fullSteps, storedHealth, storeHealth } from '../src/full-analysis.mjs';
+import { fullSteps, keepHealth, storedHealth, storeHealth } from '../src/full-analysis.mjs';
 import { wholeFixture } from './fixtures/recording-parts.mjs';
 
 // One person stays on the left for the whole recording. Another walks right across both boundaries.
@@ -168,4 +168,62 @@ test('the three steps are reported in plain states, and a finished picture check
   assert.equal(storedHealth(run, storage)?.samples.length, 30);
   kept.set([...kept.keys()][0], JSON.stringify({...health(null), source_sha256:'9'.repeat(64)}));
   assert.equal(storedHealth(run, storage), null); // Another recording's check is never used.
+});
+
+test('a part where every person track was too brief to follow names those tracks as not measured', () => {
+  // The service could follow nobody in part 2 (each person seen too briefly), which is not the same as nobody being there.
+  for (const reason of ['too-brief', 'no-people']) {
+    const {run, record, manifest} = fixture({movement:[{}, {state:'skipped', reason}, {}]});
+    assert.doesNotThrow(() => parseManifest(manifest));
+    const out = wholeLanes(record, run);
+    assert.deepEqual(out.leftOut, [{part:1, start:10, end:20, reason:'not-chosen', tracks:[1, 2]}]);
+    assert.ok(out.lanes.find(l => l.track === 1).gaps.some(g => g.reason === 'not-chosen' && g.start === 10));
+    assert.match(movementSummary(record, run).join('\n'), /Not measured because this track was not among those measured in this part: part 2, with person tracks #1, #2\./);
+  }
+  // A part with nobody tracked in it has nothing to name.
+  const empty = wholeFixture({scene:frame => frame < 100 ? [stays] : [], parts:layout.slice(0, 2)});
+  empty.manifest.schema = WHOLE_SCHEMA_MOVEMENT; empty.manifest.movement = {budget_seconds:3600, used_seconds:1};
+  empty.manifest.parts[0].movement = {state:'completed', sha256:'a'.repeat(64)};
+  empty.manifest.parts[1].movement = {state:'skipped', reason:'no-people'};
+  const run = joinParts(empty.manifest, empty.reviews), record = joinMovement(run, empty.manifest, empty.reviews, new Map([[0, partMovement(empty.manifest, empty.reviews, 0)]]));
+  assert.deepEqual(wholeLanes(record, run).leftOut.filter(g => g.part === 1), []);
+});
+
+test('the summary of movement is worked out once for a record, not on every draw', () => {
+  const {run, record} = fixture();
+  const first = movementSummary(record, run);
+  assert.equal(movementSummary(record, run), first); // The same lines, not made again.
+  // Another record, or the same record against another run, is worked out for itself.
+  const other = fixture({movement:[{}, {state:'skipped', reason:'budget'}, {}]});
+  assert.notDeepEqual(movementSummary(other.record, other.run), first);
+  assert.notEqual(movementSummary(record, {...run}), first);
+});
+
+test('a finished picture check covers the length it was asked to check, and no more of a longer recording', () => {
+  // A recording planned only up to the limit on parts: 10 s were analyzed, and the matched file turns out to be 30 s long.
+  const {manifest, reviews} = wholeFixture({scene:() => [stays], parts:[{first:0, end:100}], complete:false});
+  const run = joinParts(manifest, reviews);
+  const health = extent => ({record:{schema:'intelligent-dvr.picture-health.v1', method:'sampled-picture-v1', source_sha256:run.receipt.source_sha256, width:96, height:54,
+    interval_seconds:1, extent_seconds:extent, stopped:null, samples:Array.from({length:extent}, (_, t) => ({t, mean:90, detail:12, change:null, blocks:null, shift:null, explained:null}))}});
+  const covered = (extent, duration) => buildContext(run, {duration, sourceMatched:true, health:health(extent)}).coverage.find(c => c.channel === 'picture');
+  // The picture was checked for those 10 s only, so the other 20 s were never looked at.
+  assert.deepEqual([covered(10, 30).status, covered(10, 30).measured_seconds, covered(10, 30).unmeasured_seconds], ['partial', 10, 20]);
+  // Checked for the whole length, give or take less than one step between the two clocks: all of it is measured.
+  assert.deepEqual([covered(30, 30.4).status, covered(30, 30.4).unmeasured_seconds], ['measured', 0]);
+  assert.equal(covered(30, 30).status, 'measured');
+});
+
+test('a picture check that this browser cannot keep says so, and a run still measuring is not called left out', () => {
+  const {run} = fixture();
+  const health = stopped => ({schema:'intelligent-dvr.picture-health.v1', source_sha256:run.receipt.source_sha256, stopped, samples:[{t:0}]});
+  const full = {getItem:() => null, setItem:() => { throw Error('quota'); }}, kept = new Map(), fine = {getItem:k => kept.get(k) ?? null, setItem:(k, v) => kept.set(k, v)};
+  assert.match(keepHealth(health(null), full), /could not keep the picture health result.*Save timeline file/);
+  assert.equal(keepHealth(health(null), fine), null);
+  assert.equal(keepHealth(health('stopped'), full), null); // A stopped check is never kept, so there is nothing to warn about.
+  // While the run is going, the part being measured has no answer yet. That is not "not measured".
+  const going = fullSteps({state:'running', phase:'measuring', parts:2, parts_completed:2, movement_measured:1, movement_left_out:1})[1];
+  assert.equal(going.state, 'running'); assert.equal(going.detail, 'measured in 1 part so far');
+  // Once it is over, a part still owed its movement is reported, so the page offers to measure it.
+  const over = fullSteps({state:'cancelled', parts:1, parts_completed:1, movement_measured:0, movement_left_out:1})[1];
+  assert.equal(over.state, 'failed'); assert.equal(over.detail, 'measured in 0 parts, not measured in 1');
 });

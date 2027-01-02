@@ -39,7 +39,7 @@ is inside, as in the [zone rules](zones.md).
 | Return | The same track number was seen to leave, and seen to enter again after the time away | Each visit |
 | Direction of travel | The center moved the travel distance one way without moving back by as much | The track |
 | People near each other | Both boxes were within the near distance, neither was more than 1.5 times as tall as the other, for the near time | Both tracks |
-| Object arrives with a person and stays | An object's track began with a person box beside it, and the last earlier picture that showed its place had no box of that kind there. Later it stood still in view with no person beside it for the time set | The object's track and the person's |
+| Object arrives with a person and stays | An object's track began with a person box beside it, and no earlier picture that showed its place, as far back as the time set, had a box of that kind there. Boxes at its place just before the tracker gave it a number count as its own first pictures. Later it stood still in view with no person beside it for the time set | The object's track and the person's |
 | Object gone after being beside a person | An object stood still with no person beside it for the time set. Later its track ended beside a person, and afterwards its place was in view, without a box of that kind, for the time set | The object's track and the person's |
 | Vehicle stops and later moves | A car, truck, bus, motorcycle or bicycle track stood still for the stop time, then moved more than twice the standing-still distance. It says whether the vehicle was seen arriving first | The vehicle's track |
 
@@ -84,6 +84,10 @@ Direction is never joined across a break either.
 | Someone walks in front of an object for a moment | Nothing new. A box missing for up to the longest break is the same track |
 | An object's box is lost and found with a new number | No arrival and no departure: a box of that kind was at that place before, and is there after |
 | A person stays standing over the place where an object was | Nothing. The place must be back in view before anything is said |
+| An object's box flickers, and comes back with a new number while someone walks by | No arrival: a box of that kind was at that place within the time set before |
+| The detector gives two boxes where it gave one | No arrival and no departure: each new box overlaps the place of the old one |
+| The tracker numbers an object a moment after it first shows it | Its arrival is the first picture that showed it, not the first with a number |
+| A person stands in front of an object, and it is gone when they leave | Listed as gone from its place, once the place has been in view without it for the time set |
 | The recording ends before the place has been in view for the time set | Nothing |
 | An object was in the first picture | It is never listed as arriving with anyone |
 | The picture shifted ([picture health](picture-health.md)) | Standing still and places are not compared across the shift |
@@ -114,3 +118,14 @@ names the entries it came from in `refs`.
 Checks: `node --test tests/patterns.test.mjs` covers hand-checked cases, including a
 brief occlusion, a lost track and a sampling gap.
 `tests/analysis-browser/patterns.spec.mjs` runs the whole path on a generated video.
+
+Objects and vehicles: `node --test tests/object-events.test.mjs` has twelve hand-checked
+cases, including a flickering box, a box that splits in two, a tracker that numbers a box
+late and a person standing in front of an object.
+`tests/analysis-browser/objects-vehicles.spec.mjs` runs a drawn 90-second yard through the
+real analyzer with a three-class test detector (person, backpack, car). A bag arrives
+with a person and stays, a second person stands in front of it, a car stops and drives
+off, and the bag leaves with the first person. Each event appears once on the timeline,
+in chapters and key moments, in search and in the printed report, and no line says why,
+whose, or that anything was taken or left behind. These are drawn blocks. They check the
+written rules, not how well a real detector finds bags or cars.

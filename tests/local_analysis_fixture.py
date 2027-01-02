@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 
-def build(root, *, training_model=False, formats=False, people=0, long_minutes=0):
+def build(root, *, training_model=False, formats=False, people=0, long_minutes=0, things=False):
     import cv2
     import numpy as np
     import onnx
@@ -69,6 +69,15 @@ def build(root, *, training_model=False, formats=False, people=0, long_minutes=0
         long_recording.write(recordings / 'quiet-yard.mp4', 3, empty=(50, 100), browser=True)
         # Ninety seconds with a camera bump at 0:45 and a dark picture at 1:10, for picture health.
         long_recording.write_moved(recordings / 'moved-yard.mp4', browser=True)
+    if things:
+        import yard_things
+        # A yard with two people, a bag and a car, and a detector with those three classes, for objects with people and vehicles stopping.
+        yard_things.detector(root / 'yard-things.onnx')
+        (root / 'labels-things.json').write_text(json.dumps(yard_things.LABELS))
+        models.append({'id': 'yard-things', 'name': 'Synthetic yard model (person, backpack, car)', 'path': 'yard-things.onnx',
+                       'labels': 'labels-things.json', 'profile': 'yolov8-raw-640',
+                       'sha256': hashlib.sha256((root / 'yard-things.onnx').read_bytes()).hexdigest()})
+        yard_things.write(recordings / 'yard-things.mp4')
     (root / 'labels.json').write_text('["person"]')
     (root / 'rules.json').write_text('[{"name":"whole frame","label":"person","rect":[0,0,1,1],"dwell":1}]')
     (root / 'config.json').write_text(json.dumps({'models': models,
@@ -83,5 +92,6 @@ if __name__ == '__main__':
     parser.add_argument('--formats', action='store_true', help='Include an H.265 transport stream and a maker-only file')
     parser.add_argument('--people', type=int, default=0, metavar='SECONDS', help='Include a drawn two-person recording and its detector')
     parser.add_argument('--long', type=float, default=0, metavar='MINUTES', help='Include a long drawn recording for whole-recording checks (needs --people for its detector)')
+    parser.add_argument('--things', action='store_true', help='Include a drawn yard with a bag and a car, and a three-class detector, for object and vehicle checks')
     args = parser.parse_args()
-    build(args.output, training_model=args.training_model, formats=args.formats, people=args.people, long_minutes=args.long)
+    build(args.output, training_model=args.training_model, formats=args.formats, people=args.people, long_minutes=args.long, things=args.things)

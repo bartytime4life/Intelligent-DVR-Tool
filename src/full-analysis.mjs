@@ -25,6 +25,14 @@ export function storeHealth(record, storage = globalThis.localStorage) {
   if (record?.stopped !== null) return false;
   try { storage.setItem(healthKey(record.source_sha256), JSON.stringify(record)); return true; } catch { return false; }
 }
+/**
+ * Keeps a finished check for a later visit and says so when that fails. Returns null when it was kept, or when there
+ * was nothing to keep (a stopped check is done again anyway); otherwise the words to show the person.
+ */
+export function keepHealth(record, storage = globalThis.localStorage) {
+  if (record?.stopped !== null || storeHealth(record, storage)) return null;
+  return 'This browser could not keep the picture health result, so it is held only while this page stays open and a later visit will check the picture again. Use Save timeline file to keep it.';
+}
 export function forgetHealth(sha, storage = globalThis.localStorage) { try { storage.removeItem(healthKey(sha)); } catch { /* Nothing was kept. */ } }
 
 /**
@@ -40,7 +48,8 @@ export function fullSteps(run, health = null) {
     detail:parts ? `${done} of ${parts} parts have a result${missing ? `, ${missing} could not be analyzed and read as not measured` : ''}` : active ? 'reading the recording' : ''};
   const second = {id:'movement', label:'Movement of each person',
     state:!run ? 'waiting' : active ? (run.phase === 'measuring' || measured ? 'running' : 'waiting') : left ? (measured ? 'partial' : 'failed') : over && done ? 'done' : 'failed',
-    detail:left ? `measured in ${measured} ${measured === 1 ? 'part' : 'parts'}, not measured in ${left}` : measured ? `measured in ${measured} ${measured === 1 ? 'part' : 'parts'}` : over && done ? 'no person tracks to measure' : ''};
+    // While the run is going, a part whose movement is still being measured is not "left out" yet.
+    detail:active ? (measured ? `measured in ${measured} ${measured === 1 ? 'part' : 'parts'} so far` : '') : left ? `measured in ${measured} ${measured === 1 ? 'part' : 'parts'}, not measured in ${left}` : measured ? `measured in ${measured} ${measured === 1 ? 'part' : 'parts'}` : over && done ? 'no person tracks to measure' : ''};
   const third = {id:'health', label:'Picture health', state:health?.state ?? 'waiting',
     detail:health?.message ?? (health?.state === 'running' ? `${health.done} of ${health.total} moments` : '')};
   return [first, second, third];

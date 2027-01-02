@@ -33,6 +33,26 @@ def rows(count, every, leading=0):
 
 
 class PlanTest(unittest.TestCase):
+    def test_a_finished_part_still_owed_its_movement_counts_as_left_out(self):
+        """A run cancelled or interrupted while measuring leaves a finished part with no movement answer at all."""
+        done = lambda **more: {'state': 'completed', **more}
+        manifest = {'movement': {'budget_seconds': 60, 'used_seconds': 5}, 'parts': [
+            done(movement={'state': 'completed'}), done(), done(movement={'state': 'skipped', 'reason': 'budget'}),
+            done(movement={'state': 'skipped', 'reason': 'no-people'}), {'state': 'planned'}]}
+        self.assertEqual(whole.movement_counts(manifest), {'movement_measured': 1, 'movement_left_out': 2})
+        # A part where nobody could be followed is not owed anything: asking again would change nothing.
+        brief = {'movement': {}, 'parts': [done(movement={'state': 'skipped', 'reason': 'too-brief'})]}
+        self.assertEqual(whole.movement_counts({**brief, 'movement': {'budget_seconds': 60}}), {'movement_measured': 0, 'movement_left_out': 0})
+        # A run that never asked for movement owes none.
+        self.assertEqual(whole.movement_counts({'parts': [done(), done()]}), {'movement_measured': 0, 'movement_left_out': 0})
+
+    def test_a_person_seen_once_is_too_brief_to_follow_not_absent(self):
+        box = lambda label, track: {'label': label, 'track': track, 'box': [0, 0, .1, .1]}
+        trace = lambda *frames: {'frames': [{'detections': list(f)} for f in frames]}
+        self.assertEqual(whole.nothing_to_measure(trace([box('person', 1)], [])), 'too-brief')
+        self.assertEqual(whole.nothing_to_measure(trace([box('car', 1)], [box('car', 1)])), 'no-people')
+        self.assertIsNone(whole.nothing_to_measure(trace([box('person', 1)], [box('person', 1)])))
+
     def test_cut_points_are_keyframes_that_nothing_is_shown_across(self):
         self.assertEqual(whole.cut_points(rows(90, 30)), [0, 30, 60])
         # Pictures that follow a keyframe in the file but are shown before it would be lost by a cut there.

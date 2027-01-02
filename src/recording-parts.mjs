@@ -47,7 +47,7 @@ export function parseManifest(value) {
       finite(p.offset_seconds) && p.offset_seconds >= 0 && p.offset_seconds <= p.start_seconds, 'The parts of the run do not follow each other.');
     require(p.state !== 'completed' || (hash(p.part_sha256) && whole(p.part_frames, 1, 6000) && p.part_frames === p.end_frame - p.lead_frame), 'A finished part is not described.');
     const m = p.movement;
-    require(m == null || (moves && p.state === 'completed' && ((m.state === 'completed' && hash(m.sha256)) || (m.state === 'skipped' && ['budget', 'no-people'].includes(m.reason)) ||
+    require(m == null || (moves && p.state === 'completed' && ((m.state === 'completed' && hash(m.sha256)) || (m.state === 'skipped' && ['budget', 'no-people', 'too-brief'].includes(m.reason)) ||
       (m.state === 'failed' && text(m.error?.message, 400)))), 'A part does not describe its movement.');
     at = p.end_frame; seconds = p.end_seconds;
   }

@@ -73,6 +73,60 @@ test('a lost track is not an arrival, a departure or a second object', () => {
   assert.equal(kinds(result, 'object-leaves').length, 0);
 });
 
+// The hard cases below are checked by hand against the written definitions. Each comment gives the arithmetic.
+test('a flickering box that comes back with a new number beside a passer-by is not an arrival', () => {
+  // The bag is there from the first picture. Its box is missing from 19.5 to 21 s, and when it is found again at 21.5 s it has a
+  // new number (#9). Person #2 walks by at that time: at 21.5 s their left edge is at .25, so their centre (.30, .60) is
+  // 55 px sideways and 36 px up from the bag's centre (.47, .75) in a 320 × 240 picture: 66 px apart, inside one
+  // person-height (96 px), so they are beside it. Their box (.25 to .35) does not cover the bag's place (.42 to .52).
+  const scene = t => [...(t < 19.5 ? [bag(7, .42)] : []), ...(t >= 21.5 ? [bag(9, .42)] : []), ...(t >= 19 && t < 27 ? [person(2, lerp(t, 19, 27, 0, .8))] : [])];
+  const result = run(scene, 60);
+  // #9 began beside a person with a checked picture before it. Two seconds earlier, inside the 10 s looked back, the place held a backpack box.
+  assert.equal(kinds(result, 'object-stays').length, 0);
+  assert.equal(kinds(result, 'object-leaves').length, 0);
+  // Looking back stops at the time set: the same scene with the box missing for 12 s is reported, and says only what was seen.
+  const long = run(t => [...(t < 9.5 ? [bag(7, .42)] : []), ...(t >= 21.5 ? [bag(9, .42)] : []), ...(t >= 19 && t < 27 ? [person(2, lerp(t, 19, 27, 0, .8))] : [])], 60);
+  assert.deepEqual(kinds(long, 'object-stays').map(e => [e.track, e.arrived_seconds]), [[9, 21.5]]);
+});
+
+test('boxes the tracker had not numbered yet count as the object’s own first pictures', () => {
+  // As the first case, but the bag's box has no number at 5 and 5.5 s and becomes #7 at 6 s, as a tracker does.
+  const scene = t => [...(t < 14 ? [person(1, t < 5 ? lerp(t, 0, 5, 0, .4) : lerp(t, 8, 14, .4, .9))] : []), ...(t >= 5 ? [bag(t < 6 ? undefined : 7, .42)] : [])];
+  const [stay] = kinds(run(scene, 40), 'object-stays');
+  assert.equal(stay.arrived_seconds, 5); // The first picture that showed it, not the first with a number.
+  assert.equal(stay.label, 'backpack #7 came into view beside person #1 at 0:05.0 and stayed in view for 28 seconds with no person beside it');
+  // A numbered box at the place is another track, not its own first picture: the lost-track case above still holds.
+});
+
+test('a box that splits in two is neither an arrival nor a departure', () => {
+  // Bag #7 (.42 to .52) stands alone from the start. At 20 s person #2 is beside it and the detector starts giving two boxes,
+  // #8 (.42 to .47) and #9 (.47 to .52), instead of one. Each half overlaps the old box by half its area (IoU .5, above .3).
+  const scene = t => [...(t < 20 ? [bag(7, .42)] : [bag(8, .42, {w:.05}), bag(9, .47, {w:.05})]),
+    ...(t >= 16 && t < 30 ? [person(2, t < 19 ? lerp(t, 16, 19, 0, .3) : lerp(t, 24, 30, .3, .95))] : [])];
+  const result = run(scene, 60);
+  assert.equal(kinds(result, 'object-stays').length, 0); // #8 and #9 began beside a person, but a backpack box was at their place in the picture before.
+  assert.equal(kinds(result, 'object-leaves').length, 0); // #7 ended beside a person, but backpack boxes are at its place afterwards.
+  assert.equal(result.entries.filter(e => e.channel === 'together').length, 0);
+});
+
+test('a person standing in front of an object says nothing about it until its place is in view again', () => {
+  // Bag #7 stands alone from the start. Person #2 walks in, stands on top of its place from 22 to 30 s (their box .40 to .50
+  // covers it, so the bag has no box), then walks off. In `back` the bag is there again at 30.5 s with a new number.
+  const walker = t => t >= 18 && t < 36 ? [person(2, t < 22 ? lerp(t, 18, 22, 0, .4) : lerp(t, 30, 36, .4, .95))] : [];
+  const back = run(t => [...(t < 22 ? [bag(7, .42)] : []), ...(t >= 30.5 ? [bag(9, .42)] : []), ...walker(t)], 70);
+  assert.equal(kinds(back, 'object-stays').length, 0);  // #9 is the same place, and the last picture that showed that place had a backpack box.
+  assert.equal(kinds(back, 'object-leaves').length, 0); // The place has a backpack box once it is in view again.
+  // In `gone` there is no bag afterwards. #7 was last seen at 21.5 s beside person #2. Its place is hidden until the person's box
+  // (left edge .4 + (t − 30) × .0917) clears .52 at 31.5 s, and is then in view without it to the end at 69.5 s: 38 seconds.
+  const gone = run(t => [...(t < 22 ? [bag(7, .42)] : []), ...walker(t)], 70), [left] = kinds(gone, 'object-leaves');
+  assert.equal(kinds(gone, 'object-leaves').length, 1);
+  assert.equal(left.label, 'backpack #7 was last seen beside person #2. Its place was then in view for 38 seconds without it');
+  assert.doesNotMatch(left.label, /stolen|abandon|misplac|took|taken/i);
+  // While the place is still hidden at the end of the recording, nothing is said.
+  const hidden = run(t => [...(t < 22 ? [bag(7, .42)] : []), ...(t >= 18 ? [person(2, lerp(t, 18, 22, 0, .4))] : [])], 40);
+  assert.equal(kinds(hidden, 'object-leaves').length, 0);
+});
+
 test('an object gone from its place after being beside a person', () => {
   // A bag stands alone from the start. Person #3 walks to it at 20-24 s, stands over it, and walks off at 28-34 s. The bag's box ends at 27.5 s.
   const scene = t => [...(t < 28 ? [bag(7, .42)] : []), ...(t >= 20 && t < 34 ? [person(3, t < 24 ? lerp(t, 20, 24, 0, .4) : lerp(t, 28, 34, .4, .95))] : [])];
