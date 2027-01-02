@@ -1,11 +1,11 @@
 // A live timeline saved to a file and opened again. There is no recording behind it: the file holds
 // boxes, track numbers, times, gaps and sessions, and no picture. A reopened timeline is read-only.
-import { checkLiveHealth, liveGaps, LIVE_MAX_DETECTIONS, LIVE_MAX_GAPS, LIVE_MAX_SAMPLES } from './live-timeline.mjs';
+import { checkLiveHealth, liveGaps, LIVE_MAX_DETECTIONS, LIVE_MAX_GAPS, LIVE_MAX_RULES, LIVE_MAX_SAMPLES } from './live-timeline.mjs';
 import { checkArea, checkSettings, defaultSettings, MAX_OWN_AREAS } from './patterns.mjs';
 
 export const SAVED_LIVE_SCHEMA = 'intelligent-dvr.saved-live-timeline.v1';
 export const MAX_SAVED_LIVE_BYTES = 32 * 1024 ** 2;
-const MAX_SESSIONS = 500, MAX_RULES = 5000, MAX_BOXES = 300;
+const MAX_SESSIONS = 500, MAX_BOXES = 300;
 const finite = Number.isFinite, fail = message => { throw Error(message); };
 const bad = () => fail('This saved live timeline is damaged or was changed, so it was not opened.');
 const text = (v, most = 160) => typeof v === 'string' && v.length > 0 && v.length <= most;
@@ -38,7 +38,7 @@ export function openSavedLive(value) {
   if (value.recording !== null || !text(value.camera) || !hex(value.model_sha256, 64) || !text(value.tracker, 80) || !text(value.saved_at, 40) || !finite(Date.parse(value.saved_at))) bad();
   const live = value.live, samples = value.samples, rules = value.rules;
   if (!live || !text(live.started_at, 40) || !finite(Date.parse(live.started_at)) || !seconds(live.end) || !finite(live.interval_seconds) || live.interval_seconds < 0 ||
-      !Array.isArray(samples) || !samples.length || samples.length > LIVE_MAX_SAMPLES || !Array.isArray(rules) || rules.length > MAX_RULES) bad();
+      !Array.isArray(samples) || !samples.length || samples.length > LIVE_MAX_SAMPLES || !Array.isArray(rules) || rules.length > LIVE_MAX_RULES) bad();
 
   let at = -1, boxes = 0;
   const frames = samples.map((f, i) => {

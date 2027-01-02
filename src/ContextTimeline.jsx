@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { buildContext, clock, contextAt, contextExport, channelLabel } from './context-timeline.mjs';
 import { downloadBlob } from './clip-capture.mjs';
 import { buildContextAsync, heavy } from './timeline-builder.mjs';
@@ -32,6 +32,7 @@ export default function ContextTimeline({run, reviews, movement, people, pattern
     catch (error) { return {error:error.message}; }
   }, [slow, run, movement, people, patterns, health, reviews, duration, matched]);
   const [built, setBuilt] = useState(null);
+  const entriesTitle = useRef(null); // Each timeline on the page scrolls to its own entries.
   useEffect(() => {
     if (!slow) { setBuilt(null); return; }
     let current = true;
@@ -130,13 +131,13 @@ export default function ContextTimeline({run, reviews, movement, people, pattern
         {ids.length > 1 && <button type="button" className="text-button" onClick={() => { setRefs(new Set(ids)); setLimit(PAGE); }} aria-label={`List all ${ids.length} entries for: ${text}`}>List all {ids.length}</button>}</div>}</li>;
     })}</ol>
     <Chapters record={record} live={live} matched={Boolean(matched)} player={player} sourceKey={sourceKey} onOpen={onOpen}
-      onList={ids => { setRefs(new Set(ids)); setLimit(PAGE); requestAnimationFrame(() => document.getElementById('context-entries-title')?.scrollIntoView({block:'nearest'})); }} />
+      onList={ids => { setRefs(new Set(ids)); setLimit(PAGE); requestAnimationFrame(() => entriesTitle.current?.scrollIntoView({block:'nearest'})); }} />
     <FindAsk record={record} live={live} onOpen={onOpen} />
     <Trial record={record} matched={Boolean(matched)} onOpen={onOpen} />
     {children}
     {!movement && !live && <p className="hint">{matched ? 'To add mouth movement, use Measure movement or attach an export under Kinescope Intelligence. That works for one person in clips up to 12 seconds.' : 'Match the original recording to view these moments and to add movement.'}</p>}
 
-    <div className="context-filter"><h3 id="context-entries-title" tabIndex="-1">Entries</h3>{refs ? <button type="button" className="text-button" onClick={() => choose('all')}>Showing {refs.size} chosen {refs.size === 1 ? 'entry' : 'entries'} · Show everything</button> :
+    <div className="context-filter"><h3 ref={entriesTitle} className="context-entries-title" tabIndex="-1">Entries</h3>{refs ? <button type="button" className="text-button" onClick={() => choose('all')}>Showing {refs.size} chosen {refs.size === 1 ? 'entry' : 'entries'} · Show everything</button> :
       <label>Show <select value={show} onChange={e => choose(e.target.value)}>
         <option value="all">Everything</option><option value="objects">People and objects</option><option value="rules">Rule observations</option>
         {patterns && <option value="patterns">Areas and patterns</option>}{health && <option value="picture">Picture health</option>}{!live && <option value="movement">Movement</option>}<option value="gaps">Not measured</option></select></label>}

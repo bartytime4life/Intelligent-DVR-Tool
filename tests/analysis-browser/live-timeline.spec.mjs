@@ -73,6 +73,13 @@ test('a live camera gets the recording timeline, and a disconnect is a gap in it
   await reopened.getByLabel('Open a saved live timeline').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...savedFile,recording:{}}))});
   await expect(reopened).toContainText('damaged or was changed');
   await reopened.getByLabel('Open a saved live timeline').setInputFiles({name:'saved.json',mimeType:'application/json',buffer:Buffer.from(savedText)});
+  // Two timelines are on the page now. Listing a chapter's entries in the saved one goes to its own entries, not the live camera's.
+  await expect(reopened.locator('.context-entries')).toContainText('person #1 in session 2');
+  expect(await page.evaluate(()=>{const ids=[...document.querySelectorAll('[id]')].map(e=>e.id);return ids.filter((id,i)=>ids.indexOf(id)!==i&&/context-entries/.test(id));})).toEqual([]);
+  await timeline.scrollIntoViewIfNeeded();
+  await reopened.getByRole('button',{name:/^List \d+ (entry|entries) for the (chapter|key moment) at /}).first().click();
+  await expect(reopened.getByRole('button',{name:/Show everything/})).toBeVisible();
+  await expect(reopened.locator('.context-entries-title')).toBeInViewport();
   if(process.env.SHOT){await reopened.scrollIntoViewIfNeeded();await page.screenshot({path:process.env.SHOT.replace('.png','-saved.png'),fullPage:true});}
   if(process.env.SHOT){await timeline.scrollIntoViewIfNeeded();await page.screenshot({path:process.env.SHOT,fullPage:true});}
   await page.setViewportSize({width:390,height:844});

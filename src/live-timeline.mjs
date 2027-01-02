@@ -6,10 +6,12 @@ import { HEALTH_METHOD, WIDTH, HEIGHT, measurePicture } from './picture-health.m
 // for up to LIVE_KEEP_SECONDS, inside the stated limits: when a limit is reached the older stretch is thinned
 // further, then the whole stretch is shortened, and only then is the oldest time dropped.
 export const LIVE_WINDOW_SECONDS = 1800, LIVE_KEEP_SECONDS = 4 * 3600, LIVE_THIN_SECONDS = 10, LIVE_MAX_TIMELINES = 4;
-export const LIVE_MAX_SAMPLES = 6000, LIVE_MAX_DETECTIONS = 50000, LIVE_MAX_GAPS = 2000, LIVE_MAX_HEALTH = 2400;
+export const LIVE_MAX_SAMPLES = 6000, LIVE_MAX_DETECTIONS = 50000, LIVE_MAX_GAPS = 2000, LIVE_MAX_HEALTH = 2400, LIVE_MAX_RULES = 5000;
 // Picture health looks at one small grey copy of an analyzed picture this often. The copy is compared with the next and replaced.
 export const LIVE_HEALTH_SECONDS = 2, LIVE_HEALTH_SCHEMA = 'intelligent-dvr.live-picture-health.v1';
 const THIN_BATCH = 60, THIN_MOST = 320, WHOLE_LEAST = 60;
+// Of a picture's 12 parts sorted by change, the one that 8 parts reach: the usual share for "changed everywhere" is 60%.
+const SPREAD_BLOCK = 4;
 // Time without a new analyzed picture for longer than this is a gap. Live boxes are hidden sooner.
 export const LIVE_GAP_SECONDS = 2;
 const TAIL_SECONDS = 60, SESSION_TRACKS = 1e6;
@@ -37,7 +39,15 @@ export function liveTimeline(name, {now = () => performance.now(), wall = () => 
     events = events.filter(e => index.has(e.frame)).map(e => ({...e, frame:index.get(e.frame)}));
     detections = frames.reduce((n, f) => n + f.detections.length, 0);
   };
-  const heavier = (a, b) => !a || a.change === null ? b : b.change === null || a.change > b.change ? {...b, change:a.change, blocks:a.blocks, shift:a.shift, explained:a.explained} : b;
+  // Thinned picture health keeps, since the sample kept before, the largest change (so a moving picture never reads as frozen)
+  // and, separately, the numbers of the row where most of the picture changed at once. A larger change in one part of the
+  // picture must not replace the blocks and the measured shift of a camera that moved.
+  const spread = r => r.blocks.slice().sort((x, y) => x - y)[SPREAD_BLOCK];
+  const heavier = (a, b) => {
+    if (!a || a.change === null) return b;
+    const whole = b.change === null || spread(a) > spread(b) || (spread(a) === spread(b) && a.change > b.change) ? a : b;
+    return {...b, change:b.change === null ? a.change : Math.max(a.change, b.change), blocks:whole.blocks, shift:whole.shift, explained:whole.explained};
+  };
 
   // Keep one sample in every `step` seconds before `before`. A sample where a rule was met, or that stands at the
   // edge of a gap, always stays, so rules and gaps read the same after thinning.
@@ -76,6 +86,14 @@ export function liveTimeline(name, {now = () => performance.now(), wall = () => 
       if (thinTo > from && thinStep < THIN_MOST) thin(thinTo, thinStep *= 2);
       else if (time - thinTo > WHOLE_LEAST * 2) { thinTo = Math.max(thinTo, from) + (time - Math.max(thinTo, from)) / 2; thin(thinTo, thinStep); }
       else cut(1, time);
+    }
+  }
+  // Times a rule was met are never thinned, so they have their own limit. Past it the oldest time is dropped and shown as
+  // older than the timeline keeps, the same as for any other limit: a saved file must open again.
+  function capRules(time) {
+    while (events.length > LIVE_MAX_RULES) {
+      const first = events[events.length - LIVE_MAX_RULES].frame;
+      if (first > 0) cut(first, time); else if (frames.length > 1) cut(1, time); else events = events.slice(-LIVE_MAX_RULES);
     }
   }
   // One small grey copy of the picture the reply was made from. Only its numbers are kept.
@@ -135,6 +153,7 @@ export function liveTimeline(name, {now = () => performance.now(), wall = () => 
         if (fresh) sample(result, snapshot.resultAt, snapshot.latencyMs, grey); else skip('no-picture');
         // A rule can be met on a repeated picture. Keep it at the last picture that was new.
         if (frames.length) for (const o of result.observations) events.push({...o, frame:frames.length - 1});
+        capRules(at(now()));
       }
       if (state === 'stopped' || state === 'failed')
         pause(Object.hasOwn(liveGaps, snapshot.errorCode) ? snapshot.errorCode : state === 'stopped' ? 'stopped' : snapshot.errorCode === 'FRAME_CAPTURE_TIMEOUT' ? 'no-picture' : 'failed');

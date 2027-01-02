@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildContext, contextAt, CONTEXT_SCHEMA } from '../src/context-timeline.mjs';
-import { clearTimeline, liveTimeline, liveTimelines, LIVE_KEEP_SECONDS, LIVE_MAX_DETECTIONS, LIVE_MAX_HEALTH, LIVE_MAX_SAMPLES, LIVE_MAX_TIMELINES, LIVE_THIN_SECONDS, LIVE_WINDOW_SECONDS, peekTimeline, timelineFor } from '../src/live-timeline.mjs';
+import { clearTimeline, liveTimeline, liveTimelines, LIVE_KEEP_SECONDS, LIVE_MAX_DETECTIONS, LIVE_MAX_HEALTH, LIVE_MAX_RULES, LIVE_MAX_SAMPLES, LIVE_MAX_TIMELINES, LIVE_THIN_SECONDS, LIVE_WINDOW_SECONDS, peekTimeline, timelineFor } from '../src/live-timeline.mjs';
 import { openSavedLive, saveLive, SAVED_LIVE_SCHEMA, MAX_SAVED_LIVE_BYTES } from '../src/saved-live.mjs';
 import { WIDTH, HEIGHT } from '../src/picture-health.mjs';
 import { liveDetector } from '../src/live-ai.mjs';
@@ -346,4 +346,35 @@ test('a session that began while the model loaded starts at the first picture, n
   assert.deepEqual(live.sessions.map(s => s.started_seconds), [0, 10]);
   assert.equal(cam.timeline.run().trace.frames[0].seconds, 0);
   assert.ok(live.sessions.every(s => s.started_seconds <= live.end));
+});
+
+test('thinning keeps a shift of the whole picture when a larger change in one part follows it', () => {
+  // The camera is bumped at 2 seconds. At 4 seconds half of the picture changes far more, but only half of it.
+  const half = () => { const grey = picture(8); for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH / 2; x++) grey[y * WIDTH + x] = 255 - grey[y * WIDTH + x]; return grey; };
+  const cam = camera(); cam.start('a', 0);
+  const end = LIVE_WINDOW_SECONDS + 200;
+  for (let t = 0; t <= end; t += .5) cam.see(t, [], {grey:t < 2 ? picture(0) : t >= 4 && t < 6 ? half() : picture(8)});
+  const run = cam.timeline.run();
+  assert.ok(run.live.thinned[0].end > 60, 'the first minute was thinned');
+  const early = run.health.record.samples.filter(r => r.t > 0 && r.t <= 10);
+  assert.ok(early.length <= 2, 'the rows around the shift were thinned to one in ten seconds');
+  const moved = buildContext(run, {patterns:{areas:[], settings:null, fixedCamera:true}, health:run.health}).entries.filter(e => e.kind === 'picture-moved');
+  assert.equal(moved.length, 1); assert.ok(moved[0].start <= 10);
+  // The largest change is still kept too, so the stretch cannot read as a picture that stood still.
+  assert.ok(Math.max(...early.map(r => r.change)) > 30);
+});
+
+test('a timeline with more rule observations than a saved file may hold drops its oldest time, and its file opens again', () => {
+  const cam = camera(); cam.start('a', 0);
+  let n = 0;
+  const made = () => Array.from({length:100}, () => ({id:(n++).toString(16).padStart(32, '0'), label:'person', score:.9, rule:'person present in Door for 1s'}));
+  for (let t = 0; t <= 30; t += .5) cam.see(t, [person(1)], {observations:made()});
+  const run = cam.timeline.run();
+  assert.equal(n, 6100);
+  assert.ok(run.receipt.events.length <= LIVE_MAX_RULES && run.receipt.events.length > LIVE_MAX_RULES - 100);
+  // What was dropped is said: the start of the timeline is older than it keeps.
+  assert.deepEqual(run.live.gaps[0].reason, 'older'); assert.ok(run.live.gaps[0].end > 0);
+  assert.equal(run.receipt.events.at(-1).id, (n - 1).toString(16).padStart(32, '0'));
+  const again = openSavedLive(JSON.parse(saveLive(run).text)).run;
+  assert.equal(again.receipt.events.length, run.receipt.events.length);
 });

@@ -110,6 +110,7 @@ these files, because there is no video to match.
 | --- | --- |
 | Time kept | Up to 4 hours for each camera: the newest 30 minutes whole, older time thinned |
 | Memory limit | 6,000 samples, 50,000 boxes, 2,000 gaps and 2,400 picture-health rows for each camera. A two-hour generated feed with two people saves as under 4 MB of text |
+| Times a rule was met | At most 5,000 for each camera. Past that the oldest time is dropped and shown as older than the timeline keeps |
 | Saved file | At most 32 MiB |
 | Cameras kept | 4. A new one replaces the oldest whose AI is stopped |
 
