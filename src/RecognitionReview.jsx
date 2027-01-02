@@ -13,6 +13,7 @@ import ContextTimeline from './ContextTimeline.jsx';
 import { downloadBlob } from './clip-capture.mjs';
 import { MAX_SAVED_BYTES, SAVED_SCHEMA, openSavedTimeline, saveTimeline } from './saved-timeline.mjs';
 import Period from './Period.jsx';
+import TrialSet from './TrialSet.jsx';
 import { originalLength } from './playback-copy.mjs';
 import PatternSettings from './PatternSettings.jsx';
 import PictureHealth from './PictureHealth.jsx';
@@ -423,6 +424,7 @@ export default function RecognitionReview({ onImport, onValidateImport, active =
     <p id="recognition-review-status" className="recognition-status" role="status">{status || 'Video stays on this computer. Start a local analysis above or open an exported result.'}</p>
     {error && <p className="recognition-error" role="alert">{error}</p>}
     {task === 'import' && <Period />}
+    {task === 'import' && <TrialSet />}
     {!run && <div className="recognition-empty">
       <h2>Start with one approved recording</h2>
       <p>{task === 'backup' ? 'Connect to this computer, choose your source and backup folders, then save settings. Start backup when ready; automatic analysis is optional.' : task === 'recorder' ? 'Connect the configured LAN recorder to check its settings. Recording and analysis start only when you explicitly choose Start recording & analysis.' : task === 'import' ? 'Open the analyzer’s results file, then select the original video. Its fingerprint must match before sampled detections can be shown on it.' : 'Connect to local analysis above, choose your recording, model and rules, then press Analyze recording. Completed results open here with their matching source.'}</p>

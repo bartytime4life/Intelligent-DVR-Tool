@@ -13,7 +13,9 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    # The Windows runner takes about twice as long as Linux for the Python tests and was cut off
+    # at 10 minutes while they were still passing (Actions run 53234649688).
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:

@@ -166,3 +166,10 @@ button.chapter-open:focus-visible, button.moment-open:focus-visible { outline: 2
 .period-actions { margin-top: 16px; }
 @media (max-width: 720px) { .period-chapters li, .period-entries li div { grid-template-columns: minmax(0, 1fr); } .period-chapters li small { grid-column: 1; } .period-cameras thead { display: none; } .period-cameras td { display: block; border: 0; padding: 3px 0; } .period-cameras tr { display: block; padding: 8px 0; border-bottom: 1px solid #2b3e49; } }
 .period-filter { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+/* Checks of several recordings, counted together. */
+.trial-set-rows { margin: 0; padding-left: 22px; color: #dce7ec; } .trial-set-rows li { padding: 8px 0; border-bottom: 1px solid #2b3e49; } .trial-set-rows p { margin: 0 0 6px; overflow-wrap: anywhere; }
+.trial-set-rows table { border-collapse: collapse; font-size: 12px; color: #b4c1cb; } .trial-set-rows caption { text-align: left; color: #93a4b0; padding-bottom: 2px; }
+.trial-set-rows th, .trial-set-rows td { text-align: left; padding: 2px 16px 2px 0; font-weight: 400; }
+.trial-set-guide { display: flex; gap: 12px 20px; flex-wrap: wrap; margin: 8px 0; font-size: 13px; color: #b4c1cb; } .trial-set-guide label { display: grid; gap: 5px; }
+.trial-set-guide input, .trial-set-guide select { background: #0b161e; color: #e6eef2; border: 1px solid #3a505c; border-radius: 6px; padding: 6px 8px; min-width: 160px; }
+.trial-set .trial-report, .trial-set .trial-notes { font-size: 13px; color: #dce7ec; line-height: 1.6; padding-left: 18px; } .trial-set .trial-notes { color: #b4c1cb; }
