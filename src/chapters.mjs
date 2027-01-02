@@ -36,13 +36,35 @@ const told = [
 ];
 
 // Most boxes of one class in view at the same time, and when that first happens.
-function peak(tracks, from, to) {
+function peak(tracks, from, to, reach = 0) {
   const edges = [];
-  for (const e of tracks) for (const [a, b] of pieces(e)) if (b >= from && a <= to) edges.push([Math.max(a, from), 1, e], [Math.min(b, to), -1, e]);
+  for (const e of tracks) for (const [a, b] of pieces(e)) if ((b >= from || b + reach > from + 1e-6) && a <= to) edges.push([Math.max(a, from), 1, e], [Math.max(from, Math.min(b, to)), -1, e]);
   edges.sort((x, y) => x[0] - y[0] || y[1] - x[1]); // A box that starts as another ends counts as together.
   let now = 0, most = 0, at = from, entry = null;
   for (const [t, step, e] of edges) { now += step; if (now > most) { most = now; at = t; entry = e; } }
   return {most, at, entry};
+}
+
+// Kinds, besides what is in view, that a chapter tells.
+const events = ['enter', 'return', 'near', 'visit', 'exit', 'object-stays', 'object-leaves', 'vehicle-stop'];
+/**
+ * What one stretch of a timeline holds, told the way an activity chapter tells it: only entries inside start to end count.
+ * reach: how long a sample stands for after its own time. Zero for a chapter, whose end already allows for it; the time
+ * between samples when the stretch is cut somewhere else, so something last sampled just before the cut is still told.
+ */
+export function describeRange(record, start, end, {reach = 0} = {}) {
+  const extent = record.time.extent_seconds, entries = record.entries, things = entries.filter(seen), c = {start, end};
+  const overlaps = e => pieces(e).some(([a, b]) => (b >= c.start - 1e-6 || b + reach > c.start + 1e-6) && a <= c.end + 1e-6 && (a < c.end - 1e-6 || c.end >= extent - 1e-6 || a === b && a <= c.end));
+  const inside = entries.filter(e => !['measured', 'not-measured'].includes(e.kind) && (e.channel === 'objects' || e.channel === 'rules' || events.includes(e.kind)) &&
+    e.start >= c.start - 1e-6 && e.start <= c.end + 1e-6 && (seen(e) ? overlaps(e) : true));
+  const here = things.filter(overlaps), refs = [...new Set([...here, ...inside].map(e => e.id))];
+  const classes = [...new Set(here.map(e => e.class))];
+  const counts = classes.map(label => ({label, ...peak(here.filter(e => e.class === label), c.start, c.end, reach), tracks:here.filter(e => e.class === label).length}));
+  const extra = told.flatMap(([kind, text]) => { const n = inside.filter(e => e.kind === kind).length; return n ? [text(n)] : []; });
+  const first = here.toSorted((a, b) => a.start - b.start)[0];
+  return {title:`${list(classes.map(quote))} in view`,
+    detail:`${list(counts.map(k => `${quote(k.label)}: ${plural(k.tracks, record.analysis.tracker ? 'track' : 'sighting')}, at most ${k.most} at once`))}.` + (extra.length ? ` Also: ${list(extra)}.` : ''),
+    refs, sample:first?.start >= c.start - 1e-6 ? first.sample : null, classes:counts.map(({label, most, tracks}) => ({label, most_at_once:most, tracks}))};
 }
 
 /** record: a context timeline from buildContext. Returns chapters and key moments over it. */
@@ -86,7 +108,6 @@ export function buildChapters(record, {quietSeconds = QUIET_SECONDS, maxChapters
     quiet *= 2;
   }
 
-  const overlaps = (e, c) => pieces(e).some(([a, b]) => b >= c.start - 1e-6 && a <= c.end + 1e-6 && (a < c.end - 1e-6 || c.end >= extent - 1e-6 || a === b && a <= c.end));
   const reasonOf = g => g.label.match(/\(([^)]*)\)\s*$/)?.[1] ?? null;
   chapters = chapters.map((c, n) => {
     const id = `chapter-${n + 1}`, base = {id, kind:c.kind, start:round(c.start), end:round(c.end)};
@@ -95,16 +116,7 @@ export function buildChapters(record, {quietSeconds = QUIET_SECONDS, maxChapters
       const cover = looked.find(e => e.start <= c.start + 1e-6 && e.end >= c.end - 1e-6) ?? looked.find(e => e.end > c.start && e.start < c.end);
       return {...base, title:'Nothing found', detail:`Checked for ${length(c.end - c.start)}; no person or object was found in the sampled pictures.`, refs:cover ? [cover.id] : [], sample:cover && c.start === cover.start ? cover.sample : null};
     }
-    const inside = entries.filter(e => !['measured', 'not-measured'].includes(e.kind) && (e.channel === 'objects' || e.channel === 'rules' || ['enter', 'return', 'near', 'visit', 'exit', 'object-stays', 'object-leaves', 'vehicle-stop'].includes(e.kind)) &&
-      e.start >= c.start - 1e-6 && e.start <= c.end + 1e-6 && (seen(e) ? overlaps(e, c) : true));
-    const here = things.filter(e => overlaps(e, c)), refs = [...new Set([...here, ...inside].map(e => e.id))];
-    const classes = [...new Set(here.map(e => e.class))];
-    const counts = classes.map(label => ({label, ...peak(here.filter(e => e.class === label), c.start, c.end), tracks:here.filter(e => e.class === label).length}));
-    const extra = told.flatMap(([kind, text]) => { const n = inside.filter(e => e.kind === kind).length; return n ? [text(n)] : []; });
-    const first = here.toSorted((a, b) => a.start - b.start)[0];
-    return {...base, title:`${list(classes.map(quote))} in view`,
-      detail:`${list(counts.map(k => `${quote(k.label)}: ${plural(k.tracks, record.analysis.tracker ? 'track' : 'sighting')}, at most ${k.most} at once`))}.` + (extra.length ? ` Also: ${list(extra)}.` : ''),
-      refs, sample:first?.start >= c.start - 1e-6 ? first.sample : null, classes:counts.map(({label, most, tracks}) => ({label, most_at_once:most, tracks}))};
+    return {...base, ...describeRange(record, c.start, c.end)};
   });
   const chapterAt = t => (chapters.find(c => t >= c.start - 1e-6 && t < c.end - 1e-6) ?? chapters.findLast(c => t >= c.start - 1e-6))?.id ?? null;
 

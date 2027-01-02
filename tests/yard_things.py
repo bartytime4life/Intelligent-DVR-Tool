@@ -62,8 +62,8 @@ def draw(seconds, np):
     return image
 
 
-def write(path, seconds=90, rate=6, keyframe=30):
-    """VP9 in MP4, which every Chromium the browser checks use can show."""
+def write(path, seconds=90, rate=6, keyframe=30, start=0):
+    """VP9 in MP4, which every Chromium the browser checks use can show. `start` begins the same scene later, as a second camera switched on late would."""
     import av
     import numpy as np
     with av.open(str(path), 'w') as output:
@@ -71,7 +71,7 @@ def write(path, seconds=90, rate=6, keyframe=30):
                                                                     'auto-alt-ref': '0', 'crf': '30', 'b': '0'})
         stream.width, stream.height, stream.pix_fmt = *SIZE, 'yuv420p'
         for i in range(int(seconds * rate)):
-            frame = av.VideoFrame.from_ndarray(draw(i / rate, np), format='bgr24')
+            frame = av.VideoFrame.from_ndarray(draw(start + i / rate, np), format='bgr24')
             frame.pts, frame.time_base = i, Fraction(1, rate)
             output.mux(stream.encode(frame))
         output.mux(stream.encode())

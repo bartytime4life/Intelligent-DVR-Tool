@@ -78,6 +78,9 @@ def build(root, *, training_model=False, formats=False, people=0, long_minutes=0
                        'labels': 'labels-things.json', 'profile': 'yolov8-raw-640',
                        'sha256': hashlib.sha256((root / 'yard-things.onnx').read_bytes()).hexdigest()})
         yard_things.write(recordings / 'yard-things.mp4')
+        # Two cameras on the same drawn scene for the shared-clock check. The second starts 12 seconds later; the names carry the start times.
+        yard_things.write(recordings / 'gate_20270101_120000.mp4', seconds=70)
+        yard_things.write(recordings / 'yard_20270101_120012.mp4', seconds=70, start=12)
     (root / 'labels.json').write_text('["person"]')
     (root / 'rules.json').write_text('[{"name":"whole frame","label":"person","rect":[0,0,1,1],"dwell":1}]')
     (root / 'config.json').write_text(json.dumps({'models': models,
