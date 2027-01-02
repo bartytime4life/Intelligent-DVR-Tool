@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 
-def build(root, *, training_model=False, formats=False, people=0, long_minutes=0, things=False):
+def build(root, *, training_model=False, formats=False, people=0, long_minutes=0, things=False, sound=False):
     import cv2
     import numpy as np
     import onnx
@@ -69,6 +69,10 @@ def build(root, *, training_model=False, formats=False, people=0, long_minutes=0
         long_recording.write(recordings / 'quiet-yard.mp4', 3, empty=(50, 100), browser=True)
         # Ninety seconds with a camera bump at 0:45 and a dark picture at 1:10, for picture health.
         long_recording.write_moved(recordings / 'moved-yard.mp4', browser=True)
+    if sound:
+        import sound_recording as heard
+        # Half a minute with a sudden loud tone at 0:08 and no signal at all from 0:20 to 0:24. No voices.
+        heard.write(recordings / 'sound-yard.webm', 30, heard.samples(30, [(8, 10, heard.SPEECH, .3)], silent=[(20, 24)]))
     if things:
         import yard_things
         # A yard with two people, a bag and a car, and a detector with those three classes, for objects with people and vehicles stopping.
@@ -96,5 +100,6 @@ if __name__ == '__main__':
     parser.add_argument('--people', type=int, default=0, metavar='SECONDS', help='Include a drawn two-person recording and its detector')
     parser.add_argument('--long', type=float, default=0, metavar='MINUTES', help='Include a long drawn recording for whole-recording checks (needs --people for its detector)')
     parser.add_argument('--things', action='store_true', help='Include a drawn yard with a bag and a car, and a three-class detector, for object and vehicle checks')
+    parser.add_argument('--sound', action='store_true', help='Include a drawn yard with a known sound track, for listening checks (needs --people for its detector)')
     args = parser.parse_args()
-    build(args.output, training_model=args.training_model, formats=args.formats, people=args.people, long_minutes=args.long, things=args.things)
+    build(args.output, training_model=args.training_model, formats=args.formats, people=args.people, long_minutes=args.long, things=args.things, sound=args.sound)

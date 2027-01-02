@@ -425,9 +425,9 @@ class WholeRuns:
             raise self.error('NOT_FOUND', 'Movement was not measured for this part.', 404)
         return regular(self._folder(key) / f'movement-{index:04d}.json', 32 * 1024**2).open('rb')
 
-    def open_source(self, key):
-        """The original recording, only while it is unchanged and small enough to hand to the page in one piece."""
-        from .local_service import VIDEO_BYTES, content_type, regular, signature
+    def source_path(self, key):
+        """(path, fingerprint) of the original recording, only while it is unchanged."""
+        from .local_service import regular
         parent = self.manifest(key)['parent']
         if Path(str(parent['name'])).name != parent['name']:
             raise self.error('NOT_FOUND', TEXTS['missing'], 404)
@@ -439,6 +439,13 @@ class WholeRuns:
             raise self.error('SOURCE_GONE', 'The recording is no longer in the recordings folder. Choose the original file to view it.', 404) from None
         if [info.st_size, info.st_mtime_ns] != parent['signature']:
             raise self.error('SOURCE_CHANGED', 'The recording changed since it was analyzed. Choose the original file to view it.', 409)
+        return path, parent['sha256']
+
+    def open_source(self, key):
+        """The original recording, when it is also small enough to hand to the page in one piece."""
+        from .local_service import VIDEO_BYTES, content_type, signature
+        path, _ = self.source_path(key)
+        info = path.stat()
         if info.st_size > VIDEO_BYTES:
             raise self.error('SOURCE_LARGE', 'This recording is too large to open from here. Choose the original file to view it.', 413)
         stream = path.open('rb')

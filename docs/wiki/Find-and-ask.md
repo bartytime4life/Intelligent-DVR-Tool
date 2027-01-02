@@ -29,6 +29,7 @@ area, track number, time range and length yourself.
 | A count or a total | `how many people`, `how long was track 1 in Door` |
 | First, last, longest | `when was track #3 first seen`, `last exit`, `longest stay in Door` |
 | One moment | `what happened at 1:30` |
+| Something heard, after [listening](https://github.com/bartytime4life/Intelligent-DVR-Tool/wiki/Speech-and-sound) | `when was delivery said`, `did anyone say "back door"`, `was an alarm heard`, `sudden loud moments` |
 
 You can combine them: `entries into Door after 2:00`. Times compare the moment an entry
 starts. "Stays" means both time in view and time in an area.
@@ -39,7 +40,7 @@ starts. "Stays" means both time in view and time in an area.
 |---|---|
 | **Answer** | What the entries say, with the entries listed. "None found" is an answer too; it lists where the timeline looked, and adds that not finding something does not show it was absent. |
 | **Not measured** | The timeline did not look at what you asked, or not at that time. It says why when a reason is known, for example that no area is set or that the camera was not declared fixed. This is never reported as "none". |
-| **Outside what was measured** | You asked for something no measurement here can show: why someone did something, how they felt, who they are, what they said, their health, or whether anything was suspicious or wrong. |
+| **Outside what was measured** | You asked for something no measurement here can show: why someone did something, how they felt, who they are, who was speaking, their health, or whether anything was suspicious or wrong. |
 | **Not understood** | Part of what you typed could not be read. Nothing is guessed. The reply names the words it could not read, and the classes and areas this timeline has. |
 
 A count of tracks is not a count of people. One person can have several track numbers,
@@ -48,7 +49,8 @@ and a track number is never an identity.
 ## Save a timeline and open it again
 
 **Save timeline file** (beside **Download timeline JSON**) writes one file with the
-analysis results, your areas and thresholds, and any movement measured for each person.
+analysis results, your areas and thresholds, any movement measured for each person, and
+anything heard, including the words.
 It holds no video and no stills.
 
 To open it again:

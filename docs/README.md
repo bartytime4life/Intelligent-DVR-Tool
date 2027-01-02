@@ -59,6 +59,7 @@ no camera, recording, backup or analysis. [Task map and keyboard controls](how-t
 | Check which video files work | [Recording formats](recording-formats.md) | [Recording coverage](recording-coverage.md), [OEM backup](oem-backup.md) |
 | Measure lip reading before trusting it | [Lip-reading test](lip-reading-test.md) | [Kinescope movement](kinescope.md) |
 | Check whether the camera moved, went dark, froze or was covered | [Picture health](picture-health.md) | [Areas and patterns](patterns.md), [Context timeline](context-timeline.md) |
+| Hear what was said, and find alarms, barking and loud moments | [Speech and sound](sound.md) | [Find and ask](find-and-ask.md), [Context timeline](context-timeline.md) |
 | Check the timeline against your own recording, and count how often it is right | [A first check on your own recordings](first-trial.md) | [Context timeline](context-timeline.md), [Whole recordings](whole-recordings.md) |
 | Search a timeline, ask it simple questions, or save it to open later | [Find and ask](find-and-ask.md) | [Context timeline](context-timeline.md), [Areas and patterns](patterns.md) |
 | Read a recording as chapters and key moments, and print a report | [Chapters and key moments](chapters.md) | [Context timeline](context-timeline.md), [Whole recordings](whole-recordings.md) |

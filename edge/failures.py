@@ -56,6 +56,16 @@ MOVEMENT = {
     'WORKER_KILLED': 'The operating system stopped the measurement, possibly for low memory. Check free memory and retry.',
     'WORKER_CRASHED': 'The measurement stopped in native code. Analyze the recording again, then retry.',
 }
+# Sound child (edge.sound). It reads the sound track of an analyzed recording and changes nothing.
+SOUND = {
+    'SOUND_SOURCE': 'The sound of this recording could not be read. Export it again from the DVR as MP4, then retry.',
+    'DEPENDENCY_MISSING': 'Required video dependencies are missing or incompatible. Rerun the installer.',
+    'MEMORY_LIMIT': 'Listening reached its memory limit. Use a shorter part of the recording.',
+    'CPU_LIMIT': 'Listening reached its CPU-time limit. Use a shorter part of the recording.',
+    'FILE_SIZE_LIMIT': 'The sound record would be too large. Use a shorter part of the recording.',
+    'WORKER_KILLED': 'The operating system stopped the listening step, possibly for low memory. Check free memory and retry.',
+    'WORKER_CRASHED': 'The listening step stopped in native code. Export the recording again from the DVR as MP4, then retry.',
+}
 # Whole-recording children (edge.whole_recording): plan the parts, then copy one part. The original is never changed.
 WHOLE = {
     'WHOLE_SOURCE': 'The recording could not be read in full, so it could not be divided into parts. Export it again from the DVR as MP4, then retry.',

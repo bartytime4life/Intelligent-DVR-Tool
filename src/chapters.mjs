@@ -130,6 +130,7 @@ export function buildChapters(record, {quietSeconds = QUIET_SECONDS, maxChapters
     put('most', top.entry, `Most in view at once: ${list(together.map(e => e.label))}`, top.at, together.map(e => e.id));
   }
   for (const e of entries.filter(e => ['object-stays', 'object-leaves', 'vehicle-stop', 'picture-moved', 'picture-changed', 'picture-dark', 'picture-covered'].includes(e.kind))) put(e.kind.startsWith('picture') ? 'picture' : 'object', e, e.label[0].toUpperCase() + e.label.slice(1));
+  for (const e of entries.filter(e => e.channel === 'sounds' && e.kind.startsWith('sound-') || e.kind === 'loud')) put('sound', e, e.kind === 'loud' ? 'Sudden loud sound' : `Heard: ${e.label.toLowerCase()}`);
   for (const e of entries.filter(e => ['enter', 'return', 'near'].includes(e.kind))) put('pattern', e, e.label[0].toUpperCase() + e.label.slice(1));
   for (const c of chapters.filter(c => c.kind === 'activity')) {
     const first = things.filter(e => c.refs.includes(e.id) && e.start >= c.start - 1e-6).sort((a, b) => a.start - b.start);
@@ -150,7 +151,7 @@ export function buildChapters(record, {quietSeconds = QUIET_SECONDS, maxChapters
       'Chapters and key moments are fixed rules over the timeline entries. No model wrote them, and each needs human review; accuracy is unmeasured.',
       `A chapter lasts while something is in view, and continues across up to ${length(quiet)} with nothing found.`,
       '“Nothing found” means no box in the sampled pictures. It does not show that nobody was there.',
-      'A key moment is a rule being met, the most boxes in view at once, an object or vehicle entry, a change in the picture itself, an entry or return to an area, people near each other, something coming into view, or the start of time that was not measured. It is not a judgement that the moment matters.',
+      `A key moment is a rule being met, the most boxes in view at once, an object or vehicle entry, a change in the picture itself, ${record.sound ? 'a listed sound or a sudden loud moment, ' : ''}an entry or return to an area, people near each other, something coming into view, or the start of time that was not measured. It is not a judgement that the moment matters.`,
       ...(omitted ? [`The key moment list is full. ${plural(omitted, 'later-ranked moment')} ${omitted === 1 ? 'was' : 'were'} left out; the entries still list them.`] : []),
       ...record.limits,
     ],

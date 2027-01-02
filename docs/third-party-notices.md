@@ -17,6 +17,11 @@
   [license](../edge/_vendor/trackeval/LICENSE), upstream hashes and
   [explicit adaptations](../edge/_vendor/trackeval/README.md) are preserved.
   The assignment adapter reuses the application's Hungarian solver.
+- Optional speech and sound runtime: sherpa-onnx 2.0.4, https://github.com/k2-fsa/sherpa-onnx
+  — Apache-2.0. Its models are downloaded only by `edge/prepare_sound.py` and are not part of
+  this repository: Silero VAD (https://github.com/snakers4/silero-vad, MIT), OpenAI Whisper
+  base.en (https://huggingface.co/openai/whisper-base.en, Apache-2.0) and the Zipformer small
+  audio tagging model (k2-fsa, Apache-2.0). See [Speech and sound](sound.md).
 - Optional PyAV recording validator: https://github.com/PyAV-Org/PyAV — see its
   BSD-3-Clause license and the FFmpeg/library notices supplied in each installed wheel.
   Its bundled libvpx (BSD-3-Clause) encodes the optional viewing copies.

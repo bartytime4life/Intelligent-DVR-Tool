@@ -10,6 +10,7 @@
 .context-scale { grid-column: 2; display: flex; justify-content: space-between; font-size: 11px; color: #9fb1bb; }
 .context-objects { fill: #55d8ca; } .context-rules { fill: #f5b94e; }
 .context-mouth { fill: #8be9a9; } .context-arms { fill: #bdabff; } .context-posture { fill: #7fb8ff; } .context-person { fill: #ff9f7a; }
+.context-speech { fill: #b7f0c8; } .context-sounds { fill: #ffe066; } .context-loud { fill: #ff9d5c; }
 .context-together { fill: #c9a0ff; } .context-vehicles { fill: #9be07a; } .context-picture { fill: #ff7a6b; }
 .context-areas { fill: #ffd479; } .context-travel { fill: #7fe0ff; } .context-near { fill: #ff8fb8; }
 .person-movement { margin-top: 20px; padding: 2px 16px 16px; border: 1px solid #304450; border-radius: 8px; background: #101d27; }
